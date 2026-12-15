@@ -531,7 +531,7 @@ let speechUnlockT = 0;
 function unlockSpeech() {
   try {
     if (!("speechSynthesis" in window) || Date.now() - speechUnlockT < 20000) return;
-    if (speechSynthesis.speaking || speechSynthesis.pending) return;
+    if (sysCur || speechSynthesis.speaking || speechSynthesis.pending) return;   // nie in eine laufende Ansage hinein
     speechUnlockT = Date.now();
     const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE";
     speechSynthesis.speak(u);
@@ -707,17 +707,25 @@ function voiceStatus() {
   el.textContent = TTS.lastErr ? "Letzter Fehler der KI-Stimme: " + TTS.lastErr : (TTS.lastOk ? "KI-Stimme funktioniert (" + TTS.lastOk + ")." : "");
 }
 function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && text) ttsFetch(text, v.ai).catch(() => {}); }
+// Die gerade gesprochene echte Ansage (nicht die stumme Freischaltung).
+// Die Referenz muss gehalten werden: Sonst räumt der Browser sie weg und die Stimme bricht mitten im Satz ab.
+let sysCur = null;
 function sysSpeak(text, fin) {
   const est = 900 + String(text).length * 75;
   try {
-    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();   // iPhone: unnötiges cancel() verschluckt sonst die nächste Ansage
     const u = new SpeechSynthesisUtterance(text);
     const pref = voicePrefs().sys;
     const v = (pref && deVoices().find(x => x.voiceURI === pref)) || bestVoice();
     u.lang = "de-DE"; if (v) u.voice = v; u.rate = 1.0; u.volume = Math.max(0.05, D.vol / 100);
-    const end = () => { resumeAudio(); setTimeout(resumeAudio, 300); fin(); };
-    u.onend = end; u.onerror = end;
-    speechSynthesis.speak(u);
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; if (sysCur === u) sysCur = null; resumeAudio(); setTimeout(resumeAudio, 300); fin(); };
+    u.onend = end;
+    u.onerror = end;
+    // Nur eine echte laufende Ansage abbrechen – und danach kurz warten (iPhone: cancel() direkt vor speak() bricht die neue Ansage ab)
+    const mustCancel = !!sysCur;
+    sysCur = u; window.__sysU = u;
+    if (mustCancel) { try { speechSynthesis.cancel(); } catch (e) {} setTimeout(() => { if (sysCur === u) speechSynthesis.speak(u); }, 180); }
+    else speechSynthesis.speak(u);
     return setTimeout(end, est * 1.7 + 2500);
   } catch (e) { return setTimeout(fin, 50); }
 }
@@ -763,7 +771,7 @@ function softStop(src, g) {
 function stopSpeak(keepSeq) {
   if (!keepSeq) speakSeq++;
   // iPhone: speechSynthesis.cancel() unterbricht kurz die Tonausgabe → nur aufrufen, wenn die Handy-Stimme wirklich spricht
-  try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) {}
+  if (sysCur) { sysCur = null; try { speechSynthesis.cancel(); } catch (e) {} }
   if (TTS.src) { softStop(TTS.src, TTS.src.gainNode); TTS.src.onended = null; TTS.src = null; }
 }
 let wakeLock = null;
@@ -2571,7 +2579,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16b";
+const APP_VERSION = "2026-12-16c";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
