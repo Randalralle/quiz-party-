@@ -215,16 +215,21 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div id="geminiBox" style="display:flex;flex-direction:column;gap:10px">
         <div class="hint">Wie bei deinem Zauberspiegel denkt sich Gemini zu jeder Kategorie neue Fragen aus. Dafür brauchst du einen kostenlosen API-Schlüssel von aistudio.google.com. Er bleibt nur auf diesem Handy gespeichert.</div>
         <label class="l" for="gkey">Gemini-API-Schlüssel</label>
-        <input type="password" id="gkey" placeholder="AIza…" autocomplete="off">
+        <input type="text" id="gkey" placeholder="AIza…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text">
+        <button class="btn small blue" id="bTestKey">Schlüssel testen und speichern</button>
         <label class="l" for="gmodel">Modell</label>
-        <input type="text" id="gmodel" placeholder="gemini-2.5-flash">
-        <button class="btn small" id="bTestKey">Schlüssel testen</button>
+        <select id="gmodel"><option value="">Automatisch (empfohlen)</option></select>
         <div id="keyMsg" class="hint"></div>
       </div>
       <div id="bankBox" class="hint">Es gibt rund 60 eingebaute Fragen (Geografie, Tiere, Wissenschaft, Geschichte, Sport, Film und Musik, Alltag, Sprache). Passt die Kategorie zu keiner davon, werden die Fragen gemischt. Die Fragen wiederholen sich erst, wenn alle einmal dran waren.</div>
     </div>
-    <details class="card" style="gap:8px">
-      <summary>Erweitert: eigener Verbindungsserver</summary>
+    <details class="card" style="gap:8px" id="netBox">
+      <summary>Verbindung: wenn sich nicht alle anmelden können</summary>
+      <div class="hint">Handys im <b>Mobilfunknetz (4G/5G)</b> können sich oft nicht direkt miteinander verbinden. Dann hilft ein Weiterleitungs-Server (TURN). Am einfachsten: kostenloses Konto bei <b>metered.ca</b> anlegen → „TURN Server“ → dort den Link „ICE Servers Array“ kopieren (beginnt mit https:// und enthält apiKey=) und hier einfügen. Er wird über den QR-Code automatisch an die Mitspieler weitergegeben.</div>
+      <label class="l" for="turnSrv">TURN-Zugang</label>
+      <input type="text" id="turnSrv" placeholder="https://….metered.live/api/v1/turn/credentials?apiKey=…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <div class="hint">Auch möglich: turn:server:port|benutzer|passwort</div>
+      <label class="l" for="peerSrv">Eigener PeerJS-Server (meist leer lassen)</label>
       <div class="hint">Leer lassen, dann wird der kostenlose PeerJS-Server benutzt. Nur nötig, wenn du einen eigenen PeerJS-Server betreibst (Format: host:port).</div>
       <input type="text" id="peerSrv" placeholder="z. B. meinserver.de:443">
     </details>
@@ -370,16 +375,45 @@ function ask(text, cb) { $("confirmTxt").textContent = text; confirmCb = cb; $("
 $("bNo").onclick = () => { $("confirmBox").classList.add("hidden"); confirmCb = null; };
 $("bYes").onclick = () => { $("confirmBox").classList.add("hidden"); const c = confirmCb; confirmCb = null; if (c) c(); };
 
-function peerOptions() {
+const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:global.stun.twilio.com:3478" }];
+// Öffentlicher Gratis-Relay als Notlösung (ohne Gewähr); ein eigener TURN-Zugang ist zuverlässiger
+const OPEN_RELAY = [{ urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" }];
+function turnSetting() { return String(params.get("turn") || (P && P.code ? "" : load("zq_turn", "")) || "").trim(); }
+let iceCache = null;
+async function iceServers() {
+  if (iceCache) return iceCache;
+  const t = turnSetting();
+  let extra = [];
+  try {
+    if (/^https:\/\//i.test(t)) {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(t, { signal: ctl.signal }); clearTimeout(to);
+      const j = await r.json();
+      const list = Array.isArray(j) ? j : (j.iceServers || j.v && j.v.iceServers || []);
+      extra = list.filter(x => x && x.urls);
+      if (!extra.length) throw new Error("leer");
+    } else if (/^turns?:/i.test(t)) {
+      const [u, user, pass] = t.split("|");
+      extra = [{ urls: u.trim(), username: (user || "").trim(), credential: (pass || "").trim() }];
+    }
+  } catch (e) { console.warn("TURN:", e); toast("Der TURN-Zugang funktioniert nicht – ich versuche es ohne."); }
+  iceCache = STUN.concat(extra.length ? extra : OPEN_RELAY);
+  return iceCache;
+}
+function peerOptions(ice) {
   const srv = String(params.get("peer") || load("zq_peer", "") || "").trim();
-  const o = { debug: 1, config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:global.stun.twilio.com:3478" }] } };
+  const o = { debug: 1, config: { iceServers: ice || STUN } };
   if (srv) {
     const m = srv.replace(/^\w+:\/\//, "").match(/^([^:/]+)(?::(\d+))?(\/.*)?$/);
     if (m) { o.host = m[1]; o.port = Number(m[2] || 443); o.path = m[3] || "/"; o.secure = o.port === 443; }
   }
   return o;
 }
-function peerParam() { const s = String(params.get("peer") || load("zq_peer", "") || "").trim(); return s ? "&peer=" + encodeURIComponent(s) : ""; }
+function peerParam() {
+  const s = String(params.get("peer") || load("zq_peer", "") || "").trim();
+  const t = turnSetting();
+  return (s ? "&peer=" + encodeURIComponent(s) : "") + (t ? "&turn=" + encodeURIComponent(t) : "");
+}
 
 /* ============================================================ Design */
 const THEMES = {
@@ -600,10 +634,34 @@ function cleanQuestion(x) {
 }
 
 /* ============================================================ Gemini */
-async function gemini(prompt, system, timeoutMs) {
-  const key = String($("gkey").value || load("zq_key", "") || "").trim();
-  const model = String($("gmodel").value || load("zq_model", "") || "gemini-2.5-flash").trim();
+function gKey() { return String($("gkey").value || load("zq_key", "") || "").trim(); }
+async function listModels(key) {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(geminiErr(r.status, j));
+  return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map(m => String(m.name || "").replace(/^models\//, ""))
+    .filter(n => /^gemini-/.test(n) && !/(image|tts|audio|live|embedding|vision|learnlm|robotics|computer)/.test(n));
+}
+function verNum(n) { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; }
+function bestModel(list) {
+  const score = (n) => verNum(n) * 10 + (/flash/.test(n) ? 5 : 0) - (/lite/.test(n) ? 3 : 0) - (/(preview|exp)/.test(n) ? 2 : 0) - (/-\d{3,}$/.test(n) ? 1 : 0);
+  return list.slice().sort((a, b) => score(b) - score(a))[0] || "";
+}
+function geminiErr(status, data) {
+  const msg = (data && data.error && data.error.message) || "";
+  if (status === 400 && /api key/i.test(msg)) return "Der Schlüssel ist ungültig. Bitte genau kopieren (beginnt mit AIza).";
+  if (status === 403) return "Der Schlüssel hat keinen Zugriff auf die Gemini-API (" + msg.slice(0, 80) + ").";
+  if (status === 429) return "Das kostenlose Kontingent ist gerade aufgebraucht. In ein paar Minuten nochmal versuchen.";
+  if (status === 404) return "Modell nicht gefunden.";
+  return msg || ("HTTP " + status);
+}
+async function gemini(prompt, system, timeoutMs, retried) {
+  const key = gKey();
   if (!key) throw new Error("Kein API-Schlüssel");
+  let model = String($("gmodel").value || load("zq_model", "") || load("zq_autoModel", "") || "").trim();
+  if (!model) { try { model = bestModel(await listModels(key)); if (model) store("zq_autoModel", model); } catch (e) { throw e; } }
+  if (!model) model = "gemini-2.5-flash";
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs || 60000);
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -616,7 +674,8 @@ async function gemini(prompt, system, timeoutMs) {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
+    if (res.status === 404 && !retried) { store("zq_autoModel", ""); store("zq_model", ""); $("gmodel").value = ""; clearTimeout(t); return gemini(prompt, system, timeoutMs, true); }
+    if (!res.ok) throw new Error(geminiErr(res.status, data));
     const txt = (((data.candidates || [])[0] || {}).content || {}).parts ? data.candidates[0].content.parts.map(p => p.text || "").join("") : "";
     try { return JSON.parse(txt); } catch (e) { const m = txt.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); throw new Error("Antwort war kein JSON"); }
   } finally { clearTimeout(t); }
@@ -735,25 +794,47 @@ function initSetup() {
   if (!$("time").value) $("time").value = "30";
   $("hostPlays").checked = !!S.hostPlays; $("hostName").value = S.hostName || "";
   $("tts").checked = S.tts !== false; $("music").checked = S.music !== false; $("sfx").checked = S.sfx !== false;
-  $("gkey").value = load("zq_key", "") || ""; $("gmodel").value = load("zq_model", "") || "";
+  $("gkey").value = load("zq_key", "") || "";
+  const ml = load("zq_models", []); fillModels(Array.isArray(ml) ? ml : []);
   $("peerSrv").value = load("zq_peer", "") || "";
+  $("turnSrv").value = load("zq_turn", "") || "";
   renderSetup();
 }
 $("catChips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; $("cat").value = b.dataset.c; renderSetup(); };
 $("cat").oninput = renderSetup;
 $("hostPlays").onchange = renderSetup;
 document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { $("rounds").value = Math.max(1, Math.min(30, (Number($("rounds").value) || 5) + Number(b.dataset.step))); });
+function fillModels(list) {
+  const cur = load("zq_model", "") || "";
+  const auto = bestModel(list);
+  $("gmodel").innerHTML = `<option value="">Automatisch${auto ? " (" + esc(auto) + ")" : " (empfohlen)"}</option>` +
+    list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("gmodel").value = list.includes(cur) ? cur : "";
+  store("zq_models", list);
+}
+$("gkey").oninput = () => { store("zq_key", $("gkey").value.trim()); };
+$("gmodel").onchange = () => { store("zq_model", $("gmodel").value); };
 $("bTestKey").onclick = async () => {
-  store("zq_key", $("gkey").value.trim()); store("zq_model", $("gmodel").value.trim());
+  const key = $("gkey").value.replace(/\s+/g, "");
+  $("gkey").value = key; store("zq_key", key);
+  if (!key) { $("keyMsg").textContent = "Bitte zuerst den Schlüssel einfügen."; return; }
   $("keyMsg").textContent = "Teste …";
-  try { await gemini('Antworte nur als JSON: {"ok":true}', "Antworte nur mit JSON.", 20000); $("keyMsg").textContent = "Der Schlüssel funktioniert."; }
-  catch (e) { $("keyMsg").textContent = "Fehler: " + e.message; }
+  try {
+    const list = await listModels(key);
+    fillModels(list);
+    const m = bestModel(list); if (m) store("zq_autoModel", m);
+    await gemini('Antworte nur als JSON: {"ok":true}', "Antworte nur mit JSON.", 25000);
+    $("keyMsg").textContent = "Der Schlüssel funktioniert und ist auf diesem Handy gespeichert.";
+    S.src = "gemini"; renderSetup();
+  } catch (e) { $("keyMsg").textContent = "Fehler: " + (e.name === "AbortError" ? "Gemini antwortet nicht (Zeitüberschreitung)." : e.message); }
 };
 $("bSetupBack").onclick = () => { if (H.peer) { show("sLobby"); renderLobby(); } else { show("sHome"); } };
 
 function saveSetup() {
   const c = readCfg();
-  store("zq_cfg", c); store("zq_key", $("gkey").value.trim()); store("zq_model", $("gmodel").value.trim()); store("zq_peer", $("peerSrv").value.trim());
+  store("zq_cfg", c); store("zq_key", $("gkey").value.trim()); store("zq_model", $("gmodel").value); store("zq_peer", $("peerSrv").value.trim());
+  const turn = $("turnSrv").value.trim();
+  if (turn !== (load("zq_turn", "") || "")) { store("zq_turn", turn); iceCache = null; if (H.peer) toast("Den neuen TURN-Zugang bekommen nur Handys, die den QR-Code neu scannen."); }
   return c;
 }
 $("bOpen").onclick = () => {
@@ -781,13 +862,15 @@ function syncHostPlayer() {
 }
 function randCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 
-function openRoom(tries) {
+async function openRoom(tries) {
   tries = tries || 0;
+  $("bOpen").disabled = true; $("bOpen").textContent = "Raum wird geöffnet …";
+  const ice = await iceServers();
   const prev = sessionStorage.getItem("zq_hostCode");
   H.code = tries === 0 && prev ? prev : randCode();
   setNet("", ""); $("bOpen").disabled = true; $("bOpen").textContent = "Raum wird geöffnet …";
   let peer;
-  try { peer = new Peer(PREFIX + H.code, peerOptions()); } catch (e) { $("setupErr").textContent = "PeerJS konnte nicht geladen werden. Bist du online?"; $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen"; return; }
+  try { peer = new Peer(PREFIX + H.code, peerOptions(ice)); } catch (e) { $("setupErr").textContent = "PeerJS konnte nicht geladen werden. Bist du online?"; $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen"; return; }
   H.peer = peer;
   peer.on("open", () => {
     sessionStorage.setItem("zq_hostCode", H.code);
@@ -844,7 +927,17 @@ $("bLobbySettings").onclick = () => { initSetup(); show("sSetup"); };
 function setupConn(conn) {
   conn.on("data", (d) => hostMsg(conn, d));
   conn.on("close", () => hostConnGone(conn));
-  conn.on("error", () => hostConnGone(conn));
+  conn.on("error", () => { if (!conn.everOpen) netProblem(); hostConnGone(conn); });
+  conn.on("open", () => { conn.everOpen = true; });
+  setTimeout(() => { if (!conn.open && !conn.everOpen) netProblem(); }, 20000);
+}
+let netWarned = 0;
+function netProblem() {
+  if (Date.now() - netWarned < 15000) return;
+  netWarned = Date.now();
+  toast("Ein Handy kommt nicht durch – das Netz blockiert die direkte Verbindung. Alle ins selbe WLAN oder TURN einrichten.");
+  const w = $("lobbyWarn");
+  if (w && H.G && H.G.phase === "lobby") { w.textContent = "Ein Handy konnte sich nicht verbinden. Das liegt fast immer am Mobilfunknetz: Alle (auch dieses Handy) ins selbe WLAN – oder unter „Einstellungen ändern“ → „Verbindung“ einen TURN-Zugang eintragen."; w.classList.remove("hidden"); }
 }
 function hostConnGone(conn) {
   const G = H.G; if (!G) return;
@@ -1210,10 +1303,11 @@ $("bJoin").onclick = () => {
   playerConnect();
 };
 $("joinName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bJoin").click(); } };
-function playerConnect() {
+async function playerConnect() {
   clearTimeout(P.retryT);
+  const ice = await iceServers();
   if (!P.peer || P.peer.destroyed) {
-    try { P.peer = new Peer(undefined, peerOptions()); } catch (e) { joinFail("PeerJS konnte nicht geladen werden. Bist du online?"); return; }
+    try { P.peer = new Peer(undefined, peerOptions(ice)); } catch (e) { joinFail("PeerJS konnte nicht geladen werden. Bist du online?"); return; }
     P.peer.on("open", () => openConn());
     P.peer.on("disconnected", () => { setTimeout(() => { try { if (P.peer && !P.peer.destroyed) P.peer.reconnect(); } catch (e) {} }, 1500); });
     P.peer.on("error", (e) => {
@@ -1231,7 +1325,7 @@ function openConn() {
   if (P.conn) { try { P.conn.close(); } catch (e) {} }
   const conn = P.peer.connect(PREFIX + P.code, { reliable: true });
   P.conn = conn;
-  const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} if (!P.joined) joinFail("Die Verbindung zum Host klappt nicht. Seid ihr im selben WLAN? Versuch es noch einmal."); else scheduleRetry(); } }, 15000);
+  const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} if (!P.joined) joinFail("Die Verbindung zum Host klappt nicht. Das liegt meist am Mobilfunknetz: Geht alle ins selbe WLAN (auch das Host-Handy) und versucht es noch einmal."); else scheduleRetry(); } }, 15000);
   conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", "Verbunden"); conn.send({ t: "hello", pid: P.pid, name: P.name }); });
   conn.on("data", playerMsg);
   conn.on("close", () => { if (P.conn === conn && !P.kicked) { setNet("off", "Verbindung weg …"); if (P.joined) scheduleRetry(); } });
