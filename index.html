@@ -594,6 +594,49 @@ function voicePrefs() {
   return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore", style: cleanStyle(c.voiceStyle) };
 }
 const TTS = { cache: new Map(), failUntil: 0, src: null, warned: 0 };
+// Gemini-Audio aufbereiten: Das Ende enthält oft Knistern/Kratzen nach dem letzten Wort.
+// 20-ms-Fenster: Lautstärke, Nulldurchgänge (Rauschen) und Spitzigkeit (Knackser) messen,
+// Geräusch-Fetzen nach dem letzten Wort entfernen, sauber ausblenden und echte Stille anhängen.
+function cleanTts(pcm, rate) {
+  const W = Math.max(1, Math.round(rate * 0.02)), nW = Math.floor(pcm.length / W);
+  const rms = new Float32Array(nW), zcr = new Float32Array(nW), crest = new Float32Array(nW);
+  let peak = 0;
+  for (let w = 0; w < nW; w++) {
+    let q = 0, z = 0, mx = 0;
+    for (let i = w * W; i < (w + 1) * W; i++) { const v = pcm[i]; q += v * v; const a = v < 0 ? -v : v; if (a > mx) mx = a; if (i > w * W && (v >= 0) !== (pcm[i - 1] >= 0)) z++; }
+    rms[w] = Math.sqrt(q / W); zcr[w] = z / W; crest[w] = rms[w] ? mx / rms[w] : 0; if (rms[w] > peak) peak = rms[w];
+  }
+  const thr = Math.max(250, peak * 0.05);
+  // zusammenhängende laute Abschnitte (Lücken unter 160 ms gehören dazu)
+  const segs = []; let cur = null, gap = 0;
+  for (let w = 0; w < nW; w++) {
+    if (rms[w] > thr) { if (cur && gap < 8) cur.e = w; else { cur = { s: w, e: w }; segs.push(cur); } gap = 0; }
+    else gap++;
+  }
+  const speechLike = (g) => {
+    let z = 0, cr = 0, mx = 0, n = g.e - g.s + 1;
+    for (let w = g.s; w <= g.e; w++) { z += zcr[w]; cr += crest[w]; if (rms[w] > mx) mx = rms[w]; }
+    z /= n; cr /= n;
+    if (n * 0.02 > 0.7) return true;                 // länger als 0,7 s: echte Sprache
+    return !(z > 0.3 || cr > 5 || mx < peak * 0.22); // rauschig, knackend oder sehr leise → Störgeräusch
+  };
+  let cut = 0;
+  while (segs.length) {
+    const g = segs[segs.length - 1];
+    while (g.e > g.s && crest[g.e] > 6) g.e--;          // Knackser am Ende des Abschnitts
+    if (segs.length > 1 && (crest[g.e] > 6 || !speechLike(g))) { segs.pop(); cut++; continue; }
+    break;
+  }
+  const lastW = segs.length ? segs[segs.length - 1].e : nW - 1;
+  const keep = Math.min(pcm.length, (lastW + 1) * W + Math.round(rate * 0.04));
+  const fade = Math.min(keep, Math.round(rate * 0.06)), tail = Math.round(rate * 0.15);
+  const data = new Float32Array(keep + tail);   // die angehängte Stille ist echt 0
+  for (let i = 0; i < keep; i++) data[i] = pcm[i] / 32768;
+  const fin = Math.min(keep, Math.round(rate * 0.006));
+  for (let i = 0; i < fin; i++) data[i] *= i / fin;
+  for (let i = 0; i < fade; i++) { const x = i / fade; data[keep - 1 - i] *= x * x; }
+  return { data, cut: Math.max(0, (pcm.length - keep) / rate) };
+}
 function cleanStyle(x) { return String(x || "").replace(/[<>#"]/g, "").replace(/\s+/g, " ").trim().slice(0, 120); }
 function ttsFetch(text, voice, styleArg) {
   const style = styleArg !== undefined ? styleArg : (TTS.styleOff ? "" : voicePrefs().style || "");
@@ -611,25 +654,24 @@ function ttsFetch(text, voice, styleArg) {
         generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
       }, 30000);
       const part = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-      const inl = (part.find(x => x.inlineData) || {}).inlineData;
-      if (!inl || !inl.data) { const x = new Error("keine Audiodaten geliefert"); x.next = true; throw x; }
+      const inls = part.filter(x => x.inlineData && x.inlineData.data).map(x => x.inlineData);
+      const inl = inls.length ? { mimeType: inls[0].mimeType, data: inls.length === 1 ? inls[0].data : null, parts: inls } : null;
+      if (!inl) { const x = new Error("keine Audiodaten geliefert"); x.next = true; throw x; }
       TTS.lastErr = ""; TTS.lastOk = model;
       const rate = Number((String(inl.mimeType || "").match(/rate=(\d+)/) || [])[1]) || 24000;
-      const bytes = unb64(inl.data);
+      let bytes;
+      if (inl.data) bytes = unb64(inl.data);
+      else { const arr = inl.parts.map(x => { const b = unb64(x.data); return b.subarray(0, b.length - (b.length % 2)); }); bytes = new Uint8Array(arr.reduce((a, b) => a + b.length, 0)); let o = 0; arr.forEach(b => { bytes.set(b, o); o += b.length; }); }
       const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
-      // Stille/Störgeräusch am Ende abschneiden und weich ein-/ausblenden (gegen Knacken/Kratzen)
-      // Lautstärke in 20-ms-Fenstern messen; leises Rauschen/Knistern nach dem letzten Wort abschneiden
-      const W = Math.max(1, Math.round(rate * 0.02)), nW = Math.floor(pcm.length / W), rms = new Float32Array(nW);
-      let peak = 0;
-      for (let w = 0; w < nW; w++) { let q = 0; for (let i = w * W; i < (w + 1) * W; i++) q += pcm[i] * pcm[i]; rms[w] = Math.sqrt(q / W); if (rms[w] > peak) peak = rms[w]; }
-      const thr = Math.max(300, peak * 0.07);
-      let lw = nW - 1; while (lw > 0 && rms[lw] < thr) lw--;
-      const len = Math.max(1, Math.min(pcm.length, (lw + 1) * W + Math.round(rate * 0.15)));
-      const c = actx(); const buf = c.createBuffer(1, len, rate); const ch = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) ch[i] = pcm[i] / 32768;
-      const fin = Math.min(len, Math.round(rate * 0.006)), fout = Math.min(len, Math.round(rate * 0.09));
-      for (let i = 0; i < fin; i++) ch[i] *= i / fin;
-      for (let i = 0; i < fout; i++) ch[len - 1 - i] *= i / fout;
+      const cl = cleanTts(pcm, rate); TTS.lastCut = cl.cut;
+      // Auf die Abtastrate des Handys umrechnen (Safari knistert manchmal beim eigenen Umrechnen von 24 kHz)
+      const c = actx(), sr = c.sampleRate || rate, d = cl.data;
+      let buf;
+      if (sr === rate) { buf = c.createBuffer(1, d.length, rate); buf.getChannelData(0).set(d); }
+      else {
+        const n = Math.floor(d.length * sr / rate); buf = c.createBuffer(1, n, sr); const o = buf.getChannelData(0), k = rate / sr;
+        for (let i = 0; i < n; i++) { const x = i * k, j = Math.floor(x), f = x - j; o[i] = (d[j] || 0) * (1 - f) + (d[j + 1] || 0) * f; }
+      }
       return buf;
     });
     // Viel zu lang für den Text? Dann hat Gemini die Anweisung mitgelesen → ohne Sprechweise neu erzeugen.
@@ -1222,7 +1264,7 @@ $("bVoiceTest").onclick = async () => {
     const sec = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
     const st = cleanStyle($("voiceStyle").value);
     msg.textContent = `KI-Stimme funktioniert (${load("zq_ttsModel", "")}, erzeugt in ${sec} s).` +
-      (!st ? "" : TTS.styleRead ? " Die Sprechweise wurde mitgelesen und deshalb weggelassen – probier eine kürzere Beschreibung." : " Sprechweise: " + st + ".");
+      (TTS.lastCut > 0.3 ? ` Am Ende ${TTS.lastCut.toFixed(1).replace(".", ",")} s Stille/Geräusch entfernt.` : "") + (!st ? "" : TTS.styleRead ? " Die Sprechweise wurde mitgelesen und deshalb weggelassen – probier eine kürzere Beschreibung." : " Sprechweise: " + st + ".");
     actx(); resumeAudio();
     const c = actx(); const src = c.createBufferSource(); src.buffer = buf; src.connect(SND.master || c.destination); src.start();
   } catch (e) { msg.textContent = "Die KI-Stimme klappt nicht: " + e.message; }
@@ -2019,7 +2061,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-15d";
+const APP_VERSION = "2026-12-15e";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
