@@ -233,6 +233,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <div class="hint">Gemini spricht wie ein echter Mensch. Braucht den Gemini-Schlüssel (Feld weiter unten bei „Woher kommen die Fragen?“ – erscheint automatisch). Jede Ansage ist eine Anfrage an Gemini, die Antworten kommen deshalb 1–3 Sekunden später. Ist das Gratis-Kontingent für heute aufgebraucht, liest automatisch die Handy-Stimme vor.</div>
       </div>
       <button class="btn small" id="bVoiceTest">Stimme testen</button>
+      <button class="btn small" id="bTtsDump" type="button">Kratzt es? Letzte KI-Ansagen als Datei sichern</button>
       <div class="hint" id="voiceMsg"></div>
     </div>
     <div class="card">
@@ -557,7 +558,7 @@ function playBuf(k, opts) {
   if (c.state !== "running") audioState();
   const src = c.createBufferSource(); src.buffer = b; src.loop = !!(opts && opts.loop);
   const g = c.createGain(); g.gain.value = (opts && opts.gain) || 1;
-  src.connect(g); g.connect(SND.master || c.destination);
+  src.connect(g); g.connect(SND.master || c.destination); src.gainNode = g;
   src.start(0, 0, opts && opts.max ? opts.max : undefined);
   return src;
 }
@@ -593,7 +594,7 @@ function voicePrefs() {
   const c = H.cfg || load("zq_cfg", {}) || {};
   return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore", style: cleanStyle(c.voiceStyle) };
 }
-const TTS = { cache: new Map(), failUntil: 0, src: null, warned: 0 };
+const TTS = { cache: new Map(), failUntil: 0, src: null, warned: 0, raw: [] };
 // Gemini-Audio aufbereiten: Das Ende enthält oft Knistern/Kratzen nach dem letzten Wort.
 // 20-ms-Fenster: Lautstärke, Nulldurchgänge (Rauschen) und Spitzigkeit (Knackser) messen,
 // Geräusch-Fetzen nach dem letzten Wort entfernen, sauber ausblenden und echte Stille anhängen.
@@ -664,6 +665,7 @@ function ttsFetch(text, voice, styleArg) {
       else { const arr = inl.parts.map(x => { const b = unb64(x.data); return b.subarray(0, b.length - (b.length % 2)); }); bytes = new Uint8Array(arr.reduce((a, b) => a + b.length, 0)); let o = 0; arr.forEach(b => { bytes.set(b, o); o += b.length; }); }
       const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
       const cl = cleanTts(pcm, rate); TTS.lastCut = cl.cut;
+      TTS.raw.push({ text, rate, pcm: pcm.slice() }); if (TTS.raw.length > 6) TTS.raw.shift();
       // Auf die Abtastrate des Handys umrechnen (Safari knistert manchmal beim eigenen Umrechnen von 24 kHz)
       const c = actx(), sr = c.sampleRate || rate, d = cl.data;
       let buf;
@@ -726,9 +728,10 @@ function speak(text, cb, enabled) {
       clearTimeout(wait);
       if (settled || my !== speakSeq) return; settled = true;
       stopSpeak(true);
-      const c = actx(); const src = c.createBufferSource(); src.buffer = buf; src.connect(SND.master || c.destination);
-      src.onended = () => { if (TTS.src === src) TTS.src = null; fin(); };
-      TTS.src = src; src.start();
+      const c = actx(); const src = c.createBufferSource(); src.buffer = buf;
+      const g = c.createGain(); src.connect(g); g.connect(SND.master || c.destination); src.gainNode = g;
+      src.onended = () => { if (TTS.src === src) TTS.src = null; try { g.disconnect(); } catch (e) {} fin(); };
+      TTS.src = src; src.start(c.currentTime + 0.03);
       fb = setTimeout(fin, buf.duration * 1000 + 3000);
     }).catch(e => { clearTimeout(wait); TTS.lastErr = e.message; voiceStatus(); if (/Kontingent|Gratis/.test(String(e.message))) TTS.failUntil = Date.now() + 10 * 60000; else TTS.failUntil = Date.now() + 60000; fallback(e.message); });
     return;
@@ -736,10 +739,19 @@ function speak(text, cb, enabled) {
   if (!hasSys) { fb = setTimeout(fin, 50); return; }
   fb = sysSpeak(text, fin);
 }
+// Ton weich (in 40 ms) ausblenden statt hart abschneiden – hartes Stoppen knackt
+function softStop(src, g) {
+  try {
+    const c = actx(), t = c.currentTime;
+    if (g) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.04); src.stop(t + 0.05); }
+    else src.stop();
+  } catch (e) { try { src.stop(); } catch (x) {} }
+}
 function stopSpeak(keepSeq) {
   if (!keepSeq) speakSeq++;
-  try { speechSynthesis.cancel(); } catch (e) {}
-  if (TTS.src) { try { TTS.src.onended = null; TTS.src.stop(); } catch (e) {} TTS.src = null; }
+  // iPhone: speechSynthesis.cancel() unterbricht kurz die Tonausgabe → nur aufrufen, wenn die Handy-Stimme wirklich spricht
+  try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) {}
+  if (TTS.src) { softStop(TTS.src, TTS.src.gainNode); TTS.src.onended = null; TTS.src = null; }
 }
 let wakeLock = null;
 async function keepAwake() {
@@ -1152,6 +1164,7 @@ function renderSetup() {
   segRender("voiceSeg", { system: "Handy-Stimme", gemini: "KI-Stimme (Gemini)" }, S.voiceSrc, k => { S.voiceSrc = k; renderSetup(); });
   $("voiceSysBox").style.display = S.voiceSrc === "system" ? "flex" : "none";
   $("voiceAiBox").style.display = S.voiceSrc === "gemini" ? "flex" : "none";
+  $("bTtsDump").style.display = S.voiceSrc === "gemini" ? "" : "none";
   $("roundsHint").textContent = S.mode === "reihum" ? "(pro Spieler)" : S.mode === "duell" ? "(pro Duell)" : "(insgesamt)";
   // Schlüsselfeld auch zeigen, wenn nur die KI-Stimme Gemini nutzt
   $("geminiBox").style.display = S.src === "gemini" || S.voiceSrc === "gemini" ? "flex" : "none";
@@ -1250,6 +1263,23 @@ $("bTrackPrev").onclick = async () => {
   prevT = setTimeout(() => { if (prevSrc) { try { prevSrc.stop(); } catch (e) {} prevSrc = null; } $("bTrackPrev").textContent = "▶ Anhören"; }, 10000);
 };
 $("track").onchange = () => { if (prevSrc) $("bTrackPrev").click(); };
+// Fehlersuche: die letzten Gemini-Ansagen unbearbeitet als WAV-Datei speichern/teilen
+$("bTtsDump").onclick = async () => {
+  const list = TTS.raw.filter(r => r.rate === (TTS.raw[0] || {}).rate);
+  if (!list.length) return toast("Noch keine KI-Ansage in dieser Sitzung. Erst spielen (Seite nicht neu laden), dann hier tippen.");
+  const rate = list[0].rate, gap = new Int16Array(rate);   // 1 s Pause zwischen den Ansagen
+  const n = list.reduce((a, r) => a + r.pcm.length + gap.length, 0);
+  const out = new DataView(new ArrayBuffer(44 + n * 2));
+  const str = (o, x) => { for (let i = 0; i < x.length; i++) out.setUint8(o + i, x.charCodeAt(i)); };
+  str(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, "data"); out.setUint32(40, n * 2, true);
+  let o = 44; list.forEach(r => { [r.pcm, gap].forEach(a => { for (let i = 0; i < a.length; i++, o += 2) out.setInt16(o, a[i], true); }); });
+  const file = new File([out.buffer], "ki-ansagen.wav", { type: "audio/wav" });
+  const info = "Ansagen in der Datei (älteste zuerst):\n" + list.map((r, i) => (i + 1) + ". " + r.text.slice(0, 80)).join("\n");
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: info }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast("Datei ki-ansagen.wav gespeichert (" + list.length + " Ansagen).");
+};
 $("bVoiceTest").onclick = async () => {
   actx(); store("zq_key", $("gkey").value.trim());
   const txt = "Frage drei von zehn: Welcher Vogel kann rückwärts fliegen? Kleiner Tipp: Er ist winzig und sehr schnell.";
@@ -1653,7 +1683,7 @@ function musicStart(loop) {
   synthTick();   // bis die Datei geladen ist
   loadSnd(t).then(b => { if (b && H.G && H.G.cur === cur && cur.running && !cur.resolved) { musicStop(); musicSrc = playBuf(t, { loop: loop !== false, gain: 0.8 }); } });
 }
-function musicStop() { clearInterval(musicT); musicT = 0; if (musicSrc) { try { musicSrc.stop(); } catch (e) {} musicSrc = null; } }
+function musicStop() { clearInterval(musicT); musicT = 0; if (musicSrc) { softStop(musicSrc, musicSrc.gainNode); musicSrc = null; } }
 
 function submit(pid, value, qid) {
   const G = H.G, c = H.cfg, cur = G.cur;
@@ -2061,7 +2091,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-15e";
+const APP_VERSION = "2026-12-15f";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
