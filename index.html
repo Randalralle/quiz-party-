@@ -530,19 +530,7 @@ function audioState() {
 }
 function resumeAudio() { const c = SND.ctx; if (!sysCur && c && c.state !== "running" && c.state !== "closed") c.resume().then(audioState).catch(() => {}); }
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, resumeAudio, true));
-// iPhone: Die Handy-Stimme darf später (ohne Tippen) nur sprechen, wenn sie einmal beim Tippen „freigeschaltet“ wurde.
-// Dafür beim Tippen kurz eine stumme Ansage starten (höchstens alle 20 s, nie während sie spricht).
-let speechUnlockT = 0;
-function unlockSpeech() {
-  try {
-    if (!("speechSynthesis" in window) || Date.now() - speechUnlockT < 20000) return;
-    if (sysCur || speechSynthesis.speaking || speechSynthesis.pending) return;   // nie in eine laufende Ansage hinein
-    speechUnlockT = Date.now();
-    const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE";
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}
-["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockSpeech, true));
+
 function tone(freq, dur, type, vol, when) {
   const c = actx(); if (!c) return;
   const t = c.currentTime + (when || 0);
@@ -712,40 +700,53 @@ function voiceStatus() {
   el.textContent = TTS.lastErr ? "Letzter Fehler der KI-Stimme: " + TTS.lastErr : (TTS.lastOk ? "KI-Stimme funktioniert (" + TTS.lastOk + ")." : "");
 }
 function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && text) ttsFetch(text, v.ai).catch(() => {}); }
+// Ablauf der Handy-Stimme mitschreiben (wird bei „Stimme testen“ angezeigt – hilft bei der Fehlersuche)
+const sysLog = [];
+let sysT0 = 0;
+function slog(x) { sysLog.push(((Date.now() - sysT0) / 1000).toFixed(1).replace(".", ",") + " s " + x); if (sysLog.length > 30) sysLog.shift(); }
 function sysSpeak(text, fin) {
   const est = 900 + String(text).length * 75;
   try {
+    sysLog.length = 0; sysT0 = Date.now();
+    slog("Beginn (Ton: " + (SND.ctx ? SND.ctx.state : "noch aus") + (speechSynthesis.speaking ? ", Stimme spricht noch" : "") + (speechSynthesis.paused ? ", Stimme pausiert" : "") + ")");
+    // Hängt noch etwas (spricht, wartet, pausiert)? Dann aufräumen – und danach kurz warten,
+    // denn auf dem iPhone kann ein cancel() direkt vor speak() die neue Ansage gleich mit abbrechen.
+    let cleared = false;
+    try { if (speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) { speechSynthesis.cancel(); cleared = true; slog("alte Ansage beendet"); } } catch (e) {}
+    const u = new SpeechSynthesisUtterance(text);
     const pref = voicePrefs().sys;
     const v = (pref && deVoices().find(x => x.voiceURI === pref)) || bestVoice();
-    let ended = false, tries = 0, pos = 0, base = 0, curU = null;
-    const end = () => { if (ended) return; ended = true; if (sysCur === curU) sysCur = null; resumeAudio(); setTimeout(resumeAudio, 300); fin(); };
-    const say = (from) => {
-      base = from;
-      const u = new SpeechSynthesisUtterance(text.slice(from));
-      u.lang = "de-DE"; if (v) u.voice = v; u.rate = 1.0; u.volume = Math.max(0.05, D.vol / 100);
-      u.onboundary = (e) => { if (e && e.charIndex >= 0) pos = base + e.charIndex; };
-      u.onend = () => { if (curU === u) end(); };
-      u.onerror = (e) => {
-        if (curU !== u) return;
-        // Vom System unterbrochen (nicht von uns abgebrochen)? Dann ab dem letzten Wort weiterlesen.
-        if (sysCur === u && tries < 2 && e && /interrupted|audio-busy|audio-hardware/.test(e.error || "") && text.length - pos > 3) {
-          tries++; setTimeout(() => { if (sysCur === u && !ended) say(pos); }, 300); return;
-        }
-        end();
-      };
-      curU = u; sysCur = u; window.__sysU = u;
+    u.lang = "de-DE"; if (v) u.voice = v; u.rate = 1.0; u.volume = Math.max(0.05, D.vol / 100);
+    slog("Stimme: " + (v ? v.name : "Standard"));
+    let ended = false;
+    const end = (why) => { if (ended) return; ended = true; slog(why); if (sysCur === u) sysCur = null; resumeAudio(); setTimeout(resumeAudio, 300); fin(); };
+    let words = 0;
+    u.onstart = () => slog("spricht");
+    u.onboundary = () => { words++; };
+    u.onend = () => end("fertig nach " + words + " Wörtern");
+    u.onerror = (e) => end("Fehler: " + ((e && e.error) || "?") + " nach " + words + " Wörtern");
+    u.onpause = () => slog("pausiert");
+    sysCur = u; window.__sysU = u;   // festhalten, sonst räumt der Browser die Ansage weg
+    const go = () => {
+      if (ended || sysCur !== u) return;
       speechSynthesis.speak(u);
+      if (speechSynthesis.paused) { try { speechSynthesis.resume(); slog("fortgesetzt"); } catch (e) {} }
     };
-    // Läuft noch eine echte Ansage, abbrechen und kurz warten (iPhone: cancel() direkt vor speak() bricht die neue ab)
-    if (sysCur) { stopSys(); setTimeout(() => { if (!ended) say(0); }, 180); } else say(0);
-    return setTimeout(end, est * 1.7 + 2500);
+    // Wird die Tonausgabe gerade erst eingeschaltet, erst das abwarten:
+    // Schaltet sie sich ein, während die Stimme schon spricht, würgt das iPhone die Stimme ab („Frage …“ – Stille).
+    const c = SND.ctx;
+    if (c && c.state !== "running" && c.state !== "closed") {
+      slog("warte auf Tonausgabe");
+      let ok = false; const g = () => { if (ok) return; ok = true; slog("Ton: " + c.state); setTimeout(go, 150); };
+      c.resume().then(g, g); setTimeout(g, 800);
+    } else if (cleared) setTimeout(go, 200);
+    else go();
+    return setTimeout(() => end("Zeit abgelaufen"), est * 1.7 + 3500);
   } catch (e) { return setTimeout(fin, 50); }
 }
-// Eigener Abbruch: sysCur zuerst leeren, damit die Ansage das nicht als Unterbrechung ansieht und weiterliest
 function stopSys() {
-  if (!sysCur) return;
   sysCur = null;
-  try { speechSynthesis.cancel(); } catch (e) {}
+  try { if (speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) speechSynthesis.cancel(); } catch (e) {}
 }
 let speakSeq = 0;
 function speak(text, cb, enabled) {
@@ -1366,6 +1367,7 @@ const BANK_CATS = { geografie: "Geografie", erdkunde: "Geografie", länder: "Geo
   kunst: "Kunst und Literatur", literatur: "Kunst und Literatur", bücher: "Kunst und Literatur", buecher: "Kunst und Literatur", malerei: "Kunst und Literatur", märchen: "Kunst und Literatur", kultur: ["Kunst und Literatur", "Film und Musik"],
   essen: "Essen und Alltag", trinken: "Essen und Alltag", alltag: "Essen und Alltag", küche: "Essen und Alltag", kochen: "Essen und Alltag",
   sprache: "Sprache", sprachen: "Sprache", deutsch: "Sprache", wörter: "Sprache", sprichwörter: "Sprache", englisch: "Sprache" };
+function bankHasCat(category) { const w = qNorm(category).split(" "); return /allgemein|gemischt|alles|bunt|quer|mix/.test(qNorm(category)) || /film/.test(qNorm(category)) || w.some(x => BANK_CATS[x]); }
 function bankFor(category) {
   const words = qNorm(category).split(" ");
   const hit = new Set(); words.forEach(w => { [].concat(BANK_CATS[w] || []).forEach(c => hit.add(c)); });
@@ -1384,7 +1386,7 @@ function bankTake(n, category, exclude) {
     pick = pick.concat(shuffle(pool.filter(b => !pick.includes(b) && !exclude.includes(qNorm(b[1])))).slice(0, n - pick.length));
   }
   store("zq_bankUsed", used.concat(pick.map(b => b[1])).slice(-1000));   // merkt sich alle schon gestellten Fragen
-  return pick.map(b => cleanQuestion({ question: b[1], options: b[2], correct: 0, answer: b[2][0], aliases: b[3], info: b[4] })).filter(Boolean);
+  return pick.map(b => cleanQuestion({ question: b[1], options: b[2], correct: 0, answer: b[2][0], aliases: b[3], info: b[4] })).filter(Boolean).map(q => Object.assign(q, { src: "bank" }));
 }
 function cleanQuestion(x) {
   if (!x || typeof x !== "object") return null;
@@ -1790,7 +1792,11 @@ $("bVoiceTest").onclick = async () => {
   actx(); store("zq_key", $("gkey").value.trim());
   const txt = "Frage drei von zehn: Welcher Vogel kann rückwärts fliegen? Kleiner Tipp: Er ist winzig und sehr schnell.";
   const btn = $("bVoiceTest"), msg = $("voiceMsg");
-  if (S.voiceSrc !== "gemini") { msg.textContent = ""; speak(txt, null, true); return; }
+  if (S.voiceSrc !== "gemini") {
+    msg.textContent = "Handy-Stimme spricht …";
+    speak(txt, () => { msg.textContent = "Ablauf: " + sysLog.join(" · "); }, true);
+    return;
+  }
   if (!gKey()) { msg.textContent = "Für die KI-Stimme zuerst unten den Gemini-Schlüssel eintragen und „Schlüssel testen“ tippen."; return; }
   TTS.failUntil = 0; TTS.cache.clear(); TTS.styleOff = false; TTS.styleRead = 0;
   btn.disabled = true; btn.textContent = "KI-Stimme wird erzeugt …"; msg.textContent = "";
@@ -1810,6 +1816,7 @@ $("bSetupBack").onclick = () => { if (H.peer) { show("sLobby"); renderLobby(); }
 
 function saveSetup() {
   const c = readCfg();
+  Object.assign(S, c);   // sonst zeigt die Einstellungsseite beim nächsten Mal wieder die alten Werte (z. B. die alte Kategorie)
   store("zq_cfg", c); store("zq_key", $("gkey").value.trim()); store("zq_model", $("gmodel").value); store("zq_peer", $("peerSrv").value.trim());
   const turn = $("turnSrv").value.trim();
   if (turn !== (load("zq_turn", "") || "")) { store("zq_turn", turn); iceCache = null; if (H.peer) toast("Den neuen TURN-Zugang bekommen nur Handys, die den QR-Code neu scannen."); }
@@ -2039,7 +2046,7 @@ function pub(forPid) {
     mine,
     reveal: G.reveal,
     duel: G.duel ? { a: name(G.duel.players[0]), b: name(G.duel.players[1]), ids: G.duel.players, sa: G.duel.scores[G.duel.players[0]] || 0, sb: G.duel.scores[G.duel.players[1]] || 0, asked: G.duel.asked } : null,
-    winners: G.winners, sound: G.lastSound, soundSeq: G.soundSeq || 0, theme: themeKey()
+    winners: G.winners, sound: G.lastSound, soundSeq: G.soundSeq || 0, theme: themeKey(), qsrc: G.cur ? (G.cur.src || "ki") : ""
   };
 }
 function broadcast() {
@@ -2071,6 +2078,14 @@ function startGame() {
     G.queue = order.slice(2);
   }
   G.phase = "loading"; G.msg = c.source === "gemini" ? "Gemini denkt sich die Fragen aus …" : "Die Fragen werden gemischt …";
+  if (c.source !== "gemini") {
+    // Eingebaute Fragen gibt es nur zu den festen Themen – bei eigenen Kategorien deutlich sagen, was stattdessen kommt
+    const exact = CATS.some(x => qNorm(x) === qNorm(c.category));
+    if (!exact) {
+      const labels = Array.from(new Set(bankFor(c.category).map(b => b[0])));
+      toast(`Eingebaute Fragen gibt es nur zu festen Themen. Zu „${c.category}“ kommen Fragen aus: ${bankHasCat(c.category) && labels.length < 4 ? labels.join(", ") : "allen Themen gemischt"}. Für genau dieses Thema bei „Woher kommen die Fragen?“ Gemini wählen.`, 10000);
+    }
+  }
   broadcast();
   const seq = G.seq;
   const intro = `Los geht's: ${c.category}, ${c.difficulty}, ${MODES[G.mode]}.`;
@@ -2094,7 +2109,7 @@ async function generate(count) {
   } catch (e) {
     console.warn("Gemini:", e);
     G.genFails++;
-    toast("Gemini-Fragen klappen nicht (" + String(e.message || e).slice(0, 160) + ") – nehme eingebaute Fragen.");
+    toast("Gemini-Fragen klappen gerade nicht (" + String(e.message || e).slice(0, 160) + ") – deshalb kommen eingebaute Fragen, die nicht genau zur Kategorie passen.", 10000);
   }
   if (gen !== G.gen) return false;
   if (!got.length) got = bankTake(count, c.category, G.questions.map(x => qNorm(x.question)));
@@ -2491,7 +2506,7 @@ function renderGame(s, isHost) {
   const mode = s.cfg.mode;
   if (s.duel && mode === "duell") $("gHead").textContent = `Duell: ${s.duel.a} ${s.duel.sa} : ${s.duel.sb} ${s.duel.b}`;
   else $("gHead").textContent = s.total ? `Frage ${s.qNo} von ${s.total}` : "";
-  $("gMode").textContent = `${s.cfg.category} · ${MODES[mode] || ""}`;
+  $("gMode").textContent = `${s.cfg.category} · ${MODES[mode] || ""}` + (s.qsrc === "bank" ? " · eingebaute Frage" : "");
   if (cur) {
     const isMine = playing && cur.eligible.includes(me);
     const locked = cur.locked.includes(me);
@@ -2552,9 +2567,11 @@ function renderGame(s, isHost) {
     $("gEndTitle").textContent = s.msg || "Quiz vorbei!";
     const list = s.players.slice().sort((a, b) => b.score - a.score);
     const top3 = [list[1], list[0], list[2]];
-    const hs = [130, 175, 100];
-    const cols = ["#16a6b6", "#f5b301", "#ff7a2f"];
-    $("gPodium").innerHTML = list.length > 1 ? top3.map((p, i) => p ? `<div style="height:${hs[i]}px;background:${cols[i]}"><b>${[2, 1, 3][i]}</b><span>${esc(p.name)}</span><span>${p.score} P.</span></div>` : "").join("") : "";
+    // Platz nach Punkten: Gleich viele Punkte = gleicher Platz = gleich hohes Treppchen
+    const place = (p) => 1 + list.filter(x => x.score > p.score).length;
+    const hs = { 1: 175, 2: 130, 3: 100 };
+    const cols = { 1: "#f5b301", 2: "#16a6b6", 3: "#ff7a2f" };
+    $("gPodium").innerHTML = list.length > 1 ? top3.map((p) => { if (!p) return ""; const r = Math.min(3, place(p)); return `<div style="height:${hs[r]}px;background:${cols[r]}"><b>${place(p)}</b><span>${esc(p.name)}</span><span>${p.score} P.</span></div>`; }).join("") : "";
     $("gPodium").style.display = list.length > 1 ? "flex" : "none";
   }
   // Punktestand
@@ -2597,7 +2614,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16d";
+const APP_VERSION = "2026-12-16g";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
