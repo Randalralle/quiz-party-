@@ -198,16 +198,36 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <select id="time">
         <option value="10">10 Sekunden</option><option value="15">15 Sekunden</option><option value="20">20 Sekunden</option>
         <option value="30">30 Sekunden</option><option value="45">45 Sekunden</option><option value="60">1 Minute</option>
-        <option value="90">1,5 Minuten</option><option value="0">Unbegrenzt</option>
+        <option value="90">1,5 Minuten</option><option value="120">2 Minuten</option><option value="-1">Eine Melodie lang</option><option value="0">Unbegrenzt</option>
       </select>
     </div>
     <div class="card">
       <h2>Host-Handy</h2>
       <label class="switch"><span>Ich spiele auf diesem Handy mit</span><input type="checkbox" id="hostPlays"></label>
       <input type="text" id="hostName" maxlength="20" placeholder="Dein Name" class="hidden">
-      <label class="switch"><span>Fragen und Ergebnisse vorlesen</span><input type="checkbox" id="tts" checked></label>
-      <label class="switch"><span>Ticken während der Antwortzeit</span><input type="checkbox" id="music" checked></label>
       <label class="switch"><span>Töne bei richtig und falsch</span><input type="checkbox" id="sfx" checked></label>
+    </div>
+    <div class="card">
+      <h2>Musik während der Antwortzeit</h2>
+      <div class="row" style="align-items:center">
+        <select id="track" style="flex:2 1 0"></select>
+        <button class="btn small" id="bTrackPrev" style="flex:0 0 auto">▶ Anhören</button>
+      </div>
+      <div class="hint">Die Musik läuft, solange geantwortet werden kann. Bei „Eine Melodie lang“ (Antwortzeit) ist die Zeit genau so lang wie das Stück.</div>
+    </div>
+    <div class="card">
+      <h2>Vorlesen</h2>
+      <label class="switch"><span>Fragen und Ergebnisse vorlesen</span><input type="checkbox" id="tts" checked></label>
+      <div class="seg" id="voiceSeg"></div>
+      <div id="voiceSysBox" style="display:flex;flex-direction:column;gap:10px">
+        <select id="voiceSys"></select>
+        <div class="hint">Natürlicher klingt es mit einer besseren Handy-Stimme. iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → eine Stimme mit „(Premium)“ oder „(Erweitert)“ laden, z. B. Anna. Danach die Seite neu laden und hier auswählen.</div>
+      </div>
+      <div id="voiceAiBox" style="display:flex;flex-direction:column;gap:10px">
+        <select id="voiceAi"></select>
+        <div class="hint">Gemini spricht wie ein echter Mensch. Braucht den Gemini-Schlüssel (unten). Jede Ansage ist eine Anfrage an Gemini, die Antworten kommen deshalb 1–3 Sekunden später. Ist das Gratis-Kontingent für heute aufgebraucht, liest automatisch die Handy-Stimme vor.</div>
+      </div>
+      <button class="btn small" id="bVoiceTest">Stimme testen</button>
     </div>
     <div class="card">
       <h2>Woher kommen die Fragen?</h2>
@@ -221,7 +241,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <select id="gmodel"><option value="">Automatisch (empfohlen)</option></select>
         <div id="keyMsg" class="hint"></div>
       </div>
-      <div id="bankBox" class="hint">Es gibt rund 60 eingebaute Fragen (Geografie, Tiere, Wissenschaft, Geschichte, Sport, Film und Musik, Alltag, Sprache). Passt die Kategorie zu keiner davon, werden die Fragen gemischt. Die Fragen wiederholen sich erst, wenn alle einmal dran waren.</div>
+      <div id="bankBox" class="hint">Es gibt rund 125 eingebaute Fragen (Geografie, Tiere, Wissenschaft, Geschichte, Sport, Film und Musik, Alltag, Sprache). Passt die Kategorie zu keiner davon, werden die Fragen gemischt. Die Fragen wiederholen sich erst, wenn alle einmal dran waren.</div>
     </div>
     <details class="card" style="gap:8px" id="netBox">
       <summary>Verbindung: wenn sich nicht alle anmelden können</summary>
@@ -456,7 +476,7 @@ function renderDesign() {
 $("dColor").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; D.color = b.dataset.c; saveDesign(); };
 $("dVol").oninput = () => { D.vol = Number($("dVol").value); store("zq_design", D); $("dVolTxt").textContent = D.vol + " %"; if (SND.master) SND.master.gain.value = D.vol / 100; };
 $("dVol").onchange = () => { actx(); sfx("join"); };
-$("bTestSnd").onclick = () => { actx(); sfx("right"); setTimeout(() => sfx("wrong"), 900); setTimeout(() => { sfx("tick"); setTimeout(() => sfx("tock"), 500); }, 2000); };
+$("bTestSnd").onclick = async () => { actx(); await Promise.all([loadSnd("right"), loadSnd("wrong")]); sfx("right"); setTimeout(() => sfx("wrong"), 1600); };
 $("bTestVoice").onclick = () => { actx(); if (!("speechSynthesis" in window)) return toast("Dieser Browser kann nicht vorlesen."); speak("Frage eins: Welcher Vogel kann rückwärts fliegen?", null, true); };
 let designBack = null;
 $("bDesign").onclick = () => {
@@ -489,7 +509,38 @@ function tone(freq, dur, type, vol, when) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(SND.master || c.destination); o.start(t); o.stop(t + dur + 0.05);
 }
+const TRACKS = {
+  flipclock: { n: "Flipclock", f: "flipclock.mp3" },
+  ticktack: { n: "Tick-Tack", f: "ticktack.mp3" },
+  jeopardy: { n: "Jeopardy", f: "jeopardy.mp3" },
+  synth: { n: "Einfaches Ticken" },
+  aus: { n: "Keine Musik" }
+};
+const SFILES = { right: "richtig.mp3", wrong: "falsch.mp3", flipclock: "flipclock.mp3", ticktack: "ticktack.mp3", jeopardy: "jeopardy.mp3" };
+SND.buf = {}; SND.loading = {};
+function loadSnd(k) {
+  if (SND.buf[k]) return Promise.resolve(SND.buf[k]);
+  if (!SFILES[k] || location.protocol === "file:") return Promise.resolve(null);
+  if (!SND.loading[k]) {
+    SND.loading[k] = fetch(SFILES[k]).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(a => new Promise((res, rej) => { const c = actx(); if (!c) return rej(new Error("kein Audio")); c.decodeAudioData(a, res, rej); }))
+      .then(b => (SND.buf[k] = b))
+      .catch(e => { console.warn("Ton", k, e); setTimeout(() => { SND.loading[k] = null; }, 30000); return null; });
+  }
+  return SND.loading[k];
+}
+function playBuf(k, opts) {
+  const c = actx(), b = SND.buf[k]; if (!c || !b) return null;
+  const src = c.createBufferSource(); src.buffer = b; src.loop = !!(opts && opts.loop);
+  const g = c.createGain(); g.gain.value = (opts && opts.gain) || 1;
+  src.connect(g); g.connect(SND.master || c.destination);
+  src.start(0, 0, opts && opts.max ? opts.max : undefined);
+  return src;
+}
+function preloadSounds(extra) { ["right", "wrong"].concat(extra || []).forEach(k => loadSnd(k)); }
 function sfx(kind) {
+  if ((kind === "right" || kind === "wrong") && SND.buf[kind]) { playBuf(kind); return; }
+  if (kind === "right" || kind === "wrong") loadSnd(kind);
   if (kind === "right") { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.22, i * 0.09)); }
   else if (kind === "wrong") { tone(196, 0.35, "sawtooth", 0.12, 0); tone(147, 0.45, "sawtooth", 0.12, 0.18); }
   else if (kind === "tick") tone(1300, 0.04, "square", 0.05);
@@ -499,27 +550,122 @@ function sfx(kind) {
 }
 const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
-let voiceDe = null;
-function pickVoice() {
-  try { const vs = speechSynthesis.getVoices(); voiceDe = vs.find(v => /^de(-|_|$)/i.test(v.lang) && /google|neural|natural/i.test(v.name)) || vs.find(v => /^de(-|_|$)/i.test(v.lang)) || null; } catch (e) {}
+/* ---------- Stimmen */
+const AI_VOICES = [["Kore", "weiblich, klar"], ["Aoede", "weiblich, locker"], ["Leda", "weiblich, jung"], ["Zephyr", "weiblich, hell"], ["Sulafat", "weiblich, warm"],
+  ["Puck", "männlich, fröhlich"], ["Charon", "männlich, ruhig"], ["Fenrir", "männlich, lebhaft"], ["Orus", "männlich, kräftig"], ["Achird", "männlich, freundlich"]];
+function deVoices() { try { return speechSynthesis.getVoices().filter(v => /^de(-|_|$)/i.test(v.lang)); } catch (e) { return []; } }
+function voiceScore(v) { const n = v.name.toLowerCase(); return (/premium/.test(n) ? 50 : 0) + (/(erweitert|enhanced)/.test(n) ? 40 : 0) + (/(neural|natural|online)/.test(n) ? 30 : 0) + (/google/.test(n) ? 20 : 0) + (v.localService === false ? 5 : 0) + (/(eloquence|grandma|grandpa|rocko|shelley|flo|reed|sandy|eddy)/.test(n) ? -40 : 0); }
+function bestVoice() { const vs = deVoices(); return vs.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0] || null; }
+function fillSysVoices(cur) {
+  const vs = deVoices().sort((a, b) => voiceScore(b) - voiceScore(a));
+  const best = vs[0];
+  $("voiceSys").innerHTML = `<option value="">Automatisch${best ? " (" + esc(best.name) + ")" : ""}</option>` + vs.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join("");
+  $("voiceSys").value = vs.some(v => v.voiceURI === cur) ? cur : "";
 }
-if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text, cb, enabled) {
-  let done = false;
-  const fin = () => { if (done) return; done = true; clearTimeout(fb); cb && cb(); };
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { if ($("voiceSys")) fillSysVoices($("voiceSys").value || (S && S.voiceSys) || ""); };
+function voicePrefs() {
+  const setupOpen = !$("sSetup").classList.contains("hidden");
+  if (setupOpen) return { src: S.voiceSrc, sys: $("voiceSys").value, ai: $("voiceAi").value };
+  const c = H.cfg || load("zq_cfg", {}) || {};
+  return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore" };
+}
+const TTS = { cache: new Map(), failUntil: 0, src: null, warned: 0 };
+async function ttsModel(key) {
+  let m = load("zq_ttsModel", "");
+  if (m) return m;
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } });
+    const j = await r.json();
+    const list = (j.models || []).map(x => String(x.name || "").replace(/^models\//, "")).filter(n => /tts/.test(n) && /^gemini-/.test(n));
+    const score = (n) => verNum(n) * 10 + (/flash/.test(n) ? 3 : 0) - (/pro/.test(n) ? 1 : 0);
+    m = list.sort((a, b) => score(b) - score(a))[0] || "";
+  } catch (e) {}
+  m = m || "gemini-2.5-flash-preview-tts";
+  store("zq_ttsModel", m);
+  return m;
+}
+function ttsFetch(text, voice) {
+  const k = voice + "|" + text;
+  if (TTS.cache.has(k)) return TTS.cache.get(k);
+  const p = (async () => {
+    const key = gKey(); if (!key) throw new Error("kein Schlüssel");
+    const model = await ttsModel(key);
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: "Read aloud in German, warm and lively like a friendly quiz show host: " + text }] }],
+          generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { if (res.status === 404) store("zq_ttsModel", ""); throw new Error(geminiErr(res.status, data)); }
+      const part = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+      const inl = (part.find(x => x.inlineData) || {}).inlineData;
+      if (!inl || !inl.data) throw new Error("keine Audiodaten");
+      const rate = Number((String(inl.mimeType || "").match(/rate=(\d+)/) || [])[1]) || 24000;
+      const bytes = unb64(inl.data);
+      const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+      const c = actx(); const buf = c.createBuffer(1, pcm.length, rate); const ch = buf.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+      return buf;
+    } finally { clearTimeout(to); }
+  })();
+  p.catch(() => TTS.cache.delete(k));
+  TTS.cache.set(k, p);
+  if (TTS.cache.size > 30) TTS.cache.delete(TTS.cache.keys().next().value);
+  return p;
+}
+function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && text) ttsFetch(text, v.ai).catch(() => {}); }
+function sysSpeak(text, fin) {
   const est = 900 + String(text).length * 75;
-  let fb;
-  if (!enabled || !("speechSynthesis" in window) || !text) { fb = setTimeout(fin, enabled === false && cb ? 50 : 50); return; }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "de-DE"; if (voiceDe) u.voice = voiceDe; u.rate = 1.03; u.volume = Math.max(0.05, D.vol / 100);
+    const pref = voicePrefs().sys;
+    const v = (pref && deVoices().find(x => x.voiceURI === pref)) || bestVoice();
+    u.lang = "de-DE"; if (v) u.voice = v; u.rate = 1.0; u.volume = Math.max(0.05, D.vol / 100);
     u.onend = fin; u.onerror = fin;
     speechSynthesis.speak(u);
-    fb = setTimeout(fin, est * 1.7 + 2500);
-  } catch (e) { fb = setTimeout(fin, 50); }
+    return setTimeout(fin, est * 1.7 + 2500);
+  } catch (e) { return setTimeout(fin, 50); }
 }
-function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} }
+let speakSeq = 0;
+function speak(text, cb, enabled) {
+  const my = ++speakSeq;
+  let done = false, fb;
+  const fin = () => { if (done) return; done = true; clearTimeout(fb); cb && cb(); };
+  if (!enabled || !text) { fb = setTimeout(fin, 50); return; }
+  const v = voicePrefs();
+  const hasSys = "speechSynthesis" in window;
+  if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil) {
+    let settled = false;
+    const fallback = (why) => {
+      if (settled || my !== speakSeq) return; settled = true;
+      if (why && Date.now() - TTS.warned > 60000) { TTS.warned = Date.now(); toast("KI-Stimme gerade nicht verfügbar (" + String(why).slice(0, 70) + ") – Handy-Stimme liest vor."); }
+      if (hasSys) fb = sysSpeak(text, fin); else fb = setTimeout(fin, 50);
+    };
+    const wait = setTimeout(() => fallback("dauert zu lange"), 9000);
+    ttsFetch(text, v.ai).then(buf => {
+      clearTimeout(wait);
+      if (settled || my !== speakSeq) return; settled = true;
+      stopSpeak(true);
+      const c = actx(); const src = c.createBufferSource(); src.buffer = buf; src.connect(SND.master || c.destination);
+      src.onended = () => { if (TTS.src === src) TTS.src = null; fin(); };
+      TTS.src = src; src.start();
+      fb = setTimeout(fin, buf.duration * 1000 + 3000);
+    }).catch(e => { clearTimeout(wait); if (/Kontingent|429/.test(String(e.message))) TTS.failUntil = Date.now() + 10 * 60000; else TTS.failUntil = Date.now() + 60000; fallback(e.message); });
+    return;
+  }
+  if (!hasSys) { fb = setTimeout(fin, 50); return; }
+  fb = sysSpeak(text, fin);
+}
+function stopSpeak(keepSeq) {
+  if (!keepSeq) speakSeq++;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  if (TTS.src) { try { TTS.src.onended = null; TTS.src.stop(); } catch (e) {} TTS.src = null; }
+}
 let wakeLock = null;
 async function keepAwake() {
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
@@ -591,7 +737,73 @@ const BANK = [
   ["Essen und Alltag", "Aus welchem Land stammt die Pizza?", ["Italien", "Griechenland", "Spanien", "Frankreich"], [], "Die Pizza Margherita stammt aus Neapel."],
   ["Sprache", "Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", ["26", "24", "28", "30"], ["sechsundzwanzig"], "Mit Ä, Ö, Ü und ß sind es 30."],
   ["Sprache", "Wie nennt man ein Wort, das vorwärts und rückwärts gleich gelesen wird?", ["Palindrom", "Anagramm", "Synonym", "Akronym"], [], "Ein Beispiel ist „Rentner“."],
-  ["Sprache", "Was ist das Gegenteil von Ebbe?", ["Flut", "Welle", "Strömung", "Brandung"], [], "Ebbe und Flut nennt man zusammen Gezeiten."]
+  ["Sprache", "Was ist das Gegenteil von Ebbe?", ["Flut", "Welle", "Strömung", "Brandung"], [], "Ebbe und Flut nennt man zusammen Gezeiten."],
+  ["Geografie", "Welches ist der längste Fluss Europas?", ["Wolga", "Donau", "Rhein", "Dnepr"], [], "Die Wolga ist rund 3500 Kilometer lang und mündet ins Kaspische Meer."],
+  ["Geografie", "In welchem Land steht der Kilimandscharo?", ["Tansania", "Kenia", "Uganda", "Äthiopien"], [], "Er ist der höchste Berg Afrikas."],
+  ["Geografie", "Wie heißt die Hauptstadt von Kanada?", ["Ottawa", "Toronto", "Montreal", "Vancouver"], [], "Toronto ist die größte Stadt Kanadas, aber nicht die Hauptstadt."],
+  ["Geografie", "Welches ist der größte Ozean der Erde?", ["Pazifik", "Atlantik", "Indischer Ozean", "Arktischer Ozean"], ["Pazifischer Ozean", "Stiller Ozean"], "Der Pazifik ist größer als alle Landflächen der Erde zusammen."],
+  ["Geografie", "Welches Land hat die Form eines Stiefels?", ["Italien", "Griechenland", "Portugal", "Kroatien"], [], "Sizilien liegt sozusagen vor der Stiefelspitze."],
+  ["Geografie", "An welchem Meer liegt Rostock?", ["Ostsee", "Nordsee", "Mittelmeer", "Schwarzes Meer"], [], "Rostock ist der größte Ostseehafen Deutschlands."],
+  ["Geografie", "Welches ist die größte Insel Deutschlands?", ["Rügen", "Usedom", "Sylt", "Fehmarn"], [], "Rügen liegt in der Ostsee und ist berühmt für seine Kreidefelsen."],
+  ["Geografie", "Welcher große See liegt ganz in Deutschland und ist der größte davon?", ["Müritz", "Bodensee", "Chiemsee", "Starnberger See"], [], "Der Bodensee ist größer, gehört aber auch zu Österreich und der Schweiz."],
+  ["Geografie", "Wie heißt die größte Heißwüste der Welt?", ["Sahara", "Gobi", "Kalahari", "Atacama"], [], "Die Sahara ist ungefähr so groß wie die USA."],
+  ["Geografie", "In welchem Land liegt die Tempelanlage Angkor Wat?", ["Kambodscha", "Thailand", "Vietnam", "Laos"], [], "Angkor Wat ist sogar auf der Flagge Kambodschas abgebildet."],
+  ["Geografie", "In welcher Stadt sitzt die Schweizer Regierung?", ["Bern", "Zürich", "Genf", "Basel"], [], "Offiziell nennt man Bern nicht Hauptstadt, sondern Bundesstadt."],
+  ["Tiere", "Wie nennt man einen weiblichen Hund?", ["Hündin", "Fähe", "Ricke", "Bache"], [], "Fähe heißt das Weibchen von Fuchs oder Wolf."],
+  ["Tiere", "Welches Landtier ist am schnellsten?", ["Gepard", "Löwe", "Antilope", "Windhund"], [], "Ein Gepard schafft kurz über 90 Kilometer pro Stunde."],
+  ["Tiere", "Wie viele Arme hat ein Seestern meistens?", ["5", "4", "6", "8"], ["fünf"], "Manche Seesternarten haben aber deutlich mehr Arme."],
+  ["Tiere", "Was ist ein Axolotl?", ["Ein Schwanzlurch", "Ein Fisch", "Eine Echse", "Ein Insekt"], ["Lurch", "Amphibie", "Salamander", "Schwanzlurch"], "Er kann verlorene Beine wieder nachwachsen lassen."],
+  ["Tiere", "Wie nennt man eine Gruppe von Wölfen?", ["Rudel", "Herde", "Schwarm", "Horde"], [], "Ein Rudel ist meist eine Familie aus Eltern und Jungtieren."],
+  ["Tiere", "Welches dieser Tiere hält einen echten Winterschlaf?", ["Igel", "Reh", "Fuchs", "Eichhörnchen"], [], "Eichhörnchen halten nur Winterruhe und wachen zwischendurch auf."],
+  ["Tiere", "Wie heißt der größte Vogel der Welt?", ["Strauß", "Emu", "Kondor", "Albatros"], ["Afrikanischer Strauß", "Vogel Strauß"], "Ein Strauß kann nicht fliegen, aber sehr schnell laufen."],
+  ["Tiere", "Welches Tier baut Dämme aus Holz?", ["Biber", "Otter", "Bisamratte", "Dachs"], [], "Biber fällen dafür Bäume mit ihren Zähnen."],
+  ["Tiere", "Wie nennt man ein männliches Huhn?", ["Hahn", "Kapaun", "Erpel", "Ganter"], ["Gockel"], "Erpel heißt das Männchen der Ente, Ganter das der Gans."],
+  ["Wissenschaft", "Welcher Planet wird der rote Planet genannt?", ["Mars", "Jupiter", "Venus", "Saturn"], [], "Seine rote Farbe kommt von Eisenoxid, also Rost."],
+  ["Wissenschaft", "Welches Element hat das chemische Symbol O?", ["Sauerstoff", "Gold", "Osmium", "Ozon"], [], "Gold hat das Symbol Au."],
+  ["Wissenschaft", "Wie viele Planeten hat unser Sonnensystem?", ["8", "9", "7", "10"], ["acht"], "Pluto gilt seit 2006 als Zwergplanet."],
+  ["Wissenschaft", "Was misst ein Barometer?", ["Luftdruck", "Temperatur", "Luftfeuchtigkeit", "Windstärke"], ["Druck"], "Fällt der Luftdruck, kommt oft schlechtes Wetter."],
+  ["Wissenschaft", "Wie heißt die Einheit der elektrischen Spannung?", ["Volt", "Ampere", "Watt", "Ohm"], [], "Benannt ist sie nach Alessandro Volta."],
+  ["Wissenschaft", "Welches Organ pumpt das Blut durch den Körper?", ["Herz", "Lunge", "Leber", "Niere"], [], "Ein Herz schlägt etwa 100.000-mal am Tag."],
+  ["Wissenschaft", "Wer beschrieb im 17. Jahrhundert die Gesetze der Schwerkraft?", ["Isaac Newton", "Galileo Galilei", "Johannes Kepler", "Albert Einstein"], ["Newton"], "Der Legende nach brachte ihn ein fallender Apfel darauf."],
+  ["Wissenschaft", "Wie nennt man Wasser im festen Zustand?", ["Eis", "Dampf", "Nebel", "Tau"], [], "Wasser gefriert bei 0 Grad Celsius."],
+  ["Wissenschaft", "Wie viele Zähne hat ein erwachsener Mensch normalerweise?", ["32", "28", "30", "36"], ["zweiunddreißig"], "Dazu zählen auch die vier Weisheitszähne."],
+  ["Wissenschaft", "Welches Gas atmen wir hauptsächlich aus, das Pflanzen aufnehmen?", ["Kohlendioxid", "Sauerstoff", "Stickstoff", "Helium"], ["CO2", "Kohlenstoffdioxid"], "Pflanzen machen daraus mit Sonnenlicht Zucker."],
+  ["Geschichte", "Wer war der erste Bundeskanzler der Bundesrepublik Deutschland?", ["Konrad Adenauer", "Willy Brandt", "Ludwig Erhard", "Helmut Schmidt"], ["Adenauer"], "Er war von 1949 bis 1963 im Amt."],
+  ["Geschichte", "In welchem Jahr erreichte Kolumbus Amerika?", ["1492", "1500", "1453", "1517"], [], "Er glaubte, er sei in Indien angekommen."],
+  ["Geschichte", "In welchem Jahr wurde Deutschland wiedervereinigt?", ["1990", "1989", "1991", "1949"], [], "Der 3. Oktober ist seitdem Nationalfeiertag."],
+  ["Geschichte", "Wer flog 1961 als erster Mensch ins Weltall?", ["Juri Gagarin", "Neil Armstrong", "John Glenn", "Alan Shepard"], ["Gagarin"], "Er umrundete die Erde einmal in etwa 108 Minuten."],
+  ["Geschichte", "Welches der sieben antiken Weltwunder steht heute noch?", ["Die Pyramiden von Gizeh", "Der Koloss von Rhodos", "Der Leuchtturm von Alexandria", "Die Hängenden Gärten"], ["Pyramiden", "Cheops-Pyramide"], "Alle anderen sechs Weltwunder sind zerstört."],
+  ["Geschichte", "Wer veröffentlichte 1517 die 95 Thesen?", ["Martin Luther", "Johannes Calvin", "Ulrich Zwingli", "Thomas Müntzer"], ["Luther"], "Damit begann die Reformation."],
+  ["Geschichte", "Welche Königin regierte das Vereinigte Königreich 70 Jahre lang?", ["Elisabeth II.", "Victoria", "Anne", "Maria I."], ["Elisabeth", "Elizabeth", "Elisabeth die Zweite", "Elizabeth II"], "Sie regierte von 1952 bis 2022."],
+  ["Geschichte", "Wie hieß der berühmte Feldherr, der Gallien eroberte und den Satz „Ich kam, sah und siegte“ prägte?", ["Julius Caesar", "Augustus", "Hannibal", "Nero"], ["Caesar", "Cäsar", "Julius Cäsar"], "Auf Latein: Veni, vidi, vici."],
+  ["Geschichte", "In welcher Stadt wurde die Mauer gebaut, die von 1961 bis 1989 Ost und West teilte?", ["Berlin", "Leipzig", "Dresden", "Bonn"], [], "Sie war über 150 Kilometer lang."],
+  ["Sport", "Wie viele Punkte zählt ein Touchdown im American Football?", ["6", "3", "7", "2"], ["sechs"], "Danach kann man mit einem Zusatzversuch noch punkten."],
+  ["Sport", "Wie lange dauert ein Fußballspiel ohne Nachspielzeit?", ["90 Minuten", "80 Minuten", "100 Minuten", "120 Minuten"], ["90", "neunzig"], "Gespielt wird in zwei Halbzeiten zu je 45 Minuten."],
+  ["Sport", "In welcher Sportart sagt man „Love“ für null Punkte?", ["Tennis", "Badminton", "Squash", "Tischtennis"], [], "Eine Herkunft könnte das französische Wort l'oeuf sein, das Ei."],
+  ["Sport", "Wie viele Spieler einer Basketballmannschaft stehen gleichzeitig auf dem Feld?", ["5", "6", "7", "4"], ["fünf"], "Basketball wurde 1891 in den USA erfunden."],
+  ["Sport", "Welche Farbe hat das Trikot des Gesamtführenden der Tour de France?", ["Gelb", "Grün", "Rot", "Weiß"], [], "Das Grüne Trikot trägt der beste Sprinter."],
+  ["Sport", "Bei welcher Sportart lässt man Steine über das Eis gleiten und wischt davor?", ["Curling", "Biathlon", "Bobfahren", "Skeleton"], [], "Die Steine wiegen jeweils fast 20 Kilogramm."],
+  ["Sport", "Wie viele Löcher hat ein normaler Golfplatz?", ["18", "9", "12", "21"], ["achtzehn"], "Kleinere Plätze haben oft nur 9 Löcher."],
+  ["Film und Musik", "Wie heißt der Hobbit, der den Ring nach Mordor bringt?", ["Frodo", "Bilbo", "Sam", "Pippin"], ["Frodo Beutlin"], "Sein treuer Begleiter ist Samweis Gamdschie."],
+  ["Film und Musik", "Welches Instrument hat viele Saiten, Pedale und wird gezupft?", ["Harfe", "Klavier", "Geige", "Cello"], [], "Eine Konzertharfe hat 47 Saiten."],
+  ["Film und Musik", "Welcher Sänger wurde „King of Pop“ genannt?", ["Michael Jackson", "Elvis Presley", "Prince", "Freddie Mercury"], ["Jackson"], "Elvis Presley nannte man den King of Rock 'n' Roll."],
+  ["Film und Musik", "Wie heißt der Cowboy in „Toy Story“?", ["Woody", "Buzz", "Rex", "Jessie"], [], "Buzz Lightyear ist der Weltraumheld."],
+  ["Film und Musik", "Aus wie vielen Linien besteht ein Notensystem?", ["5", "4", "6", "7"], ["fünf"], "Die Noten sitzen auf den Linien oder dazwischen."],
+  ["Film und Musik", "In welcher Stadt wurde Mozart geboren?", ["Salzburg", "Wien", "München", "Prag"], [], "Sein Geburtshaus in Salzburg ist heute ein Museum."],
+  ["Film und Musik", "Wie heißt der grüne Oger aus dem gleichnamigen Film?", ["Shrek", "Grinch", "Hulk", "Yoda"], [], "Sein bester Freund ist ein sprechender Esel."],
+  ["Film und Musik", "Welche Band veröffentlichte „Bohemian Rhapsody“?", ["Queen", "The Beatles", "ABBA", "Pink Floyd"], [], "Sänger der Band war Freddie Mercury."],
+  ["Essen und Alltag", "Aus welcher Pflanze wird Tofu gemacht?", ["Sojabohne", "Reis", "Weizen", "Kichererbse"], ["Soja", "Sojabohnen"], "Tofu stammt ursprünglich aus China."],
+  ["Essen und Alltag", "Welches Gemüse ist die Hauptzutat von Ketchup?", ["Tomate", "Paprika", "Kürbis", "Möhre"], ["Tomaten"], "Botanisch gesehen ist die Tomate eine Beere."],
+  ["Essen und Alltag", "Wie viele Tage hat ein Schaltjahr?", ["366", "365", "364", "367"], [], "Der zusätzliche Tag ist der 29. Februar."],
+  ["Essen und Alltag", "Woraus wird Popcorn gemacht?", ["Mais", "Reis", "Weizen", "Hirse"], ["Maiskörner", "Puffmais"], "Das Wasser im Korn verdampft und lässt es aufplatzen."],
+  ["Essen und Alltag", "Aus welchem Land stammt Sushi?", ["Japan", "China", "Korea", "Thailand"], [], "Ursprünglich diente der Reis dazu, Fisch haltbar zu machen."],
+  ["Essen und Alltag", "Aus welchem Getreide wird Bier in Deutschland meistens gebraut?", ["Gerste", "Hafer", "Roggen", "Mais"], ["Gerstenmalz"], "Nach dem Reinheitsgebot gehören nur Wasser, Malz, Hopfen und Hefe hinein."],
+  ["Essen und Alltag", "Wie viele Seiten hat ein Sechseck?", ["6", "5", "8", "7"], ["sechs"], "Bienenwaben bestehen aus lauter Sechsecken."],
+  ["Essen und Alltag", "Welche Frucht wächst an einer Palme und hat eine harte, haarige Schale?", ["Kokosnuss", "Ananas", "Mango", "Dattel"], ["Kokos", "Kokosnüsse"], "Botanisch ist die Kokosnuss eine Steinfrucht."],
+  ["Sprache", "Was ist die Mehrzahl von „Kaktus“?", ["Kakteen", "Kaktusen", "Kaktuse", "Kaktis"], ["Kaktusse"], "Umgangssprachlich sagt man auch Kaktusse."],
+  ["Sprache", "Welches Wort bedeutet dasselbe wie „schnell“?", ["rasch", "langsam", "träge", "leise"], ["flink", "zügig", "fix"], "Wörter mit gleicher Bedeutung nennt man Synonyme."],
+  ["Sprache", "Wie viele Silben hat das Wort „Banane“?", ["3", "2", "4", "6"], ["drei"], "Ba-na-ne."],
+  ["Sprache", "Was bedeutet das englische Wort „butterfly“?", ["Schmetterling", "Butterbrot", "Libelle", "Fliege"], [], "Wörtlich übersetzt wäre es Butterfliege."]
 ];
 const BANK_CATS = { geografie: "Geografie", erdkunde: "Geografie", länder: "Geografie", tiere: "Tiere", tier: "Tiere", natur: "Tiere", wissenschaft: "Wissenschaft", physik: "Wissenschaft", chemie: "Wissenschaft", biologie: "Wissenschaft", körper: "Wissenschaft", weltraum: "Wissenschaft", geschichte: "Geschichte", sport: "Sport", fußball: "Sport", fussball: "Sport", film: "Film und Musik", musik: "Film und Musik", filme: "Film und Musik", essen: "Essen und Alltag", alltag: "Essen und Alltag", küche: "Essen und Alltag", sprache: "Sprache", deutsch: "Sprache" };
 function bankFor(category) {
@@ -686,14 +898,18 @@ async function geminiQuestions(count, cfg, already) {
   const hist = load("zq_hist", []);
   const cat = qNorm(cfg.category);
   const same = (Array.isArray(hist) ? hist : []).filter(h => !h.c || qNorm(h.c) === cat);
-  const avoid = [...same.slice(-70).map(h => h.q), ...already.map(x => x.question)].slice(-90);
-  const usedA = Array.from(new Set([...same.slice(-120).map(h => h.a), ...already.map(x => x.answer)].filter(Boolean))).slice(-80);
-  const ANGLES = ["Rekorde und Superlative", "Herkunft und Geschichte", "Zahlen und Mengen", "Orte und Länder", "Personen und Erfinder", "Alltag und Kurioses", "Namen und Begriffe", "Natur und Umwelt", "Ursprung von Wörtern", "berühmte Ereignisse", "Farben, Formen und Materialien", "Regeln und Besonderheiten", "Tiere und Pflanzen darin", "moderne Zeit", "früher und heute"];
+  const avoid = [...same.slice(-110).map(h => h.q), ...already.map(x => x.question)].slice(-130);
+  const usedA = Array.from(new Set([...same.slice(-250).map(h => h.a), ...already.map(x => x.answer)].filter(Boolean))).slice(-150);
+  // Breite Kategorien: zufällige Wissensgebiete vorgeben, sonst kommen immer dieselben „Klassiker“
+  const FIELDS = ["Astronomie", "Botanik", "Meeresbiologie", "Insekten", "Vögel", "Erfindungen", "Architektur", "Malerei", "Klassische Musik", "Popmusik", "Kinofilme", "Zeichentrick", "Literatur", "Märchen und Sagen", "Mythologie", "Antike", "Mittelalter", "Entdeckungsreisen", "Deutsche Geschichte", "Weltgeschichte", "Flaggen", "Hauptstädte abseits Europas", "Flüsse und Seen", "Gebirge und Vulkane", "Inseln", "Wetter und Klima", "Chemie im Alltag", "Physik im Alltag", "Menschlicher Körper", "Medizin", "Ernährung", "Gewürze", "Getränke", "Backen und Kochen", "Sprichwörter", "Wortherkunft", "Fremdsprachen", "Mathematik und Zahlen", "Technik", "Computer und Internet", "Raumfahrt", "Autos und Verkehr", "Eisenbahn", "Schifffahrt", "Luftfahrt", "Olympische Spiele", "Fußball", "Wintersport", "Ballsportarten", "Brettspiele und Spielzeug", "Comics", "Mode", "Berufe", "Feiertage und Bräuche", "Religionen der Welt", "Wirtschaft und Geld", "Rekorde", "Edelsteine und Mineralien", "Dinosaurier", "Haustiere", "Bauernhof", "Wald", "Wüste", "Polargebiete", "Ozeane"];
+  const broad = /allgemein|gemischt|alles|bunt|quer|mix/.test(cat) || !cat;
+  const ANGLES = ["eher unbekannte Details", "Gegenstände und Werkzeuge", "Zahlen und Jahreszahlen", "Namen von Personen", "Wo etwas herkommt", "Wie etwas funktioniert", "Begriffe aus der Fachsprache", "Rekorde und Superlative", "Herkunft und Geschichte", "Zahlen und Mengen", "Orte und Länder", "Personen und Erfinder", "Alltag und Kurioses", "Namen und Begriffe", "Natur und Umwelt", "Ursprung von Wörtern", "berühmte Ereignisse", "Farben, Formen und Materialien", "Regeln und Besonderheiten", "Tiere und Pflanzen darin", "moderne Zeit", "früher und heute"];
   const prompt =
-    `Erstelle ${count + 4} neue Quizfragen auf Deutsch.\n` +
+    `Erstelle ${Math.min(24, count * 2 + 4)} neue Quizfragen auf Deutsch.\n` +
     `Kategorie: ${cfg.category}\nSchwierigkeit: ${DIFFS[cfg.difficulty]}\n` +
     `Zufallszahl für diese Runde: ${Math.floor(Math.random() * 1000000)} – wähle damit ungewöhnliche, nicht naheliegende Themen.\n` +
-    `Verteile die Fragen auf verschiedene Unterthemen der Kategorie, z. B.: ${shuffle(ANGLES).slice(0, 4).join(", ")}. Höchstens eine Frage pro Unterthema.\n` +
+    (broad ? `Nimm für jede Frage ein anderes dieser Wissensgebiete (in dieser Reihenfolge): ${shuffle(FIELDS).slice(0, count + 4).join(", ")}.\n`
+      : `Verteile die Fragen auf verschiedene Unterthemen der Kategorie und nutze diese Blickwinkel: ${shuffle(ANGLES).slice(0, 6).join(", ")}. Höchstens zwei Fragen pro Blickwinkel.\n`) +
     "Vermeide die üblichen Standardfragen, die in jedem Quiz vorkommen (z. B. Hauptstadt von Frankreich, größtes Tier, schnellstes Tier).\n" +
     "Regeln:\n" +
     "- Jede Frage hat genau eine eindeutig richtige, kurze Antwort (1 bis 4 Wörter) und ist gut vorlesbar (keine Formeln, keine Tabellen).\n" +
@@ -712,13 +928,18 @@ async function geminiQuestions(count, cfg, already) {
     const dup = [...already, ...valid].some(y => qNorm(y.question) === qNorm(x.question) || (qNorm(y.answer) === qNorm(x.answer) && sim(y.question, x.question) > 0.5));
     if (!dup) valid.push(x);
   });
-  const seen = new Set(same.map(h => qNorm(h.q)));
-  const fresh = valid.filter(x => !seen.has(qNorm(x.question)));
+  // Schon einmal gestellt (auch umformuliert)? Dann nur nehmen, wenn sonst zu wenig übrig bleibt
+  const histAll = Array.isArray(hist) ? hist : [];
+  const fresh = valid.filter(x => !histAll.some(h => qNorm(h.q) === qNorm(x.question) || overlap(h.q, x.question) >= 0.6 || (h.a && qNorm(h.a) === qNorm(x.answer) && overlap(h.q, x.question) >= 0.3)));
   return (fresh.length >= Math.min(count, valid.length) ? fresh : fresh.concat(valid.filter(x => !fresh.includes(x)))).slice(0, count);
 }
+// Wie ähnlich sind zwei Fragen? (Anteil gemeinsamer Inhaltswörter)
+const STOP = new Set(["welche", "welcher", "welches", "wie", "was", "wer", "wo", "wann", "heisst", "nennt", "man", "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "ist", "sind", "war", "wurde", "hat", "hatte", "von", "im", "in", "auf", "mit", "und", "oder", "zu", "für", "als", "am", "an", "aus", "bei", "nach", "es", "sich", "auch", "nicht", "zum", "zur"]);
+function words(t) { return new Set(qNorm(t).split(" ").filter(w => w.length > 2 && !STOP.has(w))); }
+function overlap(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); }
 function rememberQuestion(q, cat) {
   let h = load("zq_hist", []); if (!Array.isArray(h)) h = [];
-  h.push({ q: q.question, a: q.answer, c: cat }); store("zq_hist", h.slice(-200));
+  h.push({ q: q.question, a: q.answer, c: cat }); store("zq_hist", h.slice(-800));
 }
 
 /* ============================================================ Antworten prüfen */
@@ -800,13 +1021,15 @@ function readCfg() {
     difficulty: S.diff, rounds: Math.max(1, Math.min(30, Number($("rounds").value) || 5)),
     mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
     hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
-    tts: $("tts").checked, music: $("music").checked, sfx: $("sfx").checked, source: S.src
+    tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src,
+    voiceSrc: S.voiceSrc, voiceSys: $("voiceSys").value, voiceAi: $("voiceAi").value
   };
   return c;
 }
 const S = load("zq_cfg", {}) || {};
 S.diff = DIFFS[S.difficulty] ? S.difficulty : "mittel"; S.mode = MODES[S.mode] ? S.mode : "buzzer"; S.type = S.type === "frei" ? "frei" : "mc";
 S.src = S.source === "gemini" || S.source === "bank" ? S.source : (load("zq_key", "") ? "gemini" : "bank");
+S.voiceSrc = S.voiceSrc === "gemini" ? "gemini" : "system";
 
 function segRender(el, opts, cur, onPick) {
   $(el).innerHTML = Object.entries(opts).map(([k, v]) => `<button type="button" data-k="${esc(k)}" class="${k === cur ? "on" : ""}">${esc(v)}</button>`).join("");
@@ -818,6 +1041,9 @@ function renderSetup() {
   segRender("typeSeg", { mc: "4 Antworten (A–D)", frei: "Freie Antwort" }, S.type, k => { S.type = k; renderSetup(); });
   segRender("srcSeg", { gemini: "Gemini (KI)", bank: "Eingebaute Fragen" }, S.src, k => { S.src = k; renderSetup(); });
   $("modeHint").textContent = MODE_HINT[S.mode];
+  segRender("voiceSeg", { system: "Handy-Stimme", gemini: "KI-Stimme (Gemini)" }, S.voiceSrc, k => { S.voiceSrc = k; renderSetup(); });
+  $("voiceSysBox").style.display = S.voiceSrc === "system" ? "flex" : "none";
+  $("voiceAiBox").style.display = S.voiceSrc === "gemini" ? "flex" : "none";
   $("roundsHint").textContent = S.mode === "reihum" ? "(pro Spieler)" : S.mode === "duell" ? "(pro Duell)" : "(insgesamt)";
   $("geminiBox").style.display = S.src === "gemini" ? "flex" : "none";
   $("bankBox").style.display = S.src === "bank" ? "block" : "none";
@@ -831,7 +1057,12 @@ function initSetup() {
   $("time").value = String(S.answerSeconds != null ? S.answerSeconds : 30);
   if (!$("time").value) $("time").value = "30";
   $("hostPlays").checked = !!S.hostPlays; $("hostName").value = S.hostName || "";
-  $("tts").checked = S.tts !== false; $("music").checked = S.music !== false; $("sfx").checked = S.sfx !== false;
+  $("tts").checked = S.tts !== false; $("sfx").checked = S.sfx !== false;
+  $("track").innerHTML = Object.entries(TRACKS).map(([k, t]) => `<option value="${k}">${esc(t.n)}</option>`).join("");
+  $("track").value = TRACKS[S.track] ? S.track : (S.music === false ? "aus" : "flipclock");
+  $("voiceAi").innerHTML = AI_VOICES.map(([k, n]) => `<option value="${k}">${esc(k)} – ${esc(n)}</option>`).join("");
+  $("voiceAi").value = AI_VOICES.some(v => v[0] === S.voiceAi) ? S.voiceAi : "Kore";
+  fillSysVoices(S.voiceSys || "");
   $("gkey").value = load("zq_key", "") || "";
   const ml = load("zq_models", []); fillModels(Array.isArray(ml) ? ml : []);
   $("peerSrv").value = load("zq_peer", "") || "";
@@ -866,6 +1097,28 @@ $("bTestKey").onclick = async () => {
     S.src = "gemini"; renderSetup();
   } catch (e) { $("keyMsg").textContent = "Fehler: " + (e.name === "AbortError" ? "Gemini antwortet nicht (Zeitüberschreitung)." : e.message); }
 };
+let prevSrc = null, prevT = 0;
+$("bTrackPrev").onclick = async () => {
+  const t = $("track").value;
+  if (prevSrc) { try { prevSrc.stop(); } catch (e) {} prevSrc = null; clearTimeout(prevT); $("bTrackPrev").textContent = "▶ Anhören"; return; }
+  actx();
+  if (t === "aus") return toast("Keine Musik ausgewählt.");
+  if (t === "synth") { [0, 500, 1000, 1500, 2000, 2500].forEach((d, i) => setTimeout(() => sfx(i % 2 ? "tock" : "tick"), d)); return; }
+  $("bTrackPrev").textContent = "Lädt …";
+  const b = await loadSnd(t);
+  if (!b) { $("bTrackPrev").textContent = "▶ Anhören"; return toast("Die Datei " + SFILES[t] + " fehlt. Lade sie mit der index.html hoch."); }
+  prevSrc = playBuf(t, { gain: 0.8 }); $("bTrackPrev").textContent = "■ Stopp";
+  prevT = setTimeout(() => { if (prevSrc) { try { prevSrc.stop(); } catch (e) {} prevSrc = null; } $("bTrackPrev").textContent = "▶ Anhören"; }, 10000);
+};
+$("track").onchange = () => { if (prevSrc) $("bTrackPrev").click(); };
+$("bVoiceTest").onclick = () => {
+  actx(); store("zq_key", $("gkey").value.trim());
+  if (S.voiceSrc === "gemini" && !gKey()) return toast("Für die KI-Stimme zuerst den Gemini-Schlüssel eintragen.");
+  TTS.failUntil = 0;
+  $("bVoiceTest").textContent = "Einen Moment …";
+  speak("Frage drei von zehn: Welcher Vogel kann rückwärts fliegen? Kleiner Tipp: Er ist winzig und sehr schnell.", () => { $("bVoiceTest").textContent = "Stimme testen"; }, true);
+  setTimeout(() => { $("bVoiceTest").textContent = "Stimme testen"; }, 12000);
+};
 $("bSetupBack").onclick = () => { if (H.peer) { show("sLobby"); renderLobby(); } else { show("sHome"); } };
 
 function saveSetup() {
@@ -882,6 +1135,7 @@ $("bOpen").onclick = () => {
   if (c.hostPlays && !c.hostName) { $("setupErr").textContent = "Gib deinen Namen ein, wenn du mitspielst."; return; }
   if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = "Für Gemini-Fragen brauchst du einen API-Schlüssel. Oder wähle „Eingebaute Fragen“."; return; }
   H.cfg = c; H.voice = c.tts;
+  preloadSounds(SFILES[c.track] ? [c.track] : []);
   if (!H.G) H.G = newGame();
   syncHostPlayer();
   if (H.peer && !H.peer.destroyed) { show("sLobby"); renderLobby(); broadcast(); return; }
@@ -1138,7 +1392,7 @@ function startGame() {
   generate(Math.min(G.total + 2, 10)).then(ok => {
     if (H.G.seq !== seq) return;
     if (!ok) { G.phase = "lobby"; G.msg = ""; show("sLobby"); renderLobby(); broadcast(); toast("Es konnten keine Fragen erstellt werden."); return; }
-    ready = true; go(); refill();
+    ready = true; prefetchNext(); go(); refill();
   });
 }
 async function generate(count) {
@@ -1190,24 +1444,40 @@ function nextQuestion() {
   else eligible = G.players.map(p => p.id);
   G.cur = Object.assign({}, next, { id: G.seq * 1000 + G.qNo, eligible, forPlayer, locked: [], answers: {}, resolved: false, endsAt: 0, running: false, dur: 0 });
   G.phase = "question"; G.reveal = null;
-  const pn = (id) => (G.players.find(p => p.id === id) || {}).name;
-  let head;
-  if (G.mode === "reihum") head = G.players.length > 1 ? `Frage ${G.qNo} von ${G.total}, für ${pn(forPlayer)}.` : `Frage ${G.qNo} von ${G.total}.`;
-  else if (G.mode === "duell") head = `Duell ${pn(G.duel.players[0])} gegen ${pn(G.duel.players[1])}, Frage ${G.duel.asked}${G.duel.asked > c.rounds ? ", Entscheidungsfrage" : ""}.`;
-  else head = `Frage ${G.qNo} von ${G.total}.`;
   G.msg = "";
   rememberQuestion(next, c.category);
   broadcast();
   const cur = G.cur;
-  const read = c.type === "mc" && G.mode !== "buzzer" && G.mode !== "duell";
-  const text = `${head} ${next.question}` + (read ? " " + next.options.map((o, i) => `${LETTERS[i]}: ${o}`).join(", ") + "." : "");
+  const text = questionSpeech(G.qNo, next, forPlayer, G.duel ? G.duel.asked : 0);
   speak(text, () => { if (H.G.cur === cur && !cur.resolved) startAnswering(); }, H.voice);
+}
+// Was vorgelesen wird – auch zum Vorab-Erzeugen der KI-Stimme für die nächste Frage
+function questionSpeech(qNo, q, forPlayer, duelAsked) {
+  const G = H.G, c = H.cfg;
+  const pn = (id) => (G.players.find(p => p.id === id) || {}).name;
+  let head;
+  if (G.mode === "reihum") head = G.players.length > 1 ? `Frage ${qNo} von ${G.total}, für ${pn(forPlayer)}.` : `Frage ${qNo} von ${G.total}.`;
+  else if (G.mode === "duell") head = `Duell ${pn(G.duel.players[0])} gegen ${pn(G.duel.players[1])}, Frage ${duelAsked}${duelAsked > c.rounds ? ", Entscheidungsfrage" : ""}.`;
+  else head = `Frage ${qNo} von ${G.total}.`;
+  const read = c.type === "mc" && G.mode !== "buzzer" && G.mode !== "duell";
+  return `${head} ${q.question}` + (read ? " " + q.options.map((o, i) => `${LETTERS[i]}: ${o}`).join(", ") + "." : "");
+}
+function prefetchNext() {
+  const G = H.G; if (!H.voice || !G) return;
+  const q = G.questions[G.qNo]; if (!q) return;
+  const n = G.qNo + 1;
+  if (G.mode !== "duell" && n > G.total) return;
+  const fp = G.mode === "reihum" ? G.players[(n - 1) % G.players.length].id : "";
+  ttsPrefetch(questionSpeech(n, q, fp, G.duel ? G.duel.asked + 1 : 0));
 }
 function startAnswering() {
   const G = H.G, c = H.cfg, cur = G.cur;
-  const ms = (Number(c.answerSeconds) || 0) * 1000;
+  const sec = Number(c.answerSeconds) || 0;
+  const tb = SND.buf[c.track];
+  const ms = sec < 0 ? Math.round((tb ? tb.duration : 30) * 1000) : sec * 1000;
   cur.running = true; cur.dur = ms; cur.endsAt = ms ? Date.now() + ms : 0;
-  musicStart();
+  musicStart(sec >= 0);
+  prefetchNext();
   clearTimeout(G.timer);
   if (ms) G.timer = setTimeout(() => { if (H.G.cur === cur && !cur.resolved) timeUp(cur); }, ms);
   broadcast();
@@ -1217,9 +1487,19 @@ function timeUp(cur) {
   if (G.cur.judging) { return setTimeout(() => { if (H.G.cur === cur && !cur.resolved) timeUp(cur); }, 400); }
   resolve("zeit");
 }
-let musicT = 0, musicN = 0;
-function musicStart() { musicStop(); if (!H.cfg.music) return; musicN = 0; musicT = setInterval(() => { const cur = H.G && H.G.cur; if (!cur || !cur.running || cur.resolved) return musicStop(); sfx(musicN++ % 2 ? "tock" : "tick"); }, 500); }
-function musicStop() { clearInterval(musicT); musicT = 0; }
+let musicT = 0, musicN = 0, musicSrc = null;
+function synthTick() { musicN = 0; musicT = setInterval(() => { const cur = H.G && H.G.cur; if (!cur || !cur.running || cur.resolved) return musicStop(); sfx(musicN++ % 2 ? "tock" : "tick"); }, 500); }
+function musicStart(loop) {
+  musicStop();
+  const t = H.cfg.track || (H.cfg.music === false ? "aus" : "synth");
+  if (t === "aus") return;
+  if (!SFILES[t]) return synthTick();
+  const cur = H.G && H.G.cur;
+  if (SND.buf[t]) { musicSrc = playBuf(t, { loop: loop !== false, gain: 0.8 }); return; }
+  synthTick();   // bis die Datei geladen ist
+  loadSnd(t).then(b => { if (b && H.G && H.G.cur === cur && cur.running && !cur.resolved) { musicStop(); musicSrc = playBuf(t, { loop: loop !== false, gain: 0.8 }); } });
+}
+function musicStop() { clearInterval(musicT); musicT = 0; if (musicSrc) { try { musicSrc.stop(); } catch (e) {} musicSrc = null; } }
 
 function submit(pid, value, qid) {
   const G = H.G, c = H.cfg, cur = G.cur;
@@ -1294,7 +1574,7 @@ function resolve(reason, pid) {
   const say = `${head} ${endS((reason === "richtig" ? "" : "Richtig ist ") + (c.type === "mc" ? cur.options[cur.correct] : cur.answer))} ${cur.info || ""}`;
   G.revealWait = true;
   const next = () => { if (H.G.seq !== seq || H.G.cur !== cur || !G.revealWait) return; G.revealWait = false; afterQuestion(); };
-  speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500); }, H.voice);
+  setTimeout(() => { if (H.G.seq === seq && H.G.cur === cur) speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500); }, H.voice); }, c.sfx && sound ? 1100 : 0);
   G.revealNext = next;
 }
 function afterQuestion() {
@@ -1383,7 +1663,7 @@ function startJoin(code) {
 $("bJoin").onclick = () => {
   const n = String($("joinName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20);
   if (!n) { $("joinErr").textContent = "Bitte gib deinen Namen ein."; return; }
-  actx();
+  actx(); preloadSounds();
   P.name = n; store("zq_name", n); $("joinErr").textContent = "";
   $("bJoin").disabled = true; $("bJoin").textContent = "Verbinde …";
   playerConnect();
