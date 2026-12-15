@@ -595,7 +595,7 @@ function ttsFetch(text, voice) {
   const p = (async () => {
     return withModels("tts", async (model) => {
       const data = await gcall(model, {
-        contents: [{ role: "user", parts: [{ text: "Read aloud in German, warm and lively like a friendly quiz show host: " + text }] }],
+        contents: [{ role: "user", parts: [{ text: text }] }],
         generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
       }, 30000);
       const part = (((data.candidates || [])[0] || {}).content || {}).parts || [];
@@ -605,8 +605,15 @@ function ttsFetch(text, voice) {
       const rate = Number((String(inl.mimeType || "").match(/rate=(\d+)/) || [])[1]) || 24000;
       const bytes = unb64(inl.data);
       const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
-      const c = actx(); const buf = c.createBuffer(1, pcm.length, rate); const ch = buf.getChannelData(0);
-      for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+      // Stille/Störgeräusch am Ende abschneiden und weich ein-/ausblenden (gegen Knacken/Kratzen)
+      let end = pcm.length - 1;
+      while (end > 0 && Math.abs(pcm[end]) < 330) end--;
+      const len = Math.max(1, Math.min(pcm.length, end + 1 + Math.round(rate * 0.12)));
+      const c = actx(); const buf = c.createBuffer(1, len, rate); const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = pcm[i] / 32768;
+      const fin = Math.min(len, Math.round(rate * 0.006)), fout = Math.min(len, Math.round(rate * 0.09));
+      for (let i = 0; i < fin; i++) ch[i] *= i / fin;
+      for (let i = 0; i < fout; i++) ch[len - 1 - i] *= i / fout;
       return buf;
     });
   })();
