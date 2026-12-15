@@ -172,6 +172,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div class="row"><input type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0"><button class="btn blue small" id="bHomeJoin">Los</button></div>
     </div>
     <div id="fileWarn" class="err hidden"></div>
+    <div id="appVer" style="text-align:center;font-size:12px;opacity:.6"></div>
   </section>
 
   <!-- Einstellungen (Host) -->
@@ -225,6 +226,10 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       </div>
       <div id="voiceAiBox" style="display:flex;flex-direction:column;gap:10px">
         <select id="voiceAi"></select>
+        <label class="l" for="voiceStyle">Sprechweise <span style="font-weight:400">(optional – wird nicht vorgelesen)</span></label>
+        <input type="text" id="voiceStyle" maxlength="120" placeholder="leer = normal, z. B. fröhlich wie ein Quizmaster" autocomplete="off">
+        <div class="chips" id="styleChips"></div>
+        <div class="hint">Beschreibe in wenigen Worten, <b>wie</b> die Stimme sprechen soll. Das ist nur eine Anweisung an Gemini. Liest Gemini sie trotzdem mit vor, merkt die App das an der Länge der Ansage, lässt die Sprechweise weg und sagt dir Bescheid.</div>
         <div class="hint">Gemini spricht wie ein echter Mensch. Braucht den Gemini-Schlüssel (Feld weiter unten bei „Woher kommen die Fragen?“ – erscheint automatisch). Jede Ansage ist eine Anfrage an Gemini, die Antworten kommen deshalb 1–3 Sekunden später. Ist das Gratis-Kontingent für heute aufgebraucht, liest automatisch die Handy-Stimme vor.</div>
       </div>
       <button class="btn small" id="bVoiceTest">Stimme testen</button>
@@ -584,18 +589,25 @@ function fillSysVoices(cur) {
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { if ($("voiceSys")) fillSysVoices($("voiceSys").value || (S && S.voiceSys) || ""); };
 function voicePrefs() {
   const setupOpen = !$("sSetup").classList.contains("hidden");
-  if (setupOpen) return { src: S.voiceSrc, sys: $("voiceSys").value, ai: $("voiceAi").value };
+  if (setupOpen) return { src: S.voiceSrc, sys: $("voiceSys").value, ai: $("voiceAi").value, style: cleanStyle($("voiceStyle").value) };
   const c = H.cfg || load("zq_cfg", {}) || {};
-  return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore" };
+  return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore", style: cleanStyle(c.voiceStyle) };
 }
 const TTS = { cache: new Map(), failUntil: 0, src: null, warned: 0 };
-function ttsFetch(text, voice) {
-  const k = voice + "|" + text;
+function cleanStyle(x) { return String(x || "").replace(/[<>#"]/g, "").replace(/\s+/g, " ").trim().slice(0, 120); }
+function ttsFetch(text, voice, styleArg) {
+  const style = styleArg !== undefined ? styleArg : (TTS.styleOff ? "" : voicePrefs().style || "");
+  const k = voice + "|" + style + "|" + text;
   if (TTS.cache.has(k)) return TTS.cache.get(k);
+  // Mit Sprechweise: Anweisung und Text klar getrennt (Format aus Googles Anleitung für Gemini-TTS).
+  // Ohne Sprechweise geht nur der reine Text raus.
+  const prompt = style
+    ? "### DIRECTOR'S NOTES\nStyle: " + style + "\nLanguage: German. Speak ONLY the transcript below. Never read these notes aloud.\n\n#### TRANSCRIPT\n" + text
+    : text;
   const p = (async () => {
-    return withModels("tts", async (model) => {
+    const buf = await withModels("tts", async (model) => {
       const data = await gcall(model, {
-        contents: [{ role: "user", parts: [{ text: text }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
       }, 30000);
       const part = (((data.candidates || [])[0] || {}).content || {}).parts || [];
@@ -606,9 +618,13 @@ function ttsFetch(text, voice) {
       const bytes = unb64(inl.data);
       const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
       // Stille/Störgeräusch am Ende abschneiden und weich ein-/ausblenden (gegen Knacken/Kratzen)
-      let end = pcm.length - 1;
-      while (end > 0 && Math.abs(pcm[end]) < 330) end--;
-      const len = Math.max(1, Math.min(pcm.length, end + 1 + Math.round(rate * 0.12)));
+      // Lautstärke in 20-ms-Fenstern messen; leises Rauschen/Knistern nach dem letzten Wort abschneiden
+      const W = Math.max(1, Math.round(rate * 0.02)), nW = Math.floor(pcm.length / W), rms = new Float32Array(nW);
+      let peak = 0;
+      for (let w = 0; w < nW; w++) { let q = 0; for (let i = w * W; i < (w + 1) * W; i++) q += pcm[i] * pcm[i]; rms[w] = Math.sqrt(q / W); if (rms[w] > peak) peak = rms[w]; }
+      const thr = Math.max(300, peak * 0.07);
+      let lw = nW - 1; while (lw > 0 && rms[lw] < thr) lw--;
+      const len = Math.max(1, Math.min(pcm.length, (lw + 1) * W + Math.round(rate * 0.15)));
       const c = actx(); const buf = c.createBuffer(1, len, rate); const ch = buf.getChannelData(0);
       for (let i = 0; i < len; i++) ch[i] = pcm[i] / 32768;
       const fin = Math.min(len, Math.round(rate * 0.006)), fout = Math.min(len, Math.round(rate * 0.09));
@@ -616,6 +632,13 @@ function ttsFetch(text, voice) {
       for (let i = 0; i < fout; i++) ch[len - 1 - i] *= i / fout;
       return buf;
     });
+    // Viel zu lang für den Text? Dann hat Gemini die Anweisung mitgelesen → ohne Sprechweise neu erzeugen.
+    if (style && buf.duration > 1.5 + text.length / 11) {
+      TTS.styleOff = true; TTS.styleRead = Date.now();
+      toast("Gemini hat die Sprechweise mitgelesen – sie wird jetzt weggelassen. Probier eine kürzere Beschreibung.");
+      return ttsFetch(text, voice, "");
+    }
+    return buf;
   })();
   p.catch(() => TTS.cache.delete(k));
   TTS.cache.set(k, p);
@@ -1065,7 +1088,7 @@ function readCfg() {
     mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
     hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
     tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src,
-    voiceSrc: S.voiceSrc, voiceSys: $("voiceSys").value, voiceAi: $("voiceAi").value
+    voiceSrc: S.voiceSrc, voiceSys: $("voiceSys").value, voiceAi: $("voiceAi").value, voiceStyle: cleanStyle($("voiceStyle").value)
   };
   return c;
 }
@@ -1107,12 +1130,20 @@ function initSetup() {
   $("voiceAi").innerHTML = AI_VOICES.map(([k, n]) => `<option value="${k}">${esc(k)} – ${esc(n)}</option>`).join("");
   $("voiceAi").value = AI_VOICES.some(v => v[0] === S.voiceAi) ? S.voiceAi : "Kore";
   fillSysVoices(S.voiceSys || "");
+  $("voiceStyle").value = S.voiceStyle || ""; renderStyleChips();
   $("gkey").value = load("zq_key", "") || "";
   const ml = load("zq_models", []); fillModels(Array.isArray(ml) ? ml : []);
   $("peerSrv").value = load("zq_peer", "") || "";
   $("turnSrv").value = load("zq_turn", "") || "";
   renderSetup();
 }
+const STYLES = ["Fröhlich wie ein Quizmaster", "Ruhig und warm", "Spannend wie im Fernsehen", "Locker und schnell", "Geheimnisvoll flüsternd"];
+function renderStyleChips() {
+  const cur = $("voiceStyle").value.trim();
+  $("styleChips").innerHTML = [["", "Normal"]].concat(STYLES.map(x => [x, x])).map(([v, n]) => `<button type="button" class="chip ${v === cur ? "on" : ""}" data-s="${esc(v)}">${esc(n)}</button>`).join("");
+}
+$("styleChips").onclick = (e) => { const b = e.target.closest("[data-s]"); if (!b) return; $("voiceStyle").value = b.dataset.s; TTS.styleOff = false; renderStyleChips(); };
+$("voiceStyle").oninput = () => { TTS.styleOff = false; renderStyleChips(); };
 $("catChips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; $("cat").value = b.dataset.c; renderSetup(); };
 $("cat").oninput = renderSetup;
 $("hostPlays").onchange = renderSetup;
@@ -1154,7 +1185,7 @@ async function runDiagnose(key) {
     put("Stimmen-Modelle: " + (sm.slice(0, 4).join(", ") || "keine"));
     try {
       TTS.cache.clear(); TTS.failUntil = 0;
-      await ttsFetch("Hallo!", $("voiceAi").value || "Kore");
+      await ttsFetch("Hallo!", $("voiceAi").value || "Kore", "");
       put("✓ KI-Stimme funktioniert mit " + load("zq_ttsModel", "") + ".");
     } catch (e) { put("✗ KI-Stimme klappt nicht: " + e.message); }
   } finally {
@@ -1183,13 +1214,15 @@ $("bVoiceTest").onclick = async () => {
   const btn = $("bVoiceTest"), msg = $("voiceMsg");
   if (S.voiceSrc !== "gemini") { msg.textContent = ""; speak(txt, null, true); return; }
   if (!gKey()) { msg.textContent = "Für die KI-Stimme zuerst unten den Gemini-Schlüssel eintragen und „Schlüssel testen“ tippen."; return; }
-  TTS.failUntil = 0; TTS.cache.clear();
+  TTS.failUntil = 0; TTS.cache.clear(); TTS.styleOff = false; TTS.styleRead = 0;
   btn.disabled = true; btn.textContent = "KI-Stimme wird erzeugt …"; msg.textContent = "";
   const t0 = Date.now();
   try {
     const buf = await Promise.race([ttsFetch(txt, $("voiceAi").value), new Promise((_, rej) => setTimeout(() => rej(new Error("keine Antwort nach 45 Sekunden")), 45000))]);
     const sec = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
-    msg.textContent = `KI-Stimme funktioniert (${load("zq_ttsModel", "")}, erzeugt in ${sec} s).`;
+    const st = cleanStyle($("voiceStyle").value);
+    msg.textContent = `KI-Stimme funktioniert (${load("zq_ttsModel", "")}, erzeugt in ${sec} s).` +
+      (!st ? "" : TTS.styleRead ? " Die Sprechweise wurde mitgelesen und deshalb weggelassen – probier eine kürzere Beschreibung." : " Sprechweise: " + st + ".");
     actx(); resumeAudio();
     const c = actx(); const src = c.createBufferSource(); src.buffer = buf; src.connect(SND.master || c.destination); src.start();
   } catch (e) { msg.textContent = "Die KI-Stimme klappt nicht: " + e.message; }
@@ -1986,6 +2019,21 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
+const APP_VERSION = "2026-12-15d";
+$("appVer").textContent = "Version " + APP_VERSION;
+// Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
+(function updateCheck() {
+  if (location.protocol === "file:" || params.has("debug")) return;
+  fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+    const m = t.match(/APP_VERSION = "([^"]+)"/);
+    if (!m || m[1] === APP_VERSION) return;
+    if ((H.G && H.G.phase !== "lobby") || (P && P.joined)) return;   // nie mitten im Spiel
+    if (sessionStorage.getItem("zq_upd") === m[1]) return;           // keine Endlosschleife
+    sessionStorage.setItem("zq_upd", m[1]);
+    const q = new URLSearchParams(location.search); q.set("v", m[1]);
+    location.replace(location.pathname + "?" + q.toString());
+  }).catch(() => {});
+})();
 $("bHost").onclick = () => { actx(); initSetup(); show("sSetup"); };
 $("bHomeJoin").onclick = () => {
   const c = String($("homeCode").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
