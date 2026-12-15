@@ -320,6 +320,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script>
 {
 /* ============================================================ Grundlagen */
@@ -412,7 +413,8 @@ function peerOptions(ice) {
 function peerParam() {
   const s = String(params.get("peer") || load("zq_peer", "") || "").trim();
   const t = turnSetting();
-  return (s ? "&peer=" + encodeURIComponent(s) : "") + (t ? "&turn=" + encodeURIComponent(t) : "");
+  const mq = params.get("mqtt");
+  return (s ? "&peer=" + encodeURIComponent(s) : "") + (t ? "&turn=" + encodeURIComponent(t) : "") + (mq ? "&mqtt=" + encodeURIComponent(mq) : "");
 }
 
 /* ============================================================ Design */
@@ -752,6 +754,42 @@ async function judge(cur, cfg, value) {
   } catch (e) { return false; }
 }
 
+/* ============================================================ RELAY (für Mobilfunk)
+ * Klappt die direkte Verbindung nicht, laufen die Nachrichten verschlüsselt über einen
+ * öffentlichen MQTT-Server. Schlüssel und Thema werden aus dem Raumcode abgeleitet. */
+const RELAY_BROKERS = params.get("mqtt") ? [params.get("mqtt")] : ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
+const relayOk = () => typeof mqtt !== "undefined" && !!(window.crypto && crypto.subtle);
+const RK = {};
+async function roomKey(code) {
+  if (RK[code]) return RK[code];
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode("quizparty-zs:" + code), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("quizparty-relay-v1"), iterations: 60000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("topic:" + code)));
+  const topic = "qpzs/" + Array.from(h.slice(0, 12)).map(b => b.toString(16).padStart(2, "0")).join("");
+  return (RK[code] = { key, topic });
+}
+const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function seal(code, obj) {
+  const { key } = await roomKey(code);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return b64(out);
+}
+async function unseal(code, str) {
+  const { key } = await roomKey(code);
+  const b = unb64(String(str));
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+// Reihenfolge sichern (Verschlüsseln ist asynchron)
+function chain(holder, fn) { holder.q = (holder.q || Promise.resolve()).then(fn).catch(e => console.warn("Relay:", e)); return holder.q; }
+function mqttClient(url, extra) {
+  return mqtt.connect(url, Object.assign({ clientId: "qp" + Math.random().toString(36).slice(2, 12), clean: true, reconnectPeriod: 2500, connectTimeout: 9000, keepalive: 20, resubscribe: true }, extra || {}));
+}
+
 /* ============================================================ HOST */
 const H = { peer: null, code: "", conns: new Map(), G: null, cfg: null, voice: true };
 const HOST_ID = "host";
@@ -870,27 +908,74 @@ async function openRoom(tries) {
   H.code = tries === 0 && prev ? prev : randCode();
   setNet("", ""); $("bOpen").disabled = true; $("bOpen").textContent = "Raum wird geöffnet …";
   let peer;
+  if (typeof Peer === "undefined" && relayOk()) { await hostRelayStart(); setTimeout(() => { if (H.relayUp) roomReady(); else { $("setupErr").textContent = "Keine Verbindung zu den Servern. Prüfe die Internetverbindung."; $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen"; } }, 4000); return; }
   try { peer = new Peer(PREFIX + H.code, peerOptions(ice)); } catch (e) { $("setupErr").textContent = "PeerJS konnte nicht geladen werden. Bist du online?"; $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen"; return; }
   H.peer = peer;
-  peer.on("open", () => {
-    sessionStorage.setItem("zq_hostCode", H.code);
-    $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen";
-    setNet("on", "Raum " + H.code);
-    keepAwake();
-    show("sLobby"); renderLobby();
-  });
+  peer.on("open", () => { hostRelayStart(); roomReady(); });
+  // Direkter Server nicht erreichbar? Dann nur über Relay
+  setTimeout(() => { if (H.peer === peer && !peer.open) { hostRelayStart().then(() => setTimeout(() => { if (H.relayUp) roomReady(); }, 3000)); } }, 6000);
   peer.on("connection", setupConn);
-  peer.on("disconnected", () => { setNet("off", "Verbindung zum Server weg …"); setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500); });
+  peer.on("disconnected", () => { netStatus(); setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500); });
   peer.on("error", (e) => {
     if (e.type === "unavailable-id" && tries < 4) { try { peer.destroy(); } catch (x) {} sessionStorage.removeItem("zq_hostCode"); return openRoom(tries + 1); }
     if (e.type === "peer-unavailable") return;
+    if (!peer.open && relayOk()) { hostRelayStart().then(() => setTimeout(() => { if (H.relayUp) roomReady(); else if (!H.ready) { $("setupErr").textContent = "Keine Verbindung zu den Servern. Prüfe die Internetverbindung."; $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen"; } }, 4000)); return; }
     if (!peer.open && ["network", "server-error", "socket-error", "socket-closed", "browser-incompatible"].includes(e.type)) {
       $("setupErr").textContent = e.type === "browser-incompatible" ? "Dieser Browser kann kein WebRTC. Nimm Chrome oder Safari." : "Der Verbindungsserver ist nicht erreichbar. Prüfe die Internetverbindung und versuch es noch einmal.";
       $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen";
       try { peer.destroy(); } catch (x) {} H.peer = null;
-    } else setNet("off", "Störung: " + e.type);
+    } else netStatus();
   });
-  peer.on("open", () => { if (peer.disconnected === false) setNet("on", "Raum " + H.code); });
+}
+async function hostRelayStart() {
+  if (!relayOk() || H.relay) return;
+  const code = H.code;
+  const { topic } = await roomKey(code);
+  H.relay = []; H.rconns = new Map(); H.rq = {};
+  RELAY_BROKERS.forEach(url => {
+    const c = mqttClient(url);
+    c.on("connect", () => { c.subscribe(topic + "/up", { qos: 1 }); H.relayUp = true; netStatus(); });
+    c.on("close", () => { H.relayUp = H.relay.some(x => x.connected); netStatus(); });
+    c.on("error", () => {});
+    c.on("message", (t, msg) => chain(H.rq, async () => {
+      const env = await unseal(code, msg.toString());
+      if (!env || !env.pid || !env.d) return;
+      hostRelayIn(c, String(env.pid).slice(0, 40), env.d, topic);
+    }));
+    H.relay.push(c);
+  });
+  clearInterval(H.watch);
+  H.watch = setInterval(() => {   // Funkstille = Handy weg
+    for (const [pid, c] of H.conns) if (c.relay && Date.now() - c.last > 20000) { c.open = false; hostConnGone(c); }
+  }, 5000);
+}
+function hostRelayIn(client, pid, d, topic) {
+  let pc = H.rconns.get(pid);
+  if (!pc || pc.client !== client || !pc.open) {
+    if (d.t !== "hello" && d.t !== "ping") { if (d.t === "gone") return; }
+    pc = { relay: true, open: true, pid, client, last: Date.now(), q: {},
+      send(o) { if (!this.open) return; const self = this; chain(self.q, async () => { const m = await seal(H.code, o); self.client.publish(topic + "/down/" + pid, m, { qos: 1 }); }); },
+      close() { this.open = false; } };
+    H.rconns.set(pid, pc);
+  }
+  pc.last = Date.now();
+  if (d.t === "ping") { if (H.conns.get(pid) !== pc) pc.send({ t: "rehello" }); return; }
+  if (d.t === "gone") { pc.open = false; return hostConnGone(pc); }
+  hostMsg(pc, d);
+}
+function netStatus() {
+  if (!H.code) return;
+  const direct = H.peer && H.peer.open && !H.peer.disconnected;
+  if (direct || H.relayUp) setNet("on", "Raum " + H.code + (direct ? "" : " (Relay)"));
+  else setNet("off", "Keine Verbindung …");
+}
+function roomReady() {
+  if (H.ready) return;
+  H.ready = true;
+  sessionStorage.setItem("zq_hostCode", H.code);
+  $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen";
+  netStatus(); keepAwake();
+  show("sLobby"); renderLobby();
 }
 function joinUrl() { return location.origin + location.pathname + "?join=" + H.code + peerParam(); }
 function renderLobby() {
@@ -933,6 +1018,7 @@ function setupConn(conn) {
 }
 let netWarned = 0;
 function netProblem() {
+  if (H.relayUp) return;   // dann kommen die Handys über das Relay rein
   if (Date.now() - netWarned < 15000) return;
   netWarned = Date.now();
   toast("Ein Handy kommt nicht durch – das Netz blockiert die direkte Verbindung. Alle ins selbe WLAN oder TURN einrichten.");
@@ -1303,18 +1389,54 @@ $("bJoin").onclick = () => {
   playerConnect();
 };
 $("joinName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bJoin").click(); } };
+async function playerRelay() {
+  if (P.mode === "relay" || P.kicked) return;
+  if (!relayOk()) { if (!P.joined) joinFail("Keine Verbindung zum Raum. Stimmt der Code und ist das Host-Handy an? Sonst geht alle ins selbe WLAN und versucht es noch einmal."); return; }
+  P.mode = "relay";
+  clearTimeout(P.retryT);
+  if (P.conn) { try { P.conn.close(); } catch (e) {} }
+  if (P.peer) { try { P.peer.destroy(); } catch (e) {} P.peer = null; }
+  setNet("", "Verbinde über Relay …");
+  const code = P.code;
+  const { topic } = await roomKey(code);
+  const will = await seal(code, { pid: P.pid, d: { t: "gone" } });
+  const pq = { q: null }, rq = {};
+  let won = null;
+  const pseudo = { open: true, relay: true,
+    send(o) { if (!won) return; chain(pq, async () => { const m = await seal(code, { pid: P.pid, d: o }); won.publish(topic + "/up", m, { qos: 1 }); }); },
+    close() { this.open = false; if (won) won.end(true); } };
+  P.conn = pseudo;
+  const clients = RELAY_BROKERS.map(url => {
+    const c = mqttClient(url, { will: { topic: topic + "/up", payload: will, qos: 1, retain: false } });
+    c.on("connect", () => {
+      if (!won) { won = c; clients.forEach(x => { if (x !== c) x.end(true); }); }
+      if (won !== c) return;
+      c.subscribe(topic + "/down/" + P.pid, { qos: 1 }, () => { setNet("on", "Verbunden (Relay)"); pseudo.send({ t: "hello", pid: P.pid, name: P.name }); });
+    });
+    c.on("close", () => { if (won === c && !P.kicked) setNet("off", "Verbindung weg …"); });
+    c.on("error", () => {});
+    c.on("message", (t, msg) => { if (won === c) chain(rq, async () => { const d = await unseal(code, msg.toString()); if (d && d.t === "rehello") return pseudo.send({ t: "hello", pid: P.pid, name: P.name }); playerMsg(d); }); });
+    return c;
+  });
+  clearInterval(P.ping);
+  P.ping = setInterval(() => { if (won && won.connected) pseudo.send({ t: "ping" }); }, 5000);
+  setTimeout(() => { if (!P.joined && P.mode === "relay" && P.conn === pseudo) { joinFail("Raum nicht gefunden. Stimmt der Code und ist das Host-Handy noch an?"); P.mode = ""; clearInterval(P.ping); pseudo.close(); clients.forEach(x => x.end(true)); } }, 14000);
+}
 async function playerConnect() {
   clearTimeout(P.retryT);
+  if (P.mode === "relay") { const w = P.conn; if (w && w.relay && w.open) { w.send({ t: "hello", pid: P.pid, name: P.name }); return; } }
+  if (typeof Peer === "undefined") return playerRelay();
   const ice = await iceServers();
   if (!P.peer || P.peer.destroyed) {
     try { P.peer = new Peer(undefined, peerOptions(ice)); } catch (e) { joinFail("PeerJS konnte nicht geladen werden. Bist du online?"); return; }
     P.peer.on("open", () => openConn());
     P.peer.on("disconnected", () => { setTimeout(() => { try { if (P.peer && !P.peer.destroyed) P.peer.reconnect(); } catch (e) {} }, 1500); });
     P.peer.on("error", (e) => {
+      if (P.mode === "relay") return;
       if (e.type === "peer-unavailable") {
-        if (!P.joined) joinFail("Raum nicht gefunden. Stimmt der Code und ist das Host-Handy noch an?");
+        if (!P.joined) { if (relayOk()) playerRelay(); else joinFail("Raum nicht gefunden. Stimmt der Code und ist das Host-Handy noch an?"); }   // Host evtl. nur über Relay erreichbar
         else { setNet("off", "Host nicht erreichbar …"); scheduleRetry(); }
-      } else if (["network", "server-error", "socket-error", "socket-closed"].includes(e.type)) { setNet("off", "Keine Verbindung …"); scheduleRetry(); }
+      } else if (["network", "server-error", "socket-error", "socket-closed"].includes(e.type)) { if (!P.joined) playerRelay(); else { setNet("off", "Keine Verbindung …"); scheduleRetry(); } }
       else if (e.type === "browser-incompatible") joinFail("Dieser Browser kann kein WebRTC. Nimm Chrome oder Safari.");
     });
   } else if (P.peer.disconnected) { try { P.peer.reconnect(); } catch (e) {} setTimeout(openConn, 800); }
@@ -1325,11 +1447,12 @@ function openConn() {
   if (P.conn) { try { P.conn.close(); } catch (e) {} }
   const conn = P.peer.connect(PREFIX + P.code, { reliable: true });
   P.conn = conn;
-  const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} if (!P.joined) joinFail("Die Verbindung zum Host klappt nicht. Das liegt meist am Mobilfunknetz: Geht alle ins selbe WLAN (auch das Host-Handy) und versucht es noch einmal."); else scheduleRetry(); } }, 15000);
+  // Direkt klappt nicht schnell genug (typisch im Mobilfunk) -> Relay
+  const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} playerRelay(); } }, P.joined ? 9000 : 7000);
   conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", "Verbunden"); conn.send({ t: "hello", pid: P.pid, name: P.name }); });
   conn.on("data", playerMsg);
   conn.on("close", () => { if (P.conn === conn && !P.kicked) { setNet("off", "Verbindung weg …"); if (P.joined) scheduleRetry(); } });
-  conn.on("error", () => { if (P.conn === conn && P.joined) scheduleRetry(); });
+  conn.on("error", () => { if (P.conn === conn) { if (P.joined) scheduleRetry(); else { clearTimeout(to); playerRelay(); } } });
 }
 function scheduleRetry() {
   clearTimeout(P.retryT);
@@ -1345,12 +1468,14 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (H.peer) { keepAwake(); if (H.peer.disconnected && !H.peer.destroyed) { try { H.peer.reconnect(); } catch (e) {} } }
   if (P.joined && (!P.conn || !P.conn.open)) playerConnect();
+  if (P.mode === "relay") { /* MQTT verbindet sich selbst neu */ }
+  if (H.relay) H.relay.forEach(c => { if (!c.connected) try { c.reconnect(); } catch (e) {} });
 });
 let lastSoundSeq = -1, lastQid = null;
 function playerMsg(d) {
   if (!d || typeof d !== "object") return;
   if (d.t === "err") { P.joined = false; return joinFail(d.msg); }
-  if (d.t === "kicked") { try { sessionStorage.removeItem("zq_joined"); } catch (e) {} P.kicked = true; P.joined = false; try { P.conn.close(); } catch (e) {} show("sJoin"); joinFail("Der Host hat dich aus dem Raum genommen."); return; }
+  if (d.t === "kicked") { try { sessionStorage.removeItem("zq_joined"); } catch (e) {} clearInterval(P.ping); P.kicked = true; P.joined = false; try { P.conn.close(); } catch (e) {} show("sJoin"); joinFail("Der Host hat dich aus dem Raum genommen."); return; }
   if (d.t === "msg") { toast(d.msg); return; }
   if (d.t === "state") {
     if (!P.joined) { P.joined = true; $("bJoin").disabled = false; $("bJoin").textContent = "Beitreten"; try { sessionStorage.setItem("zq_joined", P.code); } catch (e) {} }
@@ -1514,7 +1639,7 @@ window.addEventListener("beforeunload", (e) => {
 });
 applyDesign();
 const jc = String(params.get("join") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-if (typeof Peer === "undefined") {
+if (typeof Peer === "undefined" && !relayOk()) {
   show("sHome");
   $("fileWarn").textContent = "Die Verbindungsbibliothek konnte nicht geladen werden. Bitte prüfe die Internetverbindung und lade die Seite neu.";
   $("fileWarn").classList.remove("hidden");
