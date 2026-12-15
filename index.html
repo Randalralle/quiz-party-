@@ -220,6 +220,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <h2>Vorlesen</h2>
       <label class="switch"><span>Fragen und Ergebnisse vorlesen</span><input type="checkbox" id="tts" checked></label>
       <div class="seg" id="voiceSeg"></div>
+      <div class="hint" id="voiceOffHint">Mit „Handy-Stimme“ ist die KI-Stimme aus: Es gehen keine Sprach-Anfragen an Gemini.</div>
       <div id="voiceSysBox" style="display:flex;flex-direction:column;gap:10px">
         <select id="voiceSys"></select>
         <div class="hint">Natürlicher klingt es mit einer besseren Handy-Stimme. iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → eine Stimme mit „(Premium)“ oder „(Erweitert)“ laden, z. B. Anna. Danach die Seite neu laden und hier auswählen.</div>
@@ -332,6 +333,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <button class="btn small" id="bNext">Weiter</button>
       <button class="btn small" id="bSkip">Überspringen</button>
       <button class="btn small" id="bVoice">Vorlesen aus</button>
+      <button class="btn small hidden" id="bAiVoice">KI-Stimme aus</button>
       <button class="btn small" id="bStop" style="color:var(--bad)">Beenden</button>
     </div>
     <div id="endCtl" class="hidden" style="display:flex;flex-direction:column;gap:8px">
@@ -647,7 +649,10 @@ function cleanTts(pcm, rate) {
   return { data, cut: Math.max(0, (pcm.length - keep) / rate) };
 }
 function cleanStyle(x) { return String(x || "").replace(/[<>#"]/g, "").replace(/\s+/g, " ").trim().slice(0, 120); }
+// Nur wenn die KI-Stimme eingeschaltet ist, darf überhaupt eine Sprach-Anfrage an Gemini gehen.
+function aiVoiceOn() { return voicePrefs().src === "gemini"; }
 function ttsFetch(text, voice, styleArg) {
+  if (!aiVoiceOn()) return Promise.reject(Object.assign(new Error("KI-Stimme ist ausgeschaltet"), { off: true }));
   const style = styleArg !== undefined ? styleArg : (TTS.styleOff ? "" : voicePrefs().style || "");
   const k = voice + "|" + style + "|" + text;
   if (TTS.cache.has(k)) return TTS.cache.get(k);
@@ -775,7 +780,7 @@ function speak(text, cb, enabled) {
       src.onended = () => { if (TTS.src === src) TTS.src = null; try { g.disconnect(); } catch (e) {} fin(); };
       TTS.src = src; src.start(c.currentTime + 0.03);
       fb = setTimeout(fin, buf.duration * 1000 + 3000);
-    }).catch(e => { clearTimeout(wait); TTS.lastErr = e.message; voiceStatus(); if (/Kontingent|Gratis/.test(String(e.message))) TTS.failUntil = Date.now() + 10 * 60000; else TTS.failUntil = Date.now() + 60000; fallback(e.message); });
+    }).catch(e => { clearTimeout(wait); TTS.lastErr = e.message; voiceStatus(); TTS.failUntil = /Kontingent|Gratis|freigegeben|Minutenlimit/.test(String(e.message)) ? Math.max(Date.now() + 60000, Math.min(Date.now() + 30 * 60000, ...Object.values(badModels()))) : Date.now() + 60000; fallback(e.message); });
     return;
   }
   if (!hasSys) { fb = setTimeout(fin, 50); return; }
@@ -1435,11 +1440,27 @@ function textModels(list) { return list.filter(n => /^gemini-/.test(n) && !/(ima
 function ttsModels(list) { return list.filter(n => /^gemini-/.test(n) && /tts/.test(n)).sort((a, b) => rank(b) - rank(a)); }
 async function listModels(key) { return textModels(await allModels(key)); }
 function bestModel(list) { return textModels(list)[0] || ""; }
+// 429 genau auswerten: Limit 0 (gar nicht freigegeben) vs. Minuten- oder Tageskontingent aufgebraucht
+function quotaInfo(data) {
+  const e = (data && data.error) || {}, msg = String(e.message || ""), det = JSON.stringify(e.details || []);
+  const lim = (msg.match(/limit:\s*(\d+)/i) || det.match(/"quotaValue"\s*:\s*"?(\d+)/) || [])[1];
+  const id = (det.match(/"quotaId"\s*:\s*"([^"]+)"/) || [])[1] || "";
+  const retry = Number((det.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/) || msg.match(/retry in (\d+(?:\.\d+)?)\s*s/i) || [])[1]) || 0;
+  return { limit: lim == null ? null : Number(lim), perDay: /PerDay/i.test(id + msg), perMinute: /PerMinute/i.test(id + msg), retry };
+}
+// Nächster Tagesreset von Google (Mitternacht in Kalifornien ≈ 8:00 UTC)
+function nextQuotaReset() { const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d <= new Date()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
 function geminiErr(status, data) {
   const msg = (data && data.error && data.error.message) || "";
   if (status === 400 && /api key/i.test(msg)) return "Der Schlüssel ist ungültig. Bitte genau kopieren (beginnt mit AIza).";
   if (status === 403) return "Der Schlüssel hat keinen Zugriff auf die Gemini-API (" + msg.slice(0, 120) + ")";
-  if (status === 429) return /limit: 0|free_tier/i.test(msg) ? "im Gratis-Tarif nicht freigegeben" : "Kontingent erreicht (" + msg.slice(0, 90) + ")";
+  if (status === 429) {
+    const q = quotaInfo(data);
+    if (q.limit === 0) return "im Gratis-Tarif nicht freigegeben";
+    if (q.perDay) return "Tageskontingent aufgebraucht" + (q.limit ? " (" + q.limit + " pro Tag)" : "") + " – ab ca. " + new Date(nextQuotaReset()).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr wieder frei";
+    if (q.perMinute || q.retry) return "Minutenlimit erreicht" + (q.retry ? " – in " + Math.ceil(q.retry) + " s wieder frei" : "");
+    return "Kontingent erreicht (" + msg.slice(0, 90) + ")";
+  }
   if (status === 404) return "Modell nicht gefunden";
   return (msg || "HTTP " + status).slice(0, 160);
 }
@@ -1452,7 +1473,7 @@ async function gcall(model, body, timeoutMs) {
     try { res = await fetch(`${GAPI}/${encodeURIComponent(model)}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) }); }
     catch (e) { const x = new Error(e.name === "AbortError" ? "keine Antwort (Zeitüberschreitung)" : "keine Verbindung (" + e.message + ")"); x.fatal = true; x.timeout = e.name === "AbortError"; throw x; }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { const x = new Error(geminiErr(res.status, data)); x.status = res.status; x.fatal = res.status === 400 && /api key/i.test(JSON.stringify(data)); x.next = !x.fatal; throw x; }
+    if (!res.ok) { const x = new Error(geminiErr(res.status, data)); x.status = res.status; if (res.status === 429) x.quota = quotaInfo(data); x.fatal = res.status === 400 && /api key/i.test(JSON.stringify(data)); x.next = !x.fatal; throw x; }
     return data;
   } finally { clearTimeout(t); }
 }
@@ -1464,7 +1485,11 @@ function badModels() { const b = load("zq_badModels", {}); return b && typeof b 
 function markBad(model, err) {
   const b = badModels(), now = Date.now();
   Object.keys(b).forEach(k => { if (b[k] < now) delete b[k]; });
-  b[model] = now + (/Gratis|limit: 0|nicht gefunden/i.test(String(err && err.message)) ? 24 : 1) * 3600000;
+  const q = err && err.quota, m = String(err && err.message);
+  // Minutenlimit: nur kurz zurückstellen; Tageskontingent: bis zum Reset; nicht freigegeben / nicht gefunden: 24 h; Rest: 1 h
+  b[model] = q && q.limit !== 0 && !q.perDay && (q.perMinute || q.retry) ? now + Math.max(15, q.retry || 60) * 1000
+    : q && q.perDay ? nextQuotaReset()
+    : /Gratis|nicht freigegeben|nicht gefunden/i.test(m) ? now + 24 * 3600000 : now + 3600000;
   store("zq_badModels", b);
 }
 // Gesamt-Zeitbudget: Danach wird nicht weiter probiert – das Spiel nimmt dann die Offline-Daten.
@@ -1476,8 +1501,7 @@ async function withModels(kind, fn, budgetMs) {
   const memKey = kind === "tts" ? "zq_ttsModel" : "zq_autoModel";
   const chosen = kind === "text" ? String($("gmodel").value || "") : String(($("gttsModel") && $("gttsModel").value) || load("zq_ttsChoice", "") || "");
   let order = [];
-  if (chosen) order = [chosen];
-  else {
+  {
     const mem = load(memKey, "");
     let list = [];
     try { const all = await allModels(key); list = kind === "tts" ? ttsModels(all) : textModels(all); }
@@ -1485,22 +1509,24 @@ async function withModels(kind, fn, budgetMs) {
     if (!list.length) list = kind === "tts" ? ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"] : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
     const bad = badModels(), now = Date.now(), isBad = (m) => bad[m] && bad[m] > now;
     order = (mem && list.includes(mem) && !isBad(mem) ? [mem] : []).concat(list.filter(m => m !== mem && !isBad(m)), list.filter(m => isBad(m)));
+    // Fest gewähltes Modell zuerst – klappt es nicht, werden trotzdem die anderen probiert
+    if (chosen) order = [chosen].concat(order.filter(m => m !== chosen));
     order = order.slice(0, kind === "tts" ? 20 : 8);
   }
   const errs = [], tries = lastTries[kind] = [];
   for (const m of order) {
     const left = deadline - Date.now();
     if (left < 2500) { errs.push("Zeit abgelaufen – weitere Modelle nicht mehr probiert"); break; }
-    try { const r = await fn(m, left); tries.push({ m, ok: true }); if (!chosen) store(memKey, m); return r; }
+    try { const r = await fn(m, left); tries.push({ m, ok: true }); store(memKey, m); if (chosen && m !== chosen) toast(`Das gewählte Modell ${chosen} klappt gerade nicht – nehme ${m}.`); return r; }
     catch (e) {
       errs.push(m + ": " + e.message); tries.push({ m, ok: false, err: e.message });
-      if (!chosen && e.status) markBad(m, e);   // nur echte Absagen von Google (Kontingent, gesperrt, nicht gefunden)
+      if (e.status) markBad(m, e);   // nur echte Absagen von Google (Kontingent, gesperrt, nicht gefunden)
       // Schlüssel ungültig oder gar kein Netz: sinnlos weiterzuprobieren.
       // Eine Zeitüberschreitung betrifft nur dieses Modell → nächstes probieren (solange Zeit übrig ist).
       if (e.fatal && !e.timeout) break;
     }
   }
-  if (!chosen) store(memKey, "");
+  store(memKey, "");
   const x = new Error(errs.length > 1 ? "Kein Modell hat funktioniert – " + errs.join(" | ") : (errs[0] || "unbekannter Fehler"));
   x.models = errs; x.fatal = errs.some(t => /Schlüssel|keine Verbindung|offline/i.test(t)); throw x;
 }
@@ -1696,8 +1722,9 @@ function renderSetup() {
   segRender("typeSeg", { mc: "4 Antworten (A–D)", frei: "Freie Antwort" }, S.type, k => { S.type = k; renderSetup(); });
   segRender("srcSeg", { gemini: "Gemini (KI)", bank: "Eingebaute Fragen" }, S.src, k => { S.src = k; renderSetup(); });
   $("modeHint").textContent = MODE_HINT[S.mode];
-  segRender("voiceSeg", { system: "Handy-Stimme", gemini: "KI-Stimme (Gemini)" }, S.voiceSrc, k => { S.voiceSrc = k; renderSetup(); });
+  segRender("voiceSeg", { system: "Handy-Stimme (KI-Stimme aus)", gemini: "KI-Stimme (Gemini)" }, S.voiceSrc, k => { S.voiceSrc = k; renderSetup(); });
   $("voiceSysBox").style.display = S.voiceSrc === "system" ? "flex" : "none";
+  $("voiceOffHint").style.display = S.voiceSrc === "system" ? "" : "none";
   $("voiceAiBox").style.display = S.voiceSrc === "gemini" ? "flex" : "none";
   $("bTtsDump").style.display = S.voiceSrc === "gemini" ? "" : "none";
   $("roundsHint").textContent = S.mode === "reihum" ? "(pro Spieler)" : S.mode === "duell" ? "(pro Duell)" : "(insgesamt)";
@@ -1782,13 +1809,20 @@ async function runDiagnose(key) {
       report("text"); put("✓ Fragen funktionieren mit " + load("zq_autoModel", "") + ".");
       S.src = "gemini";
     } catch (e) { report("text"); put("✗ Fragen klappen mit keinem Modell."); }
+    if (!aiVoiceOn()) { put("KI-Stimme ist ausgeschaltet – es wird nichts an Gemini geschickt (Handy-Stimme liest vor)."); return; }
     put("Stimmen-Modelle: " + (sm.join(", ") || "keine") + (load("zq_ttsChoice", "") ? " (fest gewählt: " + load("zq_ttsChoice", "") + ")" : " – probiere der Reihe nach …"));
     try {
       TTS.cache.clear(); TTS.failUntil = 0;
       await ttsFetch("Hallo!", $("voiceAi").value || "Kore", "");
-      report("tts"); put("✓ KI-Stimme funktioniert mit " + (load("zq_ttsChoice", "") || load("zq_ttsModel", "")) + ". Dieses Modell wird jetzt genommen.");
+      report("tts"); put("✓ KI-Stimme funktioniert mit " + load("zq_ttsModel", "") + ". Dieses Modell wird jetzt genommen.");
       fillTtsModels(sm);
-    } catch (e) { report("tts"); put("✗ KI-Stimme klappt mit keinem Modell – es liest die Handy-Stimme vor."); }
+    } catch (e) {
+      report("tts"); put("✗ KI-Stimme klappt mit keinem Modell – es liest die Handy-Stimme vor.");
+      const errs = lastTries.tts.filter(t => !t.ok).map(t => t.err || "");
+      if (errs.length && errs.every(t => /nicht freigegeben/.test(t))) put("→ Dein Schlüssel darf die KI-Stimme im Gratis-Tarif gar nicht nutzen (Limit 0). Abhilfe: in Google AI Studio die Abrechnung (Billing) einschalten – oder die Handy-Stimme nehmen.");
+      else if (errs.length && errs.every(t => /Tageskontingent|nicht freigegeben/.test(t))) put("→ Das Gratis-Kontingent für heute ist aufgebraucht. Ab ca. " + new Date(nextQuotaReset()).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr klappt die KI-Stimme wieder, bis dahin liest die Handy-Stimme.");
+      else if (errs.some(t => /Minutenlimit/.test(t))) put("→ Zu viele Anfragen in kurzer Zeit. In einer Minute noch einmal testen.");
+    }
   } finally {
     $("bTestKey").disabled = false; $("diagCopy").classList.remove("hidden");
     renderSetup();
@@ -1844,7 +1878,7 @@ $("bVoiceTest").onclick = async () => {
     const sec = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
     const st = cleanStyle($("voiceStyle").value);
     const failed = lastTries.tts.filter(t => !t.ok).map(t => t.m);
-    msg.textContent = `KI-Stimme funktioniert (${load("zq_ttsChoice", "") || load("zq_ttsModel", "")}, erzeugt in ${sec} s).` + (failed.length ? ` Vorher probiert, ging nicht: ${failed.join(", ")}.` : "") +
+    msg.textContent = `KI-Stimme funktioniert (${load("zq_ttsModel", "")}, erzeugt in ${sec} s).` + (failed.length ? ` Vorher probiert, ging nicht: ${failed.join(", ")}.` : "") +
       (TTS.lastCut > 0.3 ? ` Am Ende ${TTS.lastCut.toFixed(1).replace(".", ",")} s Stille/Geräusch entfernt.` : "") + (!st ? "" : TTS.styleRead ? " Die Sprechweise wurde mitgelesen und deshalb weggelassen – probier eine kürzere Beschreibung." : " Sprechweise: " + st + ".");
     actx(); resumeAudio();
     const c = actx(); const src = c.createBufferSource(); src.buffer = buf; src.connect(SND.master || c.destination); src.start();
@@ -1868,7 +1902,7 @@ $("bOpen").onclick = () => {
   if (c.hostPlays && !c.hostName) { $("setupErr").textContent = "Gib deinen Namen ein, wenn du mitspielst."; return; }
   if (c.voiceSrc === "gemini" && c.tts && !load("zq_key", "")) { $("setupErr").textContent = "Für die KI-Stimme brauchst du einen Gemini-Schlüssel. Oder wähle „Handy-Stimme“."; return; }
   if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = "Für Gemini-Fragen brauchst du einen API-Schlüssel. Oder wähle „Eingebaute Fragen“."; return; }
-  H.cfg = c; H.voice = c.tts;
+  H.cfg = c; H.voice = c.tts; c.aiVoiceAvail = c.voiceSrc === "gemini"; aiVoiceBtn();
   preloadSounds(SFILES[c.track] ? [c.track] : []);
   if (!H.G) H.G = newGame();
   syncHostPlayer();
@@ -2398,6 +2432,16 @@ $("bNext").onclick = () => {
   else if (G.phase === "question" && G.cur && !G.cur.running) { stopSpeak(); startAnswering(); }
 };
 $("bSkip").onclick = () => { const G = H.G; if (G && G.phase === "question") { stopSpeak(); resolve("skip"); } };
+// Im Spiel: KI-Stimme ab- und wieder einschalten (aus = Handy-Stimme, keine Anfragen mehr an Gemini)
+function aiVoiceBtn() { const b = $("bAiVoice"); if (!b || !H.cfg) return; b.classList.toggle("hidden", !H.cfg.aiVoiceAvail); b.textContent = H.cfg.voiceSrc === "gemini" ? "KI-Stimme aus" : "KI-Stimme an"; }
+$("bAiVoice").onclick = () => {
+  if (!H.cfg) return;
+  H.cfg.voiceSrc = H.cfg.voiceSrc === "gemini" ? "system" : "gemini";
+  stopSpeak(); TTS.cache.clear();
+  const saved = load("zq_cfg", {}) || {}; saved.voiceSrc = H.cfg.voiceSrc; store("zq_cfg", saved); S.voiceSrc = H.cfg.voiceSrc;
+  toast(H.cfg.voiceSrc === "gemini" ? "KI-Stimme an" : "KI-Stimme aus – es liest die Handy-Stimme, keine Anfragen an Gemini.");
+  aiVoiceBtn();
+};
 $("bVoice").onclick = () => { H.voice = !H.voice; if (!H.voice) stopSpeak(); $("bVoice").textContent = H.voice ? "Vorlesen aus" : "Vorlesen an"; };
 $("bStop").onclick = () => ask("Quiz wirklich beenden?", () => { stopSpeak(); finish(); });
 $("bAgain").onclick = () => { stopSpeak(); startGame(); };
@@ -2664,7 +2708,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16i";
+const APP_VERSION = "2026-12-16k";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
