@@ -506,7 +506,7 @@ function actx() {
   try {
     if (!SND.ctx) { SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); SND.master = SND.ctx.createGain(); SND.master.connect(SND.ctx.destination); }
     SND.master.gain.value = D.vol / 100;
-    if (SND.ctx.state !== "running" && SND.ctx.state !== "closed") SND.ctx.resume().catch(() => {});
+    if (!sysCur && SND.ctx.state !== "running" && SND.ctx.state !== "closed") SND.ctx.resume().catch(() => {});
     if (!SND.ctx.onstatechange) SND.ctx.onstatechange = audioState;
   } catch (e) {}
   return SND.ctx;
@@ -514,16 +514,21 @@ function actx() {
 // iPhone: Die Handy-Stimme (oder ein Anruf, App-Wechsel) unterbricht die Tonausgabe.
 // Dann wieder einschalten – automatisch, beim nächsten Tippen oder über den Hinweis-Knopf.
 let audioWarnT = 0;
+// Die gerade gesprochene echte Ansage der Handy-Stimme (nicht die stumme Freischaltung).
+// Die Referenz muss gehalten werden: Sonst räumt der Browser sie weg und die Stimme bricht mitten im Satz ab.
+// Solange sie spricht, die Tonausgabe NICHT wieder einschalten – das würde die Stimme auf dem iPhone abwürgen.
+let sysCur = null;
 function audioWanted() { return !!((H && H.G && H.G.phase !== "lobby") || (P && P.joined)); }
 function audioState() {
   const c = SND.ctx; if (!c) return;
   clearTimeout(audioWarnT);
   if (c.state === "running") { $("audioBanner").classList.add("hidden"); return; }
   if (c.state === "closed") return;
+  if (sysCur) return;   // nach der Ansage wird wieder eingeschaltet
   c.resume().catch(() => {});
   audioWarnT = setTimeout(() => { if (SND.ctx.state !== "running" && audioWanted()) $("audioBanner").classList.remove("hidden"); }, 1200);
 }
-function resumeAudio() { const c = SND.ctx; if (c && c.state !== "running" && c.state !== "closed") c.resume().then(audioState).catch(() => {}); }
+function resumeAudio() { const c = SND.ctx; if (!sysCur && c && c.state !== "running" && c.state !== "closed") c.resume().then(audioState).catch(() => {}); }
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, resumeAudio, true));
 // iPhone: Die Handy-Stimme darf später (ohne Tippen) nur sprechen, wenn sie einmal beim Tippen „freigeschaltet“ wurde.
 // Dafür beim Tippen kurz eine stumme Ansage starten (höchstens alle 20 s, nie während sie spricht).
@@ -707,27 +712,40 @@ function voiceStatus() {
   el.textContent = TTS.lastErr ? "Letzter Fehler der KI-Stimme: " + TTS.lastErr : (TTS.lastOk ? "KI-Stimme funktioniert (" + TTS.lastOk + ")." : "");
 }
 function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && text) ttsFetch(text, v.ai).catch(() => {}); }
-// Die gerade gesprochene echte Ansage (nicht die stumme Freischaltung).
-// Die Referenz muss gehalten werden: Sonst räumt der Browser sie weg und die Stimme bricht mitten im Satz ab.
-let sysCur = null;
 function sysSpeak(text, fin) {
   const est = 900 + String(text).length * 75;
   try {
-    const u = new SpeechSynthesisUtterance(text);
     const pref = voicePrefs().sys;
     const v = (pref && deVoices().find(x => x.voiceURI === pref)) || bestVoice();
-    u.lang = "de-DE"; if (v) u.voice = v; u.rate = 1.0; u.volume = Math.max(0.05, D.vol / 100);
-    let ended = false;
-    const end = () => { if (ended) return; ended = true; if (sysCur === u) sysCur = null; resumeAudio(); setTimeout(resumeAudio, 300); fin(); };
-    u.onend = end;
-    u.onerror = end;
-    // Nur eine echte laufende Ansage abbrechen – und danach kurz warten (iPhone: cancel() direkt vor speak() bricht die neue Ansage ab)
-    const mustCancel = !!sysCur;
-    sysCur = u; window.__sysU = u;
-    if (mustCancel) { try { speechSynthesis.cancel(); } catch (e) {} setTimeout(() => { if (sysCur === u) speechSynthesis.speak(u); }, 180); }
-    else speechSynthesis.speak(u);
+    let ended = false, tries = 0, pos = 0, base = 0, curU = null;
+    const end = () => { if (ended) return; ended = true; if (sysCur === curU) sysCur = null; resumeAudio(); setTimeout(resumeAudio, 300); fin(); };
+    const say = (from) => {
+      base = from;
+      const u = new SpeechSynthesisUtterance(text.slice(from));
+      u.lang = "de-DE"; if (v) u.voice = v; u.rate = 1.0; u.volume = Math.max(0.05, D.vol / 100);
+      u.onboundary = (e) => { if (e && e.charIndex >= 0) pos = base + e.charIndex; };
+      u.onend = () => { if (curU === u) end(); };
+      u.onerror = (e) => {
+        if (curU !== u) return;
+        // Vom System unterbrochen (nicht von uns abgebrochen)? Dann ab dem letzten Wort weiterlesen.
+        if (sysCur === u && tries < 2 && e && /interrupted|audio-busy|audio-hardware/.test(e.error || "") && text.length - pos > 3) {
+          tries++; setTimeout(() => { if (sysCur === u && !ended) say(pos); }, 300); return;
+        }
+        end();
+      };
+      curU = u; sysCur = u; window.__sysU = u;
+      speechSynthesis.speak(u);
+    };
+    // Läuft noch eine echte Ansage, abbrechen und kurz warten (iPhone: cancel() direkt vor speak() bricht die neue ab)
+    if (sysCur) { stopSys(); setTimeout(() => { if (!ended) say(0); }, 180); } else say(0);
     return setTimeout(end, est * 1.7 + 2500);
   } catch (e) { return setTimeout(fin, 50); }
+}
+// Eigener Abbruch: sysCur zuerst leeren, damit die Ansage das nicht als Unterbrechung ansieht und weiterliest
+function stopSys() {
+  if (!sysCur) return;
+  sysCur = null;
+  try { speechSynthesis.cancel(); } catch (e) {}
 }
 let speakSeq = 0;
 function speak(text, cb, enabled) {
@@ -771,7 +789,7 @@ function softStop(src, g) {
 function stopSpeak(keepSeq) {
   if (!keepSeq) speakSeq++;
   // iPhone: speechSynthesis.cancel() unterbricht kurz die Tonausgabe → nur aufrufen, wenn die Handy-Stimme wirklich spricht
-  if (sysCur) { sysCur = null; try { speechSynthesis.cancel(); } catch (e) {} }
+  stopSys();
   if (TTS.src) { softStop(TTS.src, TTS.src.gainNode); TTS.src.onended = null; TTS.src = null; }
 }
 let wakeLock = null;
@@ -2579,7 +2597,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16c";
+const APP_VERSION = "2026-12-16d";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
