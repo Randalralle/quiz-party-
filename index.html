@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1636c9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Quiz-Party</title>
+<meta name="description" content="Quiz für mehrere Handys: Ein Handy ist der Host, die anderen treten per QR-Code bei und antworten auf ihrem eigenen Handy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--hue:#1636c9;--hue2:#0f27a0;--hi:#2b4ff0;--ink:#fff;--acc:#ffd23f;--ok:#16a34a;--bad:#e5484d;--a:#ff5a5f;--b:#16a6b6;--c:#f5b301;--d:#ff7a2f;
+  color-scheme:light;--bg:var(--hue);--bg2:var(--hue2);--top:var(--hi);--card:#fff;--cink:#0e1433;--mut:#5b6385;--line:#dfe3f3;--field:#f6f7fc;--soft:#eef0f8;--sel:#e6ebff;--selink:var(--hue);
+  --okbg:#dcfce7;--okink:#14532d;--badbg:#fee2e2;--badink:#8b1a1f;--rev:#0e1433;--shadow:rgba(5,14,70,.35)}
+:root[data-mode=dark]{color-scheme:dark;--bg:color-mix(in srgb,var(--hue) 30%,#06070c);--bg2:#05060a;--top:color-mix(in srgb,var(--hue) 50%,#06070c);--card:#151926;--cink:#eef0fa;--mut:#a3aac6;--line:#2c3249;
+  --field:#1c2134;--soft:#23293f;--sel:color-mix(in srgb,var(--hue) 32%,#151926);--selink:color-mix(in srgb,var(--hue) 40%,#fff);--okbg:#0f3a22;--okink:#bbf7d0;--badbg:#4a181c;--badink:#fecaca;--rev:#0a0c15;--shadow:rgba(0,0,0,.55)}
+:root[data-size=l] body{zoom:1.13}
+*{box-sizing:border-box;min-width:0}
+html{background:radial-gradient(120% 60% at 50% -10%,var(--top) 0,var(--bg) 55%,var(--bg2) 100%) var(--bg2);min-height:100%}
+body{margin:0;color:var(--ink)}
+body{font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px 48px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-family:"Archivo Black",Archivo,sans-serif;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#0e1433;font-style:normal;font-size:18px;transform:rotate(-8deg)}
+.net{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa6e6}.dot.on{background:#4ade80}.dot.off{background:var(--bad)}
+h1{font-family:"Archivo Black",Archivo,sans-serif;font-size:44px;line-height:1.02;margin:6px 0 0}
+h2{font-size:18px;margin:0}
+.card{background:var(--card);color:var(--cink);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px var(--shadow)}
+.hint{font-size:13.5px;color:var(--mut);line-height:1.45}
+.lead{font-size:17px;opacity:.92;margin:0}
+label.l{font-size:13.5px;font-weight:700;color:var(--mut);margin-bottom:-6px}
+input[type=text],input[type=password],input[type=number],select{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--cink);font-size:16px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 0}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.seg button{min-height:44px;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--cink);font-weight:600;font-size:14.5px}
+.seg button.on{border-color:var(--selink);background:var(--sel);color:var(--selink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 12px;border-radius:999px;border:2px solid var(--line);background:var(--field);color:var(--cink);font-size:14px;font-weight:600}
+.chip.on{border-color:var(--selink);background:var(--sel);color:var(--selink)}
+.btn{min-height:52px;padding:12px 16px;border-radius:14px;border:0;font-size:17px;font-weight:700;color:var(--cink);background:var(--soft)}
+.btn.go{background:var(--acc);color:#0e1433;box-shadow:0 4px 0 #c99a00}
+.btn.go:active{transform:translateY(2px);box-shadow:0 2px 0 #c99a00}
+.btn.blue{background:var(--hue);color:#fff}
+.btn.ghost{background:transparent;border:2px solid rgba(255,255,255,.55);color:#fff}
+.btn.small{min-height:44px;font-size:15px;padding:8px 12px}
+.btn:disabled{opacity:.45;cursor:default}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+.switch input{width:24px;height:24px;accent-color:var(--hue)}
+details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0}
+.hero{display:flex;flex-direction:column;gap:14px;padding:8px 0 4px}
+.stage{position:relative;height:190px;margin:4px 0}
+.stage .b{position:absolute;border-radius:18px;display:grid;place-items:center;font-family:"Archivo Black",sans-serif;font-size:40px;color:#fff;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.qr{background:#fff;border-radius:16px;padding:10px;width:min(78vw,300px);align-self:center}
+.qr svg{display:block;width:100%;height:auto}
+.code{font-family:"Archivo Black",sans-serif;font-size:40px;letter-spacing:6px;text-align:center;color:var(--selink);line-height:1}
+.plist{display:flex;flex-wrap:wrap;gap:8px}
+.pl{display:flex;align-items:center;gap:7px;padding:7px 12px 7px 7px;border-radius:999px;background:var(--soft);font-weight:700;font-size:15px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800;flex:none}
+.pl.offl{opacity:.45}
+.pl .x{border:0;background:none;color:var(--mut);font-size:18px;padding:0 2px;min-width:24px}
+.qhead{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;color:var(--mut)}
+.turn{font-weight:800;color:var(--selink);font-size:16px}
+.question{font-size:23px;line-height:1.28;font-weight:700}
+.opts{display:grid;gap:9px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;min-height:60px;padding:10px 12px;border-radius:15px;border:2px solid var(--line);background:var(--field);color:var(--cink);font-size:17.5px;font-weight:600}
+.opt .k{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;font-family:"Archivo Black",sans-serif;font-size:18px}
+.opt:disabled{cursor:default}
+.opt.pick{border-color:var(--selink);background:var(--sel)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt.dim{opacity:.5}
+.timebar{height:12px;border-radius:999px;background:var(--soft);overflow:hidden}
+.timebar div{height:100%;width:100%;background:var(--acc);border-radius:999px;transition:width .2s linear}
+.timebar div.low{background:var(--bad)}
+.ttxt{font-size:13px;color:var(--mut);text-align:right;margin-top:-6px}
+.msg{font-size:16px;font-weight:600;color:var(--cink);background:var(--soft);border-radius:12px;padding:10px 12px}
+.msg:empty{display:none}
+.reveal{border-radius:16px;padding:14px;background:var(--rev);color:#fff;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line)}
+.reveal .r{font-family:"Archivo Black",sans-serif;font-size:22px;color:var(--acc);line-height:1.2}
+.reveal .i{opacity:.85;font-size:15px}
+.res{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.res span{padding:4px 10px;border-radius:999px;font-size:13.5px;font-weight:700}
+.res .y{background:#16a34a}.res .n{background:#b4232a}.res .s{background:#3a4266}
+.answered{display:flex;flex-wrap:wrap;gap:6px}
+.answered span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.answered span.d{background:var(--sel);color:var(--selink)}
+.answered span.lk{background:var(--badbg);color:var(--badink);text-decoration:line-through}
+.scores{display:flex;flex-direction:column;gap:7px}
+.sc{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px}
+.sc .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc .bar{grid-column:2/4;height:8px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:-4px}
+.sc .bar div{height:100%;background:var(--selink);border-radius:999px}
+.sc .p{font-family:"Archivo Black",sans-serif;font-size:18px}
+.sc.out .n{text-decoration:line-through;opacity:.5}
+.big{font-family:"Archivo Black",sans-serif;font-size:30px;line-height:1.1;text-align:center}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:190px;margin-top:6px}
+.podium div{flex:1;max-width:120px;border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;color:#fff;font-weight:800;text-align:center;overflow:hidden}
+.podium b{font-family:"Archivo Black",sans-serif;font-size:26px}
+.podium span{font-size:14px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.err{background:var(--badbg);color:var(--badink);border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px}
+.err:empty{display:none}
+.ok{background:var(--okbg);color:var(--okink);border-radius:12px;padding:10px 12px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0e1433;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:92vw;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+.flash{animation:fl .5s ease}
+@keyframes fl{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+.spin{width:40px;height:40px;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--selink);animation:sp 1s linear infinite;align-self:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+.hdr{display:flex;align-items:center;gap:10px}
+.gear{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
+.gear svg{width:22px;height:22px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:48px;height:48px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0;font-size:11px;font-weight:800;color:#fff}
+.sw button.on{box-shadow:0 0 0 3px var(--acc)}
+.sw .auto{background:conic-gradient(#1636c9 0 25%,#d9463b 0 50%,#0b7f86 0 75%,#a4246a 0);font-size:0}
+input[type=range]{width:100%;accent-color:var(--hue);height:30px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i>?</i>Quiz-Party</div>
+    <div class="hdr"><div class="net" id="net"></div>
+      <button class="gear" id="bDesign" aria-label="Design und Töne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+
+  <!-- Design und Töne (auf jedem Handy einzeln) -->
+  <section id="sDesign" class="card hidden">
+    <h2>Design und Töne</h2>
+    <div class="hint">Gilt nur für dieses Handy.</div>
+    <label class="l">Darstellung</label>
+    <div class="seg" id="dMode"></div>
+    <label class="l">Farbe</label>
+    <div class="sw" id="dColor"></div>
+    <div class="hint" id="dColorHint"></div>
+    <label class="l">Schriftgröße</label>
+    <div class="seg" id="dSize"></div>
+    <label class="l" for="dVol">Lautstärke <span id="dVolTxt" style="font-weight:400"></span></label>
+    <input type="range" id="dVol" min="0" max="100" step="5">
+    <div class="row"><button class="btn small" id="bTestSnd">Ton testen</button><button class="btn small" id="bTestVoice">Stimme testen</button></div>
+    <div class="hint">Am iPhone: Wenn nichts zu hören ist, prüfe den Lautlos-Schalter an der Seite und die Lautstärke. Töne und Stimme starten erst, nachdem du einmal auf die Seite getippt hast.</div>
+    <button class="btn go" id="bDesignDone">Fertig</button>
+  </section>
+
+  <!-- Start -->
+  <section id="sHome" class="hero hidden">
+    <h1>Ein Handy fragt.<br>Alle antworten.</h1>
+    <p class="lead">Starte hier ein Quiz. Die anderen scannen den QR-Code und spielen auf ihrem eigenen Handy mit. Eine App müssen sie nicht installieren.</p>
+    <div class="stage" aria-hidden="true">
+      <div class="b" style="left:2%;top:30px;width:30%;height:120px;background:var(--a);transform:rotate(-7deg)">A</div>
+      <div class="b" style="left:24%;top:4px;width:30%;height:120px;background:var(--b);transform:rotate(4deg)">B</div>
+      <div class="b" style="left:46%;top:40px;width:30%;height:120px;background:var(--c);transform:rotate(-3deg)">C</div>
+      <div class="b" style="left:67%;top:10px;width:30%;height:120px;background:var(--d);transform:rotate(8deg)">D</div>
+    </div>
+    <button class="btn go" id="bHost">Quiz hosten</button>
+    <div class="card">
+      <h2>Mitspielen</h2>
+      <div class="hint">Scanne den QR-Code am Host-Handy oder gib den Raumcode ein.</div>
+      <div class="row"><input type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0"><button class="btn blue small" id="bHomeJoin">Los</button></div>
+    </div>
+    <div id="fileWarn" class="err hidden"></div>
+  </section>
+
+  <!-- Einstellungen (Host) -->
+  <section id="sSetup" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <h2>Neues Quiz</h2>
+      <label class="l" for="cat">Kategorie</label>
+      <input type="text" id="cat" maxlength="80" placeholder="z. B. Tiere, 80er-Musik, Fußball …">
+      <div class="chips" id="catChips"></div>
+      <label class="l">Schwierigkeit</label>
+      <div class="seg" id="diffSeg"></div>
+      <label class="l" for="rounds">Fragen <span id="roundsHint" style="font-weight:400"></span></label>
+      <div class="row" style="align-items:center">
+        <button class="btn small" style="flex:0 0 52px" data-step="-1">−</button>
+        <input type="number" id="rounds" min="1" max="30" value="5" style="text-align:center">
+        <button class="btn small" style="flex:0 0 52px" data-step="1">+</button>
+      </div>
+      <label class="l">Spielmodus</label>
+      <div class="seg" id="modeSeg"></div>
+      <div class="hint" id="modeHint"></div>
+      <label class="l">Fragenart</label>
+      <div class="seg" id="typeSeg"></div>
+      <label class="l" for="time">Antwortzeit</label>
+      <select id="time">
+        <option value="10">10 Sekunden</option><option value="15">15 Sekunden</option><option value="20">20 Sekunden</option>
+        <option value="30">30 Sekunden</option><option value="45">45 Sekunden</option><option value="60">1 Minute</option>
+        <option value="90">1,5 Minuten</option><option value="0">Unbegrenzt</option>
+      </select>
+    </div>
+    <div class="card">
+      <h2>Host-Handy</h2>
+      <label class="switch"><span>Ich spiele auf diesem Handy mit</span><input type="checkbox" id="hostPlays"></label>
+      <input type="text" id="hostName" maxlength="20" placeholder="Dein Name" class="hidden">
+      <label class="switch"><span>Fragen und Ergebnisse vorlesen</span><input type="checkbox" id="tts" checked></label>
+      <label class="switch"><span>Ticken während der Antwortzeit</span><input type="checkbox" id="music" checked></label>
+      <label class="switch"><span>Töne bei richtig und falsch</span><input type="checkbox" id="sfx" checked></label>
+    </div>
+    <div class="card">
+      <h2>Woher kommen die Fragen?</h2>
+      <div class="seg" id="srcSeg"></div>
+      <div id="geminiBox" style="display:flex;flex-direction:column;gap:10px">
+        <div class="hint">Wie bei deinem Zauberspiegel denkt sich Gemini zu jeder Kategorie neue Fragen aus. Dafür brauchst du einen kostenlosen API-Schlüssel von aistudio.google.com. Er bleibt nur auf diesem Handy gespeichert.</div>
+        <label class="l" for="gkey">Gemini-API-Schlüssel</label>
+        <input type="password" id="gkey" placeholder="AIza…" autocomplete="off">
+        <label class="l" for="gmodel">Modell</label>
+        <input type="text" id="gmodel" placeholder="gemini-2.5-flash">
+        <button class="btn small" id="bTestKey">Schlüssel testen</button>
+        <div id="keyMsg" class="hint"></div>
+      </div>
+      <div id="bankBox" class="hint">Es gibt rund 60 eingebaute Fragen (Geografie, Tiere, Wissenschaft, Geschichte, Sport, Film und Musik, Alltag, Sprache). Passt die Kategorie zu keiner davon, werden die Fragen gemischt. Die Fragen wiederholen sich erst, wenn alle einmal dran waren.</div>
+    </div>
+    <details class="card" style="gap:8px">
+      <summary>Erweitert: eigener Verbindungsserver</summary>
+      <div class="hint">Leer lassen, dann wird der kostenlose PeerJS-Server benutzt. Nur nötig, wenn du einen eigenen PeerJS-Server betreibst (Format: host:port).</div>
+      <input type="text" id="peerSrv" placeholder="z. B. meinserver.de:443">
+    </details>
+    <div id="setupErr" class="err"></div>
+    <button class="btn go" id="bOpen">Raum öffnen</button>
+    <button class="btn ghost small" id="bSetupBack">Zurück</button>
+  </section>
+
+  <!-- Lobby (Host) -->
+  <section id="sLobby" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card" style="align-items:stretch">
+      <h2 style="text-align:center">Scannt den Code zum Mitspielen</h2>
+      <div class="qr" id="qr"></div>
+      <div class="hint" style="text-align:center">oder auf der Startseite den Raumcode eingeben</div>
+      <div class="code" id="codeTxt"></div>
+      <button class="btn small" id="bCopy">Link kopieren</button>
+      <div id="lobbyWarn" class="err hidden"></div>
+    </div>
+    <div class="card">
+      <h2 id="lobbyCount">Mitspieler</h2>
+      <div class="plist" id="lobbyPlayers"></div>
+      <div class="hint" id="lobbyInfo"></div>
+    </div>
+    <button class="btn go" id="bStart" disabled>Quiz starten</button>
+    <button class="btn ghost small" id="bLobbySettings">Einstellungen ändern</button>
+  </section>
+
+  <!-- Beitreten (Mitspieler) -->
+  <section id="sJoin" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <h1 style="font-size:36px">Mach mit!</h1>
+    <p class="lead">Raum <b id="joinCode"></b></p>
+    <div class="card">
+      <label class="l" for="joinName">Dein Name</label>
+      <input type="text" id="joinName" maxlength="20" placeholder="z. B. Anna" autocomplete="nickname">
+      <div id="joinErr" class="err"></div>
+      <button class="btn go" id="bJoin">Beitreten</button>
+    </div>
+  </section>
+
+  <!-- Spiel (alle) -->
+  <section id="sGame" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card" id="gameCard">
+      <div class="qhead"><span id="gHead"></span><span id="gMode"></span></div>
+      <div class="turn" id="gTurn"></div>
+      <div class="question" id="gQ"></div>
+      <div class="opts" id="gOpts"></div>
+      <div id="gFree" class="row hidden">
+        <input type="text" id="freeIn" maxlength="80" placeholder="Deine Antwort" autocomplete="off" style="flex:3 1 0">
+        <button class="btn blue small" id="bFree">Senden</button>
+      </div>
+      <div id="gTime" class="hidden"><div class="timebar"><div id="gTimeFill"></div></div><div class="ttxt" id="gTimeTxt"></div></div>
+      <div class="answered" id="gAnswered"></div>
+      <div class="msg" id="gMsg"></div>
+      <div class="reveal hidden" id="gReveal"></div>
+    </div>
+    <div class="card" id="gWait">
+      <div class="spin"></div>
+      <div class="big" id="gWaitTxt" style="font-size:22px"></div>
+      <div class="plist" id="gWaitPlayers"></div>
+    </div>
+    <div class="card hidden" id="gEnd">
+      <div class="big" id="gEndTitle"></div>
+      <div class="podium" id="gPodium"></div>
+    </div>
+    <div class="card" id="gScoreCard">
+      <h2>Punktestand</h2>
+      <div class="scores" id="gScores"></div>
+    </div>
+    <div id="hostCtl" class="ctl hidden">
+      <button class="btn small" id="bNext">Weiter</button>
+      <button class="btn small" id="bSkip">Überspringen</button>
+      <button class="btn small" id="bVoice">Vorlesen aus</button>
+      <button class="btn small" id="bStop" style="color:var(--bad)">Beenden</button>
+    </div>
+    <div id="endCtl" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn go" id="bAgain">Nochmal mit allen</button>
+      <button class="btn ghost small" id="bNewSetup">Neue Einstellungen</button>
+    </div>
+    <label class="switch hidden" id="sfxPlayerWrap" style="color:#fff"><span>Töne auf meinem Handy</span><input type="checkbox" id="sfxPlayer" checked></label>
+  </section>
+
+  <div id="confirmBox" class="card hidden">
+    <div id="confirmTxt" style="font-weight:700"></div>
+    <div class="row"><button class="btn small" id="bNo">Abbrechen</button><button class="btn small" id="bYes" style="background:var(--bad);color:#fff">Ja</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+/* ============================================================ Grundlagen */
+const PREFIX = "quizparty-zs-";
+const LETTERS = ["A", "B", "C", "D"];
+const LCOL = ["var(--a)", "var(--b)", "var(--c)", "var(--d)"];
+const AVCOL = ["#ff5a5f", "#16a6b6", "#f5b301", "#ff7a2f", "#1636c9", "#16a34a", "#d6338a", "#6b4eff", "#0e7490", "#a16207", "#be123c", "#475569"];
+const MODES = { reihum: "Reihum", buzzer: "Wer zuerst", alle: "Alle antworten", duell: "Duell (K.O.)" };
+const MODE_HINT = {
+  reihum: "Jeder bekommt nacheinander seine eigene Frage.",
+  buzzer: "Alle bekommen dieselbe Frage. Wer zuerst richtig antwortet, bekommt den Punkt. Wer falsch antwortet, ist für diese Frage gesperrt.",
+  alle: "Jeder gibt eine Antwort ab, jede richtige Antwort zählt.",
+  duell: "K.O.-System: Zwei spielen gegeneinander, der Verlierer scheidet aus und der Sieger tritt gegen den Nächsten an."
+};
+const DIFFS = {
+  leicht: "leicht – für Kinder ab etwa 8 Jahren und Gelegenheitsspieler",
+  mittel: "mittel – gutes Allgemeinwissen von Erwachsenen",
+  schwer: "schwer – für Quiz-Profis, auch Details und Fachwissen"
+};
+const CATS = ["Allgemeinwissen", "Geografie", "Tiere", "Wissenschaft", "Geschichte", "Sport", "Film und Musik", "Essen und Alltag"];
+const MAX_PLAYERS = 12;
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const store = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} };
+const load = (k, fb) => { try { const v = localStorage.getItem(k); if (v === null) return fb; try { return JSON.parse(v); } catch (e) { return v; } } catch (e) { return fb; } };
+const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const joinNames = (l) => !l.length ? "" : l.length === 1 ? l[0] : l.slice(0, -1).join(", ") + " und " + l[l.length - 1];
+const endS = (t) => { t = String(t || "").trim(); if (!t) return ""; if (/[.!?…]$/.test(t)) return t; return /\d$/.test(t) ? t + "," : t + "."; };
+const params = new URLSearchParams(location.search);
+
+function qNorm(s) {
+  return String(s || "").toLowerCase().replace(/ß/g, "ss").replace(/[„“"'!?.,;:()\-–—_/\\]/g, " ").replace(/\s+/g, " ").trim();
+}
+function lev(a, b) {
+  if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function sim(a, b) { a = qNorm(a); b = qNorm(b); if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); }
+function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i % AVCOL.length]}">${esc(String(name || "?").charAt(0).toUpperCase())}</span>`; }
+
+let toastT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2600); }
+function show(id) { ["sHome", "sSetup", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+function setNet(state, text) { $("net").innerHTML = state ? `<span class="dot ${state}"></span>${esc(text)}` : ""; }
+let confirmCb = null;
+function ask(text, cb) { $("confirmTxt").textContent = text; confirmCb = cb; $("confirmBox").classList.remove("hidden"); $("confirmBox").scrollIntoView({ behavior: "smooth", block: "center" }); }
+$("bNo").onclick = () => { $("confirmBox").classList.add("hidden"); confirmCb = null; };
+$("bYes").onclick = () => { $("confirmBox").classList.add("hidden"); const c = confirmCb; confirmCb = null; if (c) c(); };
+
+function peerOptions() {
+  const srv = String(params.get("peer") || load("zq_peer", "") || "").trim();
+  const o = { debug: 1, config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:global.stun.twilio.com:3478" }] } };
+  if (srv) {
+    const m = srv.replace(/^\w+:\/\//, "").match(/^([^:/]+)(?::(\d+))?(\/.*)?$/);
+    if (m) { o.host = m[1]; o.port = Number(m[2] || 443); o.path = m[3] || "/"; o.secure = o.port === 443; }
+  }
+  return o;
+}
+function peerParam() { const s = String(params.get("peer") || load("zq_peer", "") || "").trim(); return s ? "&peer=" + encodeURIComponent(s) : ""; }
+
+/* ============================================================ Design */
+const THEMES = {
+  kobalt: { n: "Kobalt", c: "#1636c9", d: "#0f27a0", h: "#2b4ff0" },
+  koralle: { n: "Koralle", c: "#d9463b", d: "#a8302a", h: "#ef6a5f" },
+  petrol: { n: "Petrol", c: "#0b7f86", d: "#075f65", h: "#12a3ab" },
+  beere: { n: "Beere", c: "#a4246a", d: "#7d1950", h: "#c93b88" },
+  orange: { n: "Orange", c: "#d4600f", d: "#a84a0a", h: "#f07d2a" },
+  graphit: { n: "Graphit", c: "#2b303b", d: "#1a1d24", h: "#454d5e" }
+};
+const D = Object.assign({ mode: "system", color: "auto", size: "n", vol: 80 }, load("zq_design", {}) || {});
+let hostTheme = "kobalt";
+const darkMq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+function isHostRole() { return !!(H && H.peer) || !P.code; }
+function themeKey() { return D.color !== "auto" && THEMES[D.color] ? D.color : (isHostRole() ? "kobalt" : (THEMES[hostTheme] ? hostTheme : "kobalt")); }
+function applyDesign() {
+  const r = document.documentElement, t = THEMES[themeKey()];
+  const dark = D.mode === "dark" || (D.mode === "system" && darkMq && darkMq.matches);
+  r.dataset.mode = dark ? "dark" : "light";
+  r.dataset.size = D.size;
+  r.style.setProperty("--hue", t.c); r.style.setProperty("--hue2", t.d); r.style.setProperty("--hi", t.h);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = dark ? "#0b0d16" : t.c;
+  if (SND.master) SND.master.gain.value = D.vol / 100;
+}
+if (darkMq) { const f = () => { if (D.mode === "system") applyDesign(); }; darkMq.addEventListener ? darkMq.addEventListener("change", f) : darkMq.addListener(f); }
+function saveDesign() { store("zq_design", D); applyDesign(); renderDesign(); if (H.peer && H.G) broadcast(); }
+function renderDesign() {
+  segRender("dMode", { system: "System", light: "Hell", dark: "Dunkel" }, D.mode, k => { D.mode = k; saveDesign(); });
+  segRender("dSize", { n: "Normal", l: "Groß" }, D.size, k => { D.size = k; saveDesign(); });
+  const host = isHostRole();
+  const opts = [["auto", host ? "Standard" : "Wie Host"], ...Object.entries(THEMES).map(([k, t]) => [k, t.n])];
+  $("dColor").innerHTML = opts.map(([k, n]) => `<button type="button" data-c="${k}" class="${k === "auto" ? "auto" : ""} ${D.color === k ? "on" : ""}" title="${esc(n)}" aria-label="${esc(n)}" style="${k === "auto" ? "" : "background:" + THEMES[k].c}"></button>`).join("");
+  const cur = opts.find(o => o[0] === D.color) || opts[0];
+  $("dColorHint").textContent = "Gewählt: " + cur[1] + (D.color === "auto" && !host ? " (übernimmt die Farbe vom Host-Handy)" : D.color === "auto" ? " (Kobalt, die Mitspieler übernehmen deine Farbe)" : host ? " – die Mitspieler übernehmen diese Farbe, wenn sie „Wie Host“ eingestellt haben." : "");
+  $("dVol").value = D.vol; $("dVolTxt").textContent = D.vol + " %";
+}
+$("dColor").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; D.color = b.dataset.c; saveDesign(); };
+$("dVol").oninput = () => { D.vol = Number($("dVol").value); store("zq_design", D); $("dVolTxt").textContent = D.vol + " %"; if (SND.master) SND.master.gain.value = D.vol / 100; };
+$("dVol").onchange = () => { actx(); sfx("join"); };
+$("bTestSnd").onclick = () => { actx(); sfx("right"); setTimeout(() => sfx("wrong"), 900); setTimeout(() => { sfx("tick"); setTimeout(() => sfx("tock"), 500); }, 2000); };
+$("bTestVoice").onclick = () => { actx(); if (!("speechSynthesis" in window)) return toast("Dieser Browser kann nicht vorlesen."); speak("Frage eins: Welcher Vogel kann rückwärts fliegen?", null, true); };
+let designBack = null;
+$("bDesign").onclick = () => {
+  const open = !$("sDesign").classList.contains("hidden");
+  if (open) return $("bDesignDone").click();
+  renderDesign();
+  $("sDesign").classList.remove("hidden");
+  designBack = window.scrollY; window.scrollTo(0, 0);
+};
+$("bDesignDone").onclick = () => { $("sDesign").classList.add("hidden"); if (designBack != null) window.scrollTo(0, designBack); };
+
+/* ============================================================ Töne, Vorlesen, Wachhalten */
+const SND = { ctx: null };
+function actx() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";   // iPhone: auch bei Lautlos-Schalter
+  } catch (e) {}
+  try {
+    if (!SND.ctx) { SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); SND.master = SND.ctx.createGain(); SND.master.connect(SND.ctx.destination); }
+    SND.master.gain.value = D.vol / 100;
+    if (SND.ctx.state === "suspended") SND.ctx.resume();
+  } catch (e) {}
+  return SND.ctx;
+}
+function tone(freq, dur, type, vol, when) {
+  const c = actx(); if (!c) return;
+  const t = c.currentTime + (when || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(SND.master || c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function sfx(kind) {
+  if (kind === "right") { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.22, i * 0.09)); }
+  else if (kind === "wrong") { tone(196, 0.35, "sawtooth", 0.12, 0); tone(147, 0.45, "sawtooth", 0.12, 0.18); }
+  else if (kind === "tick") tone(1300, 0.04, "square", 0.05);
+  else if (kind === "tock") tone(850, 0.05, "square", 0.05);
+  else if (kind === "end") { [392, 523, 659, 784, 659, 784].forEach((f, i) => tone(f, 0.25, "triangle", 0.2, i * 0.13)); }
+  else if (kind === "join") tone(880, 0.12, "sine", 0.15);
+}
+const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+let voiceDe = null;
+function pickVoice() {
+  try { const vs = speechSynthesis.getVoices(); voiceDe = vs.find(v => /^de(-|_|$)/i.test(v.lang) && /google|neural|natural/i.test(v.name)) || vs.find(v => /^de(-|_|$)/i.test(v.lang)) || null; } catch (e) {}
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, cb, enabled) {
+  let done = false;
+  const fin = () => { if (done) return; done = true; clearTimeout(fb); cb && cb(); };
+  const est = 900 + String(text).length * 75;
+  let fb;
+  if (!enabled || !("speechSynthesis" in window) || !text) { fb = setTimeout(fin, enabled === false && cb ? 50 : 50); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "de-DE"; if (voiceDe) u.voice = voiceDe; u.rate = 1.03; u.volume = Math.max(0.05, D.vol / 100);
+    u.onend = fin; u.onerror = fin;
+    speechSynthesis.speak(u);
+    fb = setTimeout(fin, est * 1.7 + 2500);
+  } catch (e) { fb = setTimeout(fin, 50); }
+}
+function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} }
+let wakeLock = null;
+async function keepAwake() {
+  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
+}
+
+/* ============================================================ Eingebaute Fragen */
+// [Kategorie, Frage, [richtige Antwort, falsch, falsch, falsch], Aliase, Info]
+const BANK = [
+  ["Geografie", "Welcher Fluss fließt durch Wien?", ["Donau", "Rhein", "Elbe", "Moldau"], [], "Die Donau fließt durch vier Hauptstädte: Wien, Bratislava, Budapest und Belgrad."],
+  ["Geografie", "Wie heißt der höchste Berg Deutschlands?", ["Zugspitze", "Watzmann", "Feldberg", "Brocken"], [], "Die Zugspitze ist 2962 Meter hoch."],
+  ["Geografie", "In welchem Land liegt die Stadt Timbuktu?", ["Mali", "Niger", "Marokko", "Tschad"], [], "Timbuktu war im Mittelalter ein Zentrum von Handel und Gelehrsamkeit."],
+  ["Geografie", "Wie viele Bundesländer hat Österreich?", ["9", "16", "8", "10"], ["neun"], "Das größte ist Niederösterreich, das kleinste Wien."],
+  ["Geografie", "Auf welcher Insel liegt der Vulkan Ätna?", ["Sizilien", "Sardinien", "Korsika", "Kreta"], [], "Der Ätna ist einer der aktivsten Vulkane der Welt."],
+  ["Geografie", "Welches Land hat die meisten Einwohner in Afrika?", ["Nigeria", "Ägypten", "Äthiopien", "Südafrika"], [], "Nigeria hat mehr als 200 Millionen Einwohner."],
+  ["Geografie", "Wie heißt die Hauptstadt von Australien?", ["Canberra", "Sydney", "Melbourne", "Perth"], [], "Canberra wurde als Kompromiss zwischen Sydney und Melbourne gegründet."],
+  ["Geografie", "Welche Stadt wird auch „Big Apple“ genannt?", ["New York", "Chicago", "Los Angeles", "Boston"], ["New York City", "NYC"], "Der Spitzname wurde in den 1970ern durch eine Tourismuskampagne berühmt."],
+  ["Geografie", "In welchem Land liegt die Inkastadt Machu Picchu?", ["Peru", "Bolivien", "Chile", "Mexiko"], [], "Machu Picchu liegt auf rund 2400 Metern Höhe."],
+  ["Geografie", "Welches ist das flächenmäßig kleinste Land der Welt?", ["Vatikanstadt", "Monaco", "San Marino", "Liechtenstein"], ["Vatikan"], "Die Vatikanstadt ist kleiner als ein halber Quadratkilometer."],
+  ["Geografie", "An welchem Fluss liegt Köln?", ["Rhein", "Main", "Mosel", "Weser"], [], "Der Kölner Dom steht nur wenige hundert Meter vom Rheinufer entfernt."],
+  ["Tiere", "Wie viele Herzen hat ein Oktopus?", ["3", "1", "2", "4"], ["drei"], "Zwei Herzen pumpen Blut durch die Kiemen, eines durch den Körper."],
+  ["Tiere", "Wie nennt man ein männliches Reh?", ["Bock", "Hirsch", "Keiler", "Hengst"], ["Rehbock"], "Das weibliche Reh heißt Ricke oder Geiß."],
+  ["Tiere", "Welches Säugetier kann aktiv fliegen?", ["Fledermaus", "Flughörnchen", "Gleitbeutler", "Riesengleiter"], ["Fledermäuse", "Flughund"], "Flughörnchen können nur gleiten, Fledermäuse wirklich fliegen."],
+  ["Tiere", "Wie viele Beine hat eine Spinne?", ["8", "6", "10", "12"], ["acht"], "Insekten haben sechs Beine, Spinnen sind keine Insekten."],
+  ["Tiere", "Welcher Vogel kann rückwärts fliegen?", ["Kolibri", "Specht", "Schwalbe", "Eisvogel"], [], "Kolibris können sogar in der Luft auf der Stelle schweben."],
+  ["Tiere", "Was frisst ein Großer Panda hauptsächlich?", ["Bambus", "Eukalyptus", "Fisch", "Beeren"], [], "Ein Panda verbringt etwa die Hälfte des Tages mit Fressen."],
+  ["Tiere", "Zu welcher Tiergruppe gehört der Wal?", ["Säugetiere", "Fische", "Reptilien", "Amphibien"], ["Säugetier"], "Wale atmen Luft und säugen ihre Jungen."],
+  ["Tiere", "Wie heißt das Junge eines Pferdes?", ["Fohlen", "Kalb", "Lamm", "Ferkel"], [], "Fohlen können schon kurz nach der Geburt stehen."],
+  ["Tiere", "Welches Landtier ist das größte der Welt?", ["Afrikanischer Elefant", "Giraffe", "Nashorn", "Flusspferd"], ["Elefant"], "Ein Afrikanischer Elefant kann über sechs Tonnen wiegen."],
+  ["Tiere", "Welches Tier ist das Wappentier Australiens neben dem Emu?", ["Känguru", "Koala", "Wombat", "Schnabeltier"], [], "Känguru und Emu können nicht gut rückwärts laufen."],
+  ["Wissenschaft", "Welches chemische Element hat das Symbol „Fe“?", ["Eisen", "Fluor", "Blei", "Zinn"], [], "Fe kommt vom lateinischen Wort ferrum."],
+  ["Wissenschaft", "Welcher Planet ist der Sonne am nächsten?", ["Merkur", "Venus", "Mars", "Erde"], [], "Ein Jahr auf dem Merkur dauert nur 88 Erdtage."],
+  ["Wissenschaft", "Bei wie viel Grad Celsius siedet Wasser auf Meereshöhe?", ["100", "90", "110", "120"], ["hundert", "100 Grad"], "Auf hohen Bergen siedet Wasser schon bei niedrigerer Temperatur."],
+  ["Wissenschaft", "Welches Gas geben Pflanzen bei der Photosynthese ab?", ["Sauerstoff", "Stickstoff", "Kohlendioxid", "Wasserstoff"], ["O2"], "Dafür nehmen sie Kohlendioxid auf."],
+  ["Wissenschaft", "Wie viele Knochen hat ein erwachsener Mensch ungefähr?", ["206", "152", "256", "312"], ["zweihundertsechs"], "Babys haben mehr Knochen, viele davon wachsen später zusammen."],
+  ["Wissenschaft", "Wer entwickelte die Relativitätstheorie?", ["Albert Einstein", "Isaac Newton", "Max Planck", "Niels Bohr"], ["Einstein"], "Einstein bekam den Nobelpreis aber für etwas anderes: den Photoeffekt."],
+  ["Wissenschaft", "Was misst man in Hertz?", ["Frequenz", "Spannung", "Druck", "Temperatur"], ["Schwingungen pro Sekunde"], "Ein Hertz bedeutet eine Schwingung pro Sekunde."],
+  ["Wissenschaft", "Welches ist das größte Organ des Menschen?", ["Haut", "Leber", "Lunge", "Gehirn"], [], "Die Haut eines Erwachsenen ist fast zwei Quadratmeter groß."],
+  ["Wissenschaft", "Welche Farbe entsteht, wenn man im Farbkasten Blau und Gelb mischt?", ["Grün", "Lila", "Orange", "Braun"], [], "Blau, Gelb und Rot sind die Grundfarben im Malkasten."],
+  ["Wissenschaft", "Wie heißt der Stern, der der Erde am nächsten ist?", ["Sonne", "Proxima Centauri", "Sirius", "Polarstern"], [], "Danach kommt Proxima Centauri, gut vier Lichtjahre entfernt."],
+  ["Geschichte", "In welchem Jahr fiel die Berliner Mauer?", ["1989", "1990", "1987", "1991"], [], "Die Mauer fiel am 9. November."],
+  ["Geschichte", "Wer betrat als erster Mensch den Mond?", ["Neil Armstrong", "Buzz Aldrin", "Juri Gagarin", "Michael Collins"], ["Armstrong"], "Das geschah im Juli 1969 mit Apollo 11."],
+  ["Geschichte", "Wer erfand in Europa den Buchdruck mit beweglichen Lettern?", ["Johannes Gutenberg", "Martin Luther", "Leonardo da Vinci", "Galileo Galilei"], ["Gutenberg"], "Gutenberg arbeitete um 1450 in Mainz."],
+  ["Geschichte", "In welchem Jahr begann der Erste Weltkrieg?", ["1914", "1918", "1912", "1939"], [], "Er dauerte bis 1918."],
+  ["Geschichte", "Wie heißt die erste Bundeskanzlerin Deutschlands?", ["Angela Merkel", "Ursula von der Leyen", "Annegret Kramp-Karrenbauer", "Renate Künast"], ["Merkel"], "Sie war 16 Jahre lang im Amt."],
+  ["Geschichte", "Welche Stadt wurde im Jahr 79 vom Vesuv verschüttet?", ["Pompeji", "Rom", "Neapel", "Athen"], ["Pompeii"], "Die Asche hat die Stadt fast 1700 Jahre lang konserviert."],
+  ["Geschichte", "Wie hieß das Schiff, das 1912 nach einem Zusammenstoß mit einem Eisberg sank?", ["Titanic", "Lusitania", "Bismarck", "Queen Mary"], [], "Die Titanic war auf ihrer ersten Fahrt."],
+  ["Geschichte", "Welches Volk baute die Pyramiden von Gizeh?", ["Die alten Ägypter", "Die Römer", "Die Griechen", "Die Perser"], ["Ägypter"], "Die Cheops-Pyramide ist rund 4500 Jahre alt."],
+  ["Sport", "Wie viele Spieler einer Fußballmannschaft stehen gleichzeitig auf dem Feld?", ["11", "10", "12", "9"], ["elf"], "Davon ist einer der Torwart."],
+  ["Sport", "Alle wie viele Jahre finden die Olympischen Sommerspiele statt?", ["4", "2", "3", "5"], ["vier", "alle vier Jahre"], "Die Winterspiele liegen genau zwei Jahre dazwischen."],
+  ["Sport", "In welcher Sportart gibt es einen „Strike“ und einen „Spare“?", ["Bowling", "Baseball", "Golf", "Curling"], [], "Beim Strike fallen alle zehn Pins mit dem ersten Wurf."],
+  ["Sport", "Wie viele Ringe hat das olympische Symbol?", ["5", "4", "6", "7"], ["fünf"], "Die Ringe stehen für die verbundenen Kontinente."],
+  ["Sport", "Welches Land wurde 2014 Fußball-Weltmeister?", ["Deutschland", "Argentinien", "Brasilien", "Spanien"], [], "Das Finale gegen Argentinien endete 1:0 nach Verlängerung."],
+  ["Sport", "In welcher Sportart wird der Stanley Cup vergeben?", ["Eishockey", "Basketball", "Baseball", "American Football"], [], "Der Pokal ist über 100 Jahre alt."],
+  ["Sport", "Wie viele Kilometer ist ein Marathon ungefähr lang?", ["42", "40", "45", "50"], ["42 km", "42,195", "zweiundvierzig"], "Genau sind es 42,195 Kilometer."],
+  ["Film und Musik", "Wie viele Saiten hat eine normale Gitarre?", ["6", "4", "5", "7"], ["sechs"], "Ein E-Bass hat meistens vier Saiten."],
+  ["Film und Musik", "Welcher berühmte Komponist wurde in Bonn geboren?", ["Ludwig van Beethoven", "Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Johannes Brahms"], ["Beethoven"], "Beethoven komponierte weiter, als er schon taub war."],
+  ["Film und Musik", "Wie heißt der Schneemann in „Die Eiskönigin“?", ["Olaf", "Sven", "Kristoff", "Hans"], [], "Sven ist das Rentier."],
+  ["Film und Musik", "Welche Band sang „Yellow Submarine“?", ["The Beatles", "The Rolling Stones", "Queen", "ABBA"], ["Beatles"], "Die Beatles kamen aus Liverpool."],
+  ["Film und Musik", "Aus welchem Land kommt die Band ABBA?", ["Schweden", "Norwegen", "Dänemark", "Finnland"], [], "ABBA gewann 1974 den Eurovision Song Contest mit „Waterloo“."],
+  ["Film und Musik", "Wie viele Tasten hat ein klassisches Klavier?", ["88", "76", "92", "64"], ["achtundachtzig"], "52 weiße und 36 schwarze Tasten."],
+  ["Film und Musik", "Wie heißt der junge Löwe in „Der König der Löwen“?", ["Simba", "Mufasa", "Scar", "Nala"], [], "Simba bedeutet auf Suaheli „Löwe“."],
+  ["Film und Musik", "Welche Zauberschule besucht Harry Potter?", ["Hogwarts", "Durmstrang", "Beauxbatons", "Ilvermorny"], [], "Harry gehört dort zum Haus Gryffindor."],
+  ["Essen und Alltag", "Woraus wird Guacamole hauptsächlich gemacht?", ["Avocado", "Tomate", "Gurke", "Paprika"], ["Avocados"], "Guacamole stammt aus Mexiko."],
+  ["Essen und Alltag", "Wie viele Minuten hat ein Tag?", ["1440", "1240", "1640", "1000"], [], "24 Stunden mal 60 Minuten."],
+  ["Essen und Alltag", "Welche Farbe hat ein Smaragd?", ["Grün", "Rot", "Blau", "Gelb"], [], "Ein roter Edelstein wäre zum Beispiel ein Rubin."],
+  ["Essen und Alltag", "Wie viele Ecken hat ein Würfel?", ["8", "6", "12", "4"], ["acht"], "Ein Würfel hat 6 Flächen und 12 Kanten."],
+  ["Essen und Alltag", "Welches Gewürz gilt nach Gewicht als das teuerste der Welt?", ["Safran", "Vanille", "Kardamom", "Zimt"], [], "Safran wird von Hand aus Krokusblüten gezupft."],
+  ["Essen und Alltag", "Aus welchem Gemüse wird Sauerkraut gemacht?", ["Weißkohl", "Rotkohl", "Gurke", "Spinat"], ["Kohl", "Weißkraut"], "Der Kohl wird dafür mit Salz milchsauer vergoren."],
+  ["Essen und Alltag", "Aus welchem Land stammt die Pizza?", ["Italien", "Griechenland", "Spanien", "Frankreich"], [], "Die Pizza Margherita stammt aus Neapel."],
+  ["Sprache", "Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", ["26", "24", "28", "30"], ["sechsundzwanzig"], "Mit Ä, Ö, Ü und ß sind es 30."],
+  ["Sprache", "Wie nennt man ein Wort, das vorwärts und rückwärts gleich gelesen wird?", ["Palindrom", "Anagramm", "Synonym", "Akronym"], [], "Ein Beispiel ist „Rentner“."],
+  ["Sprache", "Was ist das Gegenteil von Ebbe?", ["Flut", "Welle", "Strömung", "Brandung"], [], "Ebbe und Flut nennt man zusammen Gezeiten."]
+];
+const BANK_CATS = { geografie: "Geografie", erdkunde: "Geografie", länder: "Geografie", tiere: "Tiere", tier: "Tiere", natur: "Tiere", wissenschaft: "Wissenschaft", physik: "Wissenschaft", chemie: "Wissenschaft", biologie: "Wissenschaft", körper: "Wissenschaft", weltraum: "Wissenschaft", geschichte: "Geschichte", sport: "Sport", fußball: "Sport", fussball: "Sport", film: "Film und Musik", musik: "Film und Musik", filme: "Film und Musik", essen: "Essen und Alltag", alltag: "Essen und Alltag", küche: "Essen und Alltag", sprache: "Sprache", deutsch: "Sprache" };
+function bankFor(category) {
+  const words = qNorm(category).split(" ");
+  const hit = new Set(); words.forEach(w => { if (BANK_CATS[w]) hit.add(BANK_CATS[w]); });
+  if (/film/.test(qNorm(category))) hit.add("Film und Musik");
+  const list = hit.size ? BANK.filter(b => hit.has(b[0])) : BANK;
+  return list.length ? list : BANK;
+}
+function bankTake(n, category, exclude) {
+  const pool = bankFor(category);
+  let used = load("zq_bankUsed", []); if (!Array.isArray(used)) used = [];
+  const fresh = pool.filter(b => !used.includes(b[1]) && !exclude.includes(qNorm(b[1])));
+  let pick = shuffle(fresh).slice(0, n);
+  if (pick.length < n) {
+    // alle schon mal gestellt: Gedächtnis für diese Kategorie leeren
+    used = used.filter(q => !pool.some(b => b[1] === q));
+    pick = pick.concat(shuffle(pool.filter(b => !pick.includes(b) && !exclude.includes(qNorm(b[1])))).slice(0, n - pick.length));
+  }
+  store("zq_bankUsed", used.concat(pick.map(b => b[1])).slice(-400));
+  return pick.map(b => cleanQuestion({ question: b[1], options: b[2], correct: 0, answer: b[2][0], aliases: b[3], info: b[4] })).filter(Boolean);
+}
+function cleanQuestion(x) {
+  if (!x || typeof x !== "object") return null;
+  const question = String(x.question || "").trim();
+  const options = Array.isArray(x.options) ? x.options.map(o => String(o || "").trim()).filter(Boolean) : [];
+  let correct = Number(x.correct);
+  const answer = String(x.answer || options[correct] || "").trim();
+  if (!question || options.length !== 4 || !answer) return null;
+  if (!(correct >= 0 && correct <= 3) || qNorm(options[correct]) !== qNorm(answer)) {
+    const idx = options.findIndex(o => qNorm(o) === qNorm(answer));
+    if (idx < 0) return null;
+    correct = idx;
+  }
+  const right = options[correct];
+  const mixed = shuffle(options);
+  return {
+    question: question.slice(0, 300), options: mixed.map(o => o.slice(0, 80)), correct: mixed.indexOf(right), answer,
+    aliases: Array.isArray(x.aliases) ? x.aliases.map(a => String(a || "").trim()).filter(Boolean).slice(0, 8) : [],
+    info: String(x.info || "").trim().slice(0, 200)
+  };
+}
+
+/* ============================================================ Gemini */
+async function gemini(prompt, system, timeoutMs) {
+  const key = String($("gkey").value || load("zq_key", "") || "").trim();
+  const model = String($("gmodel").value || load("zq_model", "") || "gemini-2.5-flash").trim();
+  if (!key) throw new Error("Kein API-Schlüssel");
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs || 60000);
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 1 }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
+    const txt = (((data.candidates || [])[0] || {}).content || {}).parts ? data.candidates[0].content.parts.map(p => p.text || "").join("") : "";
+    try { return JSON.parse(txt); } catch (e) { const m = txt.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); throw new Error("Antwort war kein JSON"); }
+  } finally { clearTimeout(t); }
+}
+async function geminiQuestions(count, cfg, already) {
+  const hist = load("zq_hist", []);
+  const cat = qNorm(cfg.category);
+  const same = (Array.isArray(hist) ? hist : []).filter(h => !h.c || qNorm(h.c) === cat);
+  const avoid = [...same.slice(-70).map(h => h.q), ...already.map(x => x.question)].slice(-90);
+  const usedA = Array.from(new Set([...same.slice(-120).map(h => h.a), ...already.map(x => x.answer)].filter(Boolean))).slice(-80);
+  const ANGLES = ["Rekorde und Superlative", "Herkunft und Geschichte", "Zahlen und Mengen", "Orte und Länder", "Personen und Erfinder", "Alltag und Kurioses", "Namen und Begriffe", "Natur und Umwelt", "Ursprung von Wörtern", "berühmte Ereignisse", "Farben, Formen und Materialien", "Regeln und Besonderheiten", "Tiere und Pflanzen darin", "moderne Zeit", "früher und heute"];
+  const prompt =
+    `Erstelle ${count + 4} neue Quizfragen auf Deutsch.\n` +
+    `Kategorie: ${cfg.category}\nSchwierigkeit: ${DIFFS[cfg.difficulty]}\n` +
+    `Zufallszahl für diese Runde: ${Math.floor(Math.random() * 1000000)} – wähle damit ungewöhnliche, nicht naheliegende Themen.\n` +
+    `Verteile die Fragen auf verschiedene Unterthemen der Kategorie, z. B.: ${shuffle(ANGLES).slice(0, 4).join(", ")}. Höchstens eine Frage pro Unterthema.\n` +
+    "Vermeide die üblichen Standardfragen, die in jedem Quiz vorkommen (z. B. Hauptstadt von Frankreich, größtes Tier, schnellstes Tier).\n" +
+    "Regeln:\n" +
+    "- Jede Frage hat genau eine eindeutig richtige, kurze Antwort (1 bis 4 Wörter) und ist gut vorlesbar (keine Formeln, keine Tabellen).\n" +
+    "- Die Antwort darf nicht in der Frage stehen. Keine Fangfragen, keine Meinungsfragen, nur gesicherte Fakten.\n" +
+    "- 'options': genau vier Antwortmöglichkeiten, eine davon richtig, die falschen plausibel. 'correct' = Index (0–3) der richtigen.\n" +
+    "- 'answer': die richtige Antwort als Text. 'aliases': andere gültige Schreibweisen, Kurzformen oder Synonyme der richtigen Antwort (auch Zahlen als Ziffer und als Wort).\n" +
+    "- 'info': ein kurzer, interessanter Satz zur Auflösung (höchstens 15 Wörter).\n" +
+    "- Abwechslungsreich, keine Wiederholungen untereinander.\n" +
+    (avoid.length ? `Diese Fragen gab es schon, stelle sie nicht noch einmal (auch nicht umformuliert):\n${avoid.map(x => "- " + x).join("\n")}\n` : "") +
+    (usedA.length ? `Diese Antworten kamen schon vor – wähle Fragen mit anderen Antworten: ${usedA.join(", ")}\n` : "") +
+    'Antworte nur als JSON: {"questions":[{"question":"…","options":["…","…","…","…"],"correct":0,"answer":"…","aliases":["…"],"info":"…"}]}';
+  const data = await gemini(prompt, "Du bist ein sorgfältiger Quizmaster für ein Familien-Quiz auf dem Handy. Du erstellst korrekte, faire und abwechslungsreiche Fragen und antwortest ausschließlich mit validem JSON.", 60000);
+  const list = Array.isArray(data.questions) ? data.questions : [];
+  const valid = [];
+  list.map(cleanQuestion).filter(Boolean).forEach(x => {
+    const dup = [...already, ...valid].some(y => qNorm(y.question) === qNorm(x.question) || (qNorm(y.answer) === qNorm(x.answer) && sim(y.question, x.question) > 0.5));
+    if (!dup) valid.push(x);
+  });
+  const seen = new Set(same.map(h => qNorm(h.q)));
+  const fresh = valid.filter(x => !seen.has(qNorm(x.question)));
+  return (fresh.length >= Math.min(count, valid.length) ? fresh : fresh.concat(valid.filter(x => !fresh.includes(x)))).slice(0, count);
+}
+function rememberQuestion(q, cat) {
+  let h = load("zq_hist", []); if (!Array.isArray(h)) h = [];
+  h.push({ q: q.question, a: q.answer, c: cat }); store("zq_hist", h.slice(-200));
+}
+
+/* ============================================================ Antworten prüfen */
+const STRIP = (s) => s.replace(/\b(der|die|das|den|dem|ein|eine|einen)\b/g, " ").replace(/\s+/g, " ").trim();
+function localJudge(cur, text) {
+  const a = qNorm(text);
+  if (!a) return false;
+  const cands = [cur.answer, ...(cur.aliases || [])].map(qNorm).filter(Boolean);
+  return cands.some(c => {
+    const cs = STRIP(c), as = STRIP(a);
+    if (!cs || !as) return false;
+    if (cs === as) return true;
+    if (/^\d+$/.test(cs) || /^\d+$/.test(as)) return cs === as || as.split(" ").includes(cs);   // Zahlen müssen stimmen
+    if (sim(cs, as) >= 0.8) return true;
+    if (cs.length >= 4 && as.split(" ").length <= cs.split(" ").length + 3 && as.includes(cs)) return true;
+    // Nachname reicht: „Einstein“ für „Albert Einstein“
+    const last = cs.split(" ").pop();
+    if (cs.includes(" ") && last.length >= 4 && sim(last, as) >= 0.85) return true;
+    return false;
+  });
+}
+async function judge(cur, cfg, value) {
+  if (cfg.type === "mc") return Number(value) === cur.correct;
+  if (localJudge(cur, value)) return true;
+  if (cfg.source !== "gemini" || !load("zq_key", "")) return false;
+  try {
+    const r = await gemini(
+      `Quizfrage: ${cur.question}\nRichtige Antwort: ${cur.answer}${cur.aliases.length ? " (auch gültig: " + cur.aliases.join(", ") + ")" : ""}\n` +
+      `Antwort des Spielers (getippt, evtl. mit Tippfehlern): „${value}“\n` +
+      'Ist die Antwort inhaltlich richtig (gleiche Sache; Tippfehler und andere Schreibweisen zählen als richtig, eine andere Sache ist falsch)? Antworte nur als JSON: {"correct":true}',
+      "Du bist ein fairer, genauer Quiz-Schiedsrichter. Antworte nur mit JSON.", 8000);
+    return r && r.correct === true;
+  } catch (e) { return false; }
+}
+
+/* ============================================================ HOST */
+const H = { peer: null, code: "", conns: new Map(), G: null, cfg: null, voice: true };
+const HOST_ID = "host";
+
+function readCfg() {
+  const c = {
+    category: String($("cat").value || "").replace(/[<>]/g, "").trim().slice(0, 80) || "Allgemeinwissen",
+    difficulty: S.diff, rounds: Math.max(1, Math.min(30, Number($("rounds").value) || 5)),
+    mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
+    hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
+    tts: $("tts").checked, music: $("music").checked, sfx: $("sfx").checked, source: S.src
+  };
+  return c;
+}
+const S = load("zq_cfg", {}) || {};
+S.diff = DIFFS[S.difficulty] ? S.difficulty : "mittel"; S.mode = MODES[S.mode] ? S.mode : "buzzer"; S.type = S.type === "frei" ? "frei" : "mc";
+S.src = S.source === "gemini" || S.source === "bank" ? S.source : (load("zq_key", "") ? "gemini" : "bank");
+
+function segRender(el, opts, cur, onPick) {
+  $(el).innerHTML = Object.entries(opts).map(([k, v]) => `<button type="button" data-k="${esc(k)}" class="${k === cur ? "on" : ""}">${esc(v)}</button>`).join("");
+  $(el).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; onPick(b.dataset.k); };
+}
+function renderSetup() {
+  segRender("diffSeg", { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" }, S.diff, k => { S.diff = k; renderSetup(); });
+  segRender("modeSeg", MODES, S.mode, k => { S.mode = k; renderSetup(); });
+  segRender("typeSeg", { mc: "4 Antworten (A–D)", frei: "Freie Antwort" }, S.type, k => { S.type = k; renderSetup(); });
+  segRender("srcSeg", { gemini: "Gemini (KI)", bank: "Eingebaute Fragen" }, S.src, k => { S.src = k; renderSetup(); });
+  $("modeHint").textContent = MODE_HINT[S.mode];
+  $("roundsHint").textContent = S.mode === "reihum" ? "(pro Spieler)" : S.mode === "duell" ? "(pro Duell)" : "(insgesamt)";
+  $("geminiBox").style.display = S.src === "gemini" ? "flex" : "none";
+  $("bankBox").style.display = S.src === "bank" ? "block" : "none";
+  $("hostName").classList.toggle("hidden", !$("hostPlays").checked);
+  const cv = qNorm($("cat").value);
+  $("catChips").innerHTML = CATS.map(c => `<button type="button" class="chip ${qNorm(c) === cv ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+}
+function initSetup() {
+  $("cat").value = S.category || "Allgemeinwissen";
+  $("rounds").value = S.rounds || 5;
+  $("time").value = String(S.answerSeconds != null ? S.answerSeconds : 30);
+  if (!$("time").value) $("time").value = "30";
+  $("hostPlays").checked = !!S.hostPlays; $("hostName").value = S.hostName || "";
+  $("tts").checked = S.tts !== false; $("music").checked = S.music !== false; $("sfx").checked = S.sfx !== false;
+  $("gkey").value = load("zq_key", "") || ""; $("gmodel").value = load("zq_model", "") || "";
+  $("peerSrv").value = load("zq_peer", "") || "";
+  renderSetup();
+}
+$("catChips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; $("cat").value = b.dataset.c; renderSetup(); };
+$("cat").oninput = renderSetup;
+$("hostPlays").onchange = renderSetup;
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { $("rounds").value = Math.max(1, Math.min(30, (Number($("rounds").value) || 5) + Number(b.dataset.step))); });
+$("bTestKey").onclick = async () => {
+  store("zq_key", $("gkey").value.trim()); store("zq_model", $("gmodel").value.trim());
+  $("keyMsg").textContent = "Teste …";
+  try { await gemini('Antworte nur als JSON: {"ok":true}', "Antworte nur mit JSON.", 20000); $("keyMsg").textContent = "Der Schlüssel funktioniert."; }
+  catch (e) { $("keyMsg").textContent = "Fehler: " + e.message; }
+};
+$("bSetupBack").onclick = () => { if (H.peer) { show("sLobby"); renderLobby(); } else { show("sHome"); } };
+
+function saveSetup() {
+  const c = readCfg();
+  store("zq_cfg", c); store("zq_key", $("gkey").value.trim()); store("zq_model", $("gmodel").value.trim()); store("zq_peer", $("peerSrv").value.trim());
+  return c;
+}
+$("bOpen").onclick = () => {
+  actx();
+  const c = saveSetup();
+  $("setupErr").textContent = "";
+  if (c.hostPlays && !c.hostName) { $("setupErr").textContent = "Gib deinen Namen ein, wenn du mitspielst."; return; }
+  if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = "Für Gemini-Fragen brauchst du einen API-Schlüssel. Oder wähle „Eingebaute Fragen“."; return; }
+  H.cfg = c; H.voice = c.tts;
+  if (!H.G) H.G = newGame();
+  syncHostPlayer();
+  if (H.peer && !H.peer.destroyed) { show("sLobby"); renderLobby(); broadcast(); return; }
+  openRoom();
+};
+function newGame() {
+  return { phase: "lobby", players: [], spect: [], questions: [], qNo: 0, total: 0, cur: null, duel: null, queue: [], eliminated: [], msg: "", reveal: null, winners: null, seq: 1, gen: 0, genBusy: false, genFails: 0, lastSound: "" };
+}
+function syncHostPlayer() {
+  const G = H.G, c = H.cfg;
+  const i = G.players.findIndex(p => p.id === HOST_ID);
+  if (c.hostPlays) {
+    if (i < 0) G.players.unshift({ id: HOST_ID, name: c.hostName, score: 0, online: true });
+    else G.players[i].name = c.hostName;
+  } else if (i >= 0) G.players.splice(i, 1);
+}
+function randCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+
+function openRoom(tries) {
+  tries = tries || 0;
+  const prev = sessionStorage.getItem("zq_hostCode");
+  H.code = tries === 0 && prev ? prev : randCode();
+  setNet("", ""); $("bOpen").disabled = true; $("bOpen").textContent = "Raum wird geöffnet …";
+  let peer;
+  try { peer = new Peer(PREFIX + H.code, peerOptions()); } catch (e) { $("setupErr").textContent = "PeerJS konnte nicht geladen werden. Bist du online?"; $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen"; return; }
+  H.peer = peer;
+  peer.on("open", () => {
+    sessionStorage.setItem("zq_hostCode", H.code);
+    $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen";
+    setNet("on", "Raum " + H.code);
+    keepAwake();
+    show("sLobby"); renderLobby();
+  });
+  peer.on("connection", setupConn);
+  peer.on("disconnected", () => { setNet("off", "Verbindung zum Server weg …"); setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500); });
+  peer.on("error", (e) => {
+    if (e.type === "unavailable-id" && tries < 4) { try { peer.destroy(); } catch (x) {} sessionStorage.removeItem("zq_hostCode"); return openRoom(tries + 1); }
+    if (e.type === "peer-unavailable") return;
+    if (!peer.open && ["network", "server-error", "socket-error", "socket-closed", "browser-incompatible"].includes(e.type)) {
+      $("setupErr").textContent = e.type === "browser-incompatible" ? "Dieser Browser kann kein WebRTC. Nimm Chrome oder Safari." : "Der Verbindungsserver ist nicht erreichbar. Prüfe die Internetverbindung und versuch es noch einmal.";
+      $("bOpen").disabled = false; $("bOpen").textContent = "Raum öffnen";
+      try { peer.destroy(); } catch (x) {} H.peer = null;
+    } else setNet("off", "Störung: " + e.type);
+  });
+  peer.on("open", () => { if (peer.disconnected === false) setNet("on", "Raum " + H.code); });
+}
+function joinUrl() { return location.origin + location.pathname + "?join=" + H.code + peerParam(); }
+function renderLobby() {
+  const G = H.G;
+  $("codeTxt").textContent = H.code;
+  try {
+    const q = qrcode(0, "M"); q.addData(joinUrl()); q.make();
+    $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  } catch (e) { $("qr").textContent = joinUrl(); }
+  const w = $("lobbyWarn");
+  if (location.protocol === "file:") { w.textContent = "Achtung: Die Seite ist nur als Datei geöffnet. Damit andere Handys den QR-Code öffnen können, muss sie im Internet liegen (siehe Anleitung)."; w.classList.remove("hidden"); }
+  else if (/^(localhost|127\.)/.test(location.hostname)) { w.textContent = "Die Seite läuft auf localhost. Andere Handys können diese Adresse nicht öffnen."; w.classList.remove("hidden"); }
+  else w.classList.add("hidden");
+  const n = G.players.length;
+  $("lobbyCount").textContent = n ? `Mitspieler (${n})` : "Mitspieler";
+  $("lobbyPlayers").innerHTML = n ? G.players.map((p, i) => `<span class="pl ${p.online ? "" : "offl"}">${avatar(p.name, i)}${esc(p.name)}${p.id === HOST_ID ? " (Host)" : `<button class="x" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>`}</span>`).join("") : `<span class="hint">Noch niemand da. Lass die anderen den QR-Code scannen.</span>`;
+  const c = H.cfg;
+  $("lobbyInfo").textContent = `${c.category} · ${c.difficulty} · ${MODES[c.mode]} · ${c.type === "mc" ? "A–D" : "freie Antwort"} · ${c.rounds} ${c.mode === "reihum" ? "pro Spieler" : c.mode === "duell" ? "pro Duell" : "Fragen"}` + (n === 1 && c.mode !== "reihum" ? " · Mit einer Person wird reihum gespielt." : "") + (c.mode === "duell" && n === 2 ? "" : "");
+  $("bStart").disabled = n < 1;
+}
+$("lobbyPlayers").onclick = (e) => {
+  const b = e.target.closest("[data-kick]"); if (!b) return;
+  const id = b.dataset.kick, G = H.G;
+  const p = G.players.find(x => x.id === id);
+  ask(`${p ? p.name : "Spieler"} aus dem Raum entfernen?`, () => {
+    G.players = G.players.filter(x => x.id !== id);
+    const c = H.conns.get(id); if (c) { try { c.send({ t: "kicked" }); } catch (x) {} }
+    renderLobby(); broadcast();
+  });
+};
+$("bCopy").onclick = async () => { try { await navigator.clipboard.writeText(joinUrl()); toast("Link kopiert"); } catch (e) { toast(joinUrl()); } };
+$("bLobbySettings").onclick = () => { initSetup(); show("sSetup"); };
+
+function setupConn(conn) {
+  conn.on("data", (d) => hostMsg(conn, d));
+  conn.on("close", () => hostConnGone(conn));
+  conn.on("error", () => hostConnGone(conn));
+}
+function hostConnGone(conn) {
+  const G = H.G; if (!G) return;
+  for (const [pid, c] of H.conns) if (c === conn) {
+    H.conns.delete(pid);
+    const p = G.players.find(x => x.id === pid); if (p) p.online = false;
+    G.spect = G.spect.filter(s => s.id !== pid);
+  }
+  if (G.phase === "lobby") renderLobby();
+  broadcast();
+}
+function hostMsg(conn, d) {
+  const G = H.G; if (!G || !d || typeof d !== "object") return;
+  if (d.t === "hello") {
+    const pid = String(d.pid || "").slice(0, 40), name = String(d.name || "").replace(/[<>"']/g, "").trim().slice(0, 20);
+    if (!pid || !name) return conn.send({ t: "err", msg: "Bitte gib einen Namen ein." });
+    let p = G.players.find(x => x.id === pid);
+    if (p) {   // Wiederverbindung
+      p.online = true;
+      if (G.phase === "lobby" && qNorm(p.name) !== qNorm(name) && !G.players.some(x => x.id !== pid && qNorm(x.name) === qNorm(name))) p.name = name;
+    } else {
+      if (G.players.some(x => qNorm(x.name) === qNorm(name)) || (H.cfg.hostPlays && qNorm(H.cfg.hostName) === qNorm(name))) return conn.send({ t: "err", msg: `Den Namen „${name}“ gibt es schon. Nimm einen anderen.` });
+      if (G.phase === "lobby") {
+        if (G.players.length >= MAX_PLAYERS) return conn.send({ t: "err", msg: `Der Raum ist voll (höchstens ${MAX_PLAYERS}).` });
+        G.players.push({ id: pid, name, score: 0, online: true });
+        if (H.cfg.sfx) sfx("join");
+        toast(`${name} ist dabei`);
+      } else {
+        G.spect = G.spect.filter(s => s.id !== pid); G.spect.push({ id: pid, name });
+      }
+    }
+    const old = H.conns.get(pid); if (old && old !== conn) { try { old.close(); } catch (e) {} }
+    H.conns.set(pid, conn);
+    if (G.phase === "lobby") renderLobby();
+    return broadcast();
+  }
+  let pid = null; for (const [k, c] of H.conns) if (c === conn) pid = k;
+  if (!pid) return;
+  if (d.t === "answer") submit(pid, d.value, d.qid);
+  else if (d.t === "leave") {
+    H.conns.delete(pid);
+    if (G.phase === "lobby") { G.players = G.players.filter(x => x.id !== pid); renderLobby(); }
+    else { const p = G.players.find(x => x.id === pid); if (p) p.online = false; }
+    G.spect = G.spect.filter(s => s.id !== pid);
+    broadcast();
+  }
+}
+
+function pub(forPid) {
+  const G = H.G, c = H.cfg || {};
+  const name = (id) => (G.players.find(p => p.id === id) || {}).name || "?";
+  const cur = G.cur;
+  const showRes = G.phase === "reveal" || G.phase === "end";
+  let mine = null;
+  if (cur && forPid && cur.answers[forPid]) {
+    const a = cur.answers[forPid];
+    mine = { text: a.text, value: a.value, correct: (showRes || c.mode !== "alle") ? a.correct : null, pending: !!a.pending };
+  }
+  return {
+    phase: G.phase, code: H.code, you: forPid, spectator: !!G.spect.find(s => s.id === forPid),
+    cfg: { mode: G.mode || c.mode, type: c.type, category: c.category, difficulty: c.difficulty, rounds: c.rounds, answerSeconds: c.answerSeconds },
+    players: G.players.map(p => ({ id: p.id, name: p.name, score: p.score, online: p.id === HOST_ID ? true : !!p.online, out: G.eliminated.includes(p.id) })),
+    qNo: G.qNo, total: G.total, msg: G.msg,
+    cur: cur ? {
+      id: cur.id, question: cur.question, options: c.type === "mc" ? cur.options : null,
+      forPlayer: cur.forPlayer ? name(cur.forPlayer) : "", eligible: cur.eligible, locked: cur.locked,
+      answered: Object.keys(cur.answers).filter(k => !cur.answers[k].pending || c.mode === "alle"),
+      left: cur.endsAt ? Math.max(0, cur.endsAt - Date.now()) : null, dur: cur.dur || 0, running: !!cur.running,
+      correct: showRes ? cur.correct : null
+    } : null,
+    mine,
+    reveal: G.reveal,
+    duel: G.duel ? { a: name(G.duel.players[0]), b: name(G.duel.players[1]), ids: G.duel.players, sa: G.duel.scores[G.duel.players[0]] || 0, sb: G.duel.scores[G.duel.players[1]] || 0, asked: G.duel.asked } : null,
+    winners: G.winners, sound: G.lastSound, soundSeq: G.soundSeq || 0, theme: themeKey()
+  };
+}
+function broadcast() {
+  const G = H.G; if (!G) return;
+  for (const [pid, c] of H.conns) { if (c.open) { try { c.send({ t: "state", s: pub(pid) }); } catch (e) {} } }
+  if (G.phase !== "lobby") renderGame(pub(H.cfg.hostPlays ? HOST_ID : null), true);
+}
+
+/* ---------- Spielablauf */
+$("bStart").onclick = () => startGame();
+function startGame() {
+  const G = H.G, c = H.cfg;
+  actx(); keepAwake();
+  if (!G.players.length) return;
+  // Zuschauer aus dem letzten Spiel kommen jetzt mit dazu
+  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id) && G.players.length < MAX_PLAYERS) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id) }); });
+  G.spect = [];
+  G.players = G.players.filter(p => p.id === HOST_ID || p.online);
+  if (!G.players.length) return;
+  G.players.forEach(p => { p.score = 0; });
+  const n = G.players.length;
+  G.mode = n < 2 && c.mode !== "reihum" ? "reihum" : c.mode;
+  G.total = G.mode === "reihum" ? c.rounds * n : G.mode === "duell" ? Math.max(1, n - 1) * c.rounds : c.rounds;
+  G.qNo = 0; G.questions = []; G.cur = null; G.reveal = null; G.winners = null; G.eliminated = []; G.duel = null; G.queue = []; G.genFails = 0; G.msg = "";
+  G.seq++; G.gen++;
+  if (G.mode === "duell") {
+    const order = shuffle(G.players.map(p => p.id));
+    G.duel = { players: order.slice(0, 2), scores: {}, asked: 0 };
+    G.queue = order.slice(2);
+  }
+  G.phase = "loading"; G.msg = c.source === "gemini" ? "Gemini denkt sich die Fragen aus …" : "Die Fragen werden gemischt …";
+  broadcast();
+  const seq = G.seq;
+  const intro = `Los geht's: ${c.category}, ${c.difficulty}, ${MODES[G.mode]}.`;
+  let introDone = false, ready = false;
+  const go = () => { if (H.G.seq === seq && introDone && ready) nextQuestion(); };
+  speak(intro, () => { introDone = true; go(); }, H.voice);
+  generate(Math.min(G.total + 2, 10)).then(ok => {
+    if (H.G.seq !== seq) return;
+    if (!ok) { G.phase = "lobby"; G.msg = ""; show("sLobby"); renderLobby(); broadcast(); toast("Es konnten keine Fragen erstellt werden."); return; }
+    ready = true; go(); refill();
+  });
+}
+async function generate(count) {
+  const G = H.G, c = H.cfg;
+  if (G.genBusy) return false;
+  G.genBusy = true;
+  const gen = G.gen;
+  let got = [];
+  try {
+    if (c.source === "gemini") got = await geminiQuestions(count, c, G.questions);
+  } catch (e) {
+    console.warn("Gemini:", e);
+    G.genFails++;
+    toast("Gemini antwortet nicht (" + String(e.message || e).slice(0, 60) + ") – nehme eingebaute Fragen.");
+  }
+  if (gen !== G.gen) return false;
+  if (!got.length) got = bankTake(count, c.category, G.questions.map(x => qNorm(x.question)));
+  G.genBusy = false;
+  G.questions.push(...got);
+  return got.length > 0;
+}
+function refill() {
+  const G = H.G;
+  if (G.genBusy || G.genFails > 3) return;
+  const need = (G.mode === "duell" ? G.total + 4 : G.total) - G.questions.length;
+  if (need <= 0 && (G.mode !== "duell" || G.questions.length - G.qNo >= 2)) return;
+  generate(Math.max(2, Math.min(10, need > 0 ? need : 3)));
+}
+function nextQuestion() {
+  const G = H.G, c = H.cfg;
+  if (G.mode !== "duell" && G.qNo >= G.total) return finish();
+  const next = G.questions[G.qNo];
+  const seq = G.seq;
+  if (!next) {
+    G.phase = "loading"; G.msg = "Die nächste Frage kommt gleich …"; broadcast();
+    if (!G.genBusy) generate(4);
+    G.waitTries = (G.waitTries || 0) + 1;
+    if (G.waitTries > 30) { G.msg = "Es kommen keine Fragen mehr."; return finish(); }
+    setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, 2000);
+    return;
+  }
+  G.waitTries = 0; G.qNo++;
+  refill();
+  let eligible, forPlayer = "";
+  if (G.mode === "reihum") {
+    const act = G.players;
+    forPlayer = act[(G.qNo - 1) % act.length].id; eligible = [forPlayer];
+  } else if (G.mode === "duell") { eligible = G.duel.players.slice(); G.duel.asked++; }
+  else eligible = G.players.map(p => p.id);
+  G.cur = Object.assign({}, next, { id: G.seq * 1000 + G.qNo, eligible, forPlayer, locked: [], answers: {}, resolved: false, endsAt: 0, running: false, dur: 0 });
+  G.phase = "question"; G.reveal = null;
+  const pn = (id) => (G.players.find(p => p.id === id) || {}).name;
+  let head;
+  if (G.mode === "reihum") head = G.players.length > 1 ? `Frage ${G.qNo} von ${G.total}, für ${pn(forPlayer)}.` : `Frage ${G.qNo} von ${G.total}.`;
+  else if (G.mode === "duell") head = `Duell ${pn(G.duel.players[0])} gegen ${pn(G.duel.players[1])}, Frage ${G.duel.asked}${G.duel.asked > c.rounds ? ", Entscheidungsfrage" : ""}.`;
+  else head = `Frage ${G.qNo} von ${G.total}.`;
+  G.msg = "";
+  rememberQuestion(next, c.category);
+  broadcast();
+  const cur = G.cur;
+  const read = c.type === "mc" && G.mode !== "buzzer" && G.mode !== "duell";
+  const text = `${head} ${next.question}` + (read ? " " + next.options.map((o, i) => `${LETTERS[i]}: ${o}`).join(", ") + "." : "");
+  speak(text, () => { if (H.G.cur === cur && !cur.resolved) startAnswering(); }, H.voice);
+}
+function startAnswering() {
+  const G = H.G, c = H.cfg, cur = G.cur;
+  const ms = (Number(c.answerSeconds) || 0) * 1000;
+  cur.running = true; cur.dur = ms; cur.endsAt = ms ? Date.now() + ms : 0;
+  musicStart();
+  clearTimeout(G.timer);
+  if (ms) G.timer = setTimeout(() => { if (H.G.cur === cur && !cur.resolved) timeUp(cur); }, ms);
+  broadcast();
+}
+function timeUp(cur) {
+  const G = H.G;
+  if (G.cur.judging) { return setTimeout(() => { if (H.G.cur === cur && !cur.resolved) timeUp(cur); }, 400); }
+  resolve("zeit");
+}
+let musicT = 0, musicN = 0;
+function musicStart() { musicStop(); if (!H.cfg.music) return; musicN = 0; musicT = setInterval(() => { const cur = H.G && H.G.cur; if (!cur || !cur.running || cur.resolved) return musicStop(); sfx(musicN++ % 2 ? "tock" : "tick"); }, 500); }
+function musicStop() { clearInterval(musicT); musicT = 0; }
+
+function submit(pid, value, qid) {
+  const G = H.G, c = H.cfg, cur = G.cur;
+  const reply = (msg) => { if (pid === HOST_ID) toast(msg); else { const cn = H.conns.get(pid); if (cn && cn.open) cn.send({ t: "msg", msg }); } };
+  if (!cur || G.phase !== "question" || cur.resolved) return reply("Gerade läuft keine Frage.");
+  if (qid && qid !== cur.id) return;
+  const p = G.players.find(x => x.id === pid);
+  if (!p) return reply("Du spielst in dieser Runde nicht mit.");
+  if (!cur.eligible.includes(pid)) return reply(G.mode === "reihum" ? `Du bist gerade nicht dran.` : "Du spielst bei dieser Frage nicht mit.");
+  if (cur.locked.includes(pid)) return reply("Du hast bei dieser Frage schon falsch geantwortet.");
+  if (cur.answers[pid]) return reply("Du hast schon geantwortet.");
+  let text;
+  if (c.type === "mc") {
+    const idx = Number(value);
+    if (!(idx >= 0 && idx <= 3)) return;
+    text = `${LETTERS[idx]}: ${cur.options[idx]}`; value = idx;
+  } else {
+    text = String(value || "").trim().slice(0, 80);
+    if (!text) return reply("Die Antwort ist leer.");
+  }
+  cur.answers[pid] = { text, value, correct: null, pending: true, at: Date.now() };
+  cur.judging = (cur.judging || 0) + 1;
+  broadcast();
+  judge(cur, c, value).then(ok => {
+    cur.judging = Math.max(0, cur.judging - 1);
+    if (H.G.cur !== cur || cur.resolved) return;
+    const a = cur.answers[pid]; a.correct = ok; a.pending = false;
+    if (G.mode === "alle") {
+      const open = cur.eligible.filter(id => !cur.answers[id] || cur.answers[id].pending);
+      if (!open.length) return resolve("alle");
+      return broadcast();
+    }
+    if (ok) return resolve("richtig", pid);
+    if (G.mode === "reihum") return resolve("falsch", pid);
+    cur.locked.push(pid);
+    const open = cur.eligible.filter(id => !cur.locked.includes(id));
+    if (!open.length) return resolve("allefalsch");
+    G.msg = `${p.name} lag falsch. ${joinNames(open.map(id => G.players.find(x => x.id === id).name))} ${open.length === 1 ? "kann" : "können"} noch antworten.`;
+    if (c.sfx) sfx("wrong");
+    broadcast();
+  });
+}
+function resolve(reason, pid) {
+  const G = H.G, c = H.cfg, cur = G.cur;
+  if (!cur || cur.resolved) return;
+  cur.resolved = true; cur.running = false;
+  clearTimeout(G.timer); musicStop();
+  G.phase = "reveal";
+  const name = (id) => (G.players.find(p => p.id === id) || {}).name || "?";
+  const right = c.type === "mc" ? `${LETTERS[cur.correct]}: ${cur.options[cur.correct]}` : cur.answer;
+  const solo = G.players.length === 1;
+  const award = (id) => { const p = G.players.find(x => x.id === id); if (p) p.score++; if (G.duel && G.duel.players.includes(id)) G.duel.scores[id] = (G.duel.scores[id] || 0) + 1; };
+  let head, sound = "";
+  if (G.mode === "alle") {
+    const win = cur.eligible.filter(id => cur.answers[id] && cur.answers[id].correct);
+    win.forEach(award);
+    sound = win.length ? "right" : (Object.keys(cur.answers).length ? "wrong" : "");
+    head = win.length ? (win.length === cur.eligible.length && cur.eligible.length > 1 ? "Alle hatten es richtig!" : `Richtig: ${joinNames(win.map(name))}`) : "Leider hatte es niemand richtig.";
+  } else if (reason === "richtig") { award(pid); sound = "right"; head = solo ? "Richtig!" : `Richtig, ${name(pid)}!`; }
+  else if (reason === "falsch") { sound = "wrong"; head = solo ? "Leider falsch." : `Leider falsch, ${name(pid)}.`; }
+  else if (reason === "skip") head = "Übersprungen.";
+  else if (reason === "allefalsch") { sound = "wrong"; head = "Alle lagen daneben."; }
+  else head = "Die Zeit ist um.";
+  const results = {};
+  Object.entries(cur.answers).forEach(([id, a]) => { results[id] = { name: name(id), text: a.text, correct: !!a.correct }; });
+  G.reveal = { head, right, info: cur.info || "", results, reason, winner: reason === "richtig" ? pid : null };
+  G.msg = "";
+  G.lastSound = sound; G.soundSeq = (G.soundSeq || 0) + 1;
+  if (c.sfx && sound) sfx(sound);
+  broadcast();
+  const seq = G.seq;
+  const say = `${head} ${endS((reason === "richtig" ? "" : "Richtig ist ") + (c.type === "mc" ? cur.options[cur.correct] : cur.answer))} ${cur.info || ""}`;
+  G.revealWait = true;
+  const next = () => { if (H.G.seq !== seq || H.G.cur !== cur || !G.revealWait) return; G.revealWait = false; afterQuestion(); };
+  speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500); }, H.voice);
+  G.revealNext = next;
+}
+function afterQuestion() {
+  const G = H.G, c = H.cfg;
+  const name = (id) => (G.players.find(p => p.id === id) || {}).name || "?";
+  if (G.mode === "duell" && G.duel) {
+    const [a, b] = G.duel.players;
+    const sa = G.duel.scores[a] || 0, sb = G.duel.scores[b] || 0;
+    if (G.duel.asked >= c.rounds && (sa !== sb || G.duel.asked >= c.rounds + 5)) {
+      let winner = sa > sb ? a : sb > sa ? b : null, note = "";
+      if (!winner) { winner = (G.players.find(p => p.id === a).score >= G.players.find(p => p.id === b).score) ? a : b; note = " Gleichstand – das Gesamtergebnis entscheidet."; }
+      const loser = winner === a ? b : a;
+      G.eliminated.push(loser);
+      const nextUp = G.queue.shift();
+      if (!nextUp) {
+        G.winners = [name(winner)];
+        G.msg = `${name(winner)} gewinnt das Duell ${Math.max(sa, sb)} zu ${Math.min(sa, sb)}.${note}`;
+        broadcast();
+        return speak(G.msg, () => finish(), H.voice);
+      }
+      G.duel = { players: [winner, nextUp], scores: {}, asked: 0 };
+      G.phase = "loading";
+      G.msg = `${name(winner)} gewinnt ${Math.max(sa, sb)} zu ${Math.min(sa, sb)}, ${name(loser)} scheidet aus.${note} Nächstes Duell: ${name(winner)} gegen ${name(nextUp)}.`;
+      broadcast();
+      const seq = G.seq;
+      return speak(G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 600 : 3500), H.voice);
+    }
+    if (G.duel.asked >= c.rounds && sa === sb) {
+      G.phase = "loading"; G.msg = `Gleichstand ${sa} zu ${sb} – jetzt entscheidet die nächste Frage.`; broadcast();
+      const seq = G.seq;
+      return speak(G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 300 : 2500), H.voice);
+    }
+    return nextQuestion();
+  }
+  if (G.qNo >= G.total) return finish();
+  nextQuestion();
+}
+function finish() {
+  const G = H.G, c = H.cfg;
+  clearTimeout(G.timer); musicStop();
+  if (G.cur && !G.cur.resolved) G.cur.resolved = true;
+  G.phase = "end";
+  const list = G.players.slice().sort((x, y) => y.score - x.score);
+  let text;
+  if (G.mode === "duell" && G.winners && G.winners.length) text = `${G.winners[0]} ist Quiz-Champion!`;
+  else if (list.length === 1) {
+    const n = G.qNo || G.total, ok = list[0].score, pct = n ? ok / n : 0;
+    text = `Du hast ${ok} von ${n} ${n === 1 ? "Frage" : "Fragen"} richtig. ` + (pct >= 1 ? "Perfekt!" : pct >= 0.8 ? "Super!" : pct >= 0.5 ? "Gut gemacht!" : "Beim nächsten Mal klappt es bestimmt besser.");
+    G.winners = null;
+  } else {
+    const top = list[0].score, win = list.filter(x => x.score === top).map(x => x.name);
+    G.winners = win;
+    text = top === 0 ? "Diesmal hat niemand gepunktet – gleich nochmal?" : win.length > 1 ? `Unentschieden! ${joinNames(win)} gewinnen gemeinsam mit ${top} ${top === 1 ? "Punkt" : "Punkten"}.` : `${win[0]} gewinnt mit ${top} ${top === 1 ? "Punkt" : "Punkten"}!`;
+  }
+  G.msg = text;
+  G.lastSound = "end"; G.soundSeq = (G.soundSeq || 0) + 1;
+  if (c.sfx) sfx("end");
+  broadcast();
+  speak(text, null, H.voice);
+}
+$("bNext").onclick = () => {
+  const G = H.G; if (!G) return;
+  if (G.phase === "reveal" && G.revealNext) { stopSpeak(); clearTimeout(G.revealT); G.revealNext(); }
+  else if (G.phase === "question" && G.cur && !G.cur.running) { stopSpeak(); startAnswering(); }
+};
+$("bSkip").onclick = () => { const G = H.G; if (G && G.phase === "question") { stopSpeak(); resolve("skip"); } };
+$("bVoice").onclick = () => { H.voice = !H.voice; if (!H.voice) stopSpeak(); $("bVoice").textContent = H.voice ? "Vorlesen aus" : "Vorlesen an"; };
+$("bStop").onclick = () => ask("Quiz wirklich beenden?", () => { stopSpeak(); finish(); });
+$("bAgain").onclick = () => { stopSpeak(); startGame(); };
+$("bNewSetup").onclick = () => { stopSpeak(); const G = H.G; G.phase = "lobby"; G.cur = null; G.reveal = null; G.msg = ""; G.seq++; G.gen++;
+  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id)) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id) }); }); G.spect = [];
+  G.players.forEach(p => p.score = 0); broadcast(); initSetup(); show("sSetup"); };
+
+/* ============================================================ SPIELER */
+const P = { peer: null, conn: null, code: "", pid: "", name: "", s: null, retry: 0, joined: false, kicked: false };
+function getPid() { let id = load("zq_pid", ""); if (!id || typeof id !== "string") { id = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); store("zq_pid", id); } return id; }
+function startJoin(code) {
+  P.code = code; P.pid = getPid(); applyDesign();
+  $("joinCode").textContent = code;
+  $("joinName").value = load("zq_name", "") || "";
+  show("sJoin");
+  setNet("", "");
+  // Seite neu geladen? Dann automatisch wieder rein
+  if (sessionStorage.getItem("zq_joined") === code && $("joinName").value) $("bJoin").click();
+}
+$("bJoin").onclick = () => {
+  const n = String($("joinName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20);
+  if (!n) { $("joinErr").textContent = "Bitte gib deinen Namen ein."; return; }
+  actx();
+  P.name = n; store("zq_name", n); $("joinErr").textContent = "";
+  $("bJoin").disabled = true; $("bJoin").textContent = "Verbinde …";
+  playerConnect();
+};
+$("joinName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bJoin").click(); } };
+function playerConnect() {
+  clearTimeout(P.retryT);
+  if (!P.peer || P.peer.destroyed) {
+    try { P.peer = new Peer(undefined, peerOptions()); } catch (e) { joinFail("PeerJS konnte nicht geladen werden. Bist du online?"); return; }
+    P.peer.on("open", () => openConn());
+    P.peer.on("disconnected", () => { setTimeout(() => { try { if (P.peer && !P.peer.destroyed) P.peer.reconnect(); } catch (e) {} }, 1500); });
+    P.peer.on("error", (e) => {
+      if (e.type === "peer-unavailable") {
+        if (!P.joined) joinFail("Raum nicht gefunden. Stimmt der Code und ist das Host-Handy noch an?");
+        else { setNet("off", "Host nicht erreichbar …"); scheduleRetry(); }
+      } else if (["network", "server-error", "socket-error", "socket-closed"].includes(e.type)) { setNet("off", "Keine Verbindung …"); scheduleRetry(); }
+      else if (e.type === "browser-incompatible") joinFail("Dieser Browser kann kein WebRTC. Nimm Chrome oder Safari.");
+    });
+  } else if (P.peer.disconnected) { try { P.peer.reconnect(); } catch (e) {} setTimeout(openConn, 800); }
+  else openConn();
+}
+function openConn() {
+  if (P.kicked) return;
+  if (P.conn) { try { P.conn.close(); } catch (e) {} }
+  const conn = P.peer.connect(PREFIX + P.code, { reliable: true });
+  P.conn = conn;
+  const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} if (!P.joined) joinFail("Die Verbindung zum Host klappt nicht. Seid ihr im selben WLAN? Versuch es noch einmal."); else scheduleRetry(); } }, 15000);
+  conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", "Verbunden"); conn.send({ t: "hello", pid: P.pid, name: P.name }); });
+  conn.on("data", playerMsg);
+  conn.on("close", () => { if (P.conn === conn && !P.kicked) { setNet("off", "Verbindung weg …"); if (P.joined) scheduleRetry(); } });
+  conn.on("error", () => { if (P.conn === conn && P.joined) scheduleRetry(); });
+}
+function scheduleRetry() {
+  clearTimeout(P.retryT);
+  if (P.kicked) return;
+  P.retry++;
+  P.retryT = setTimeout(playerConnect, Math.min(8000, 1000 + P.retry * 1000));
+}
+function joinFail(msg) {
+  $("joinErr").textContent = msg; $("bJoin").disabled = false; $("bJoin").textContent = "Beitreten"; setNet("off", "Nicht verbunden");
+  if (!P.joined) show("sJoin");
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (H.peer) { keepAwake(); if (H.peer.disconnected && !H.peer.destroyed) { try { H.peer.reconnect(); } catch (e) {} } }
+  if (P.joined && (!P.conn || !P.conn.open)) playerConnect();
+});
+let lastSoundSeq = -1, lastQid = null;
+function playerMsg(d) {
+  if (!d || typeof d !== "object") return;
+  if (d.t === "err") { P.joined = false; return joinFail(d.msg); }
+  if (d.t === "kicked") { try { sessionStorage.removeItem("zq_joined"); } catch (e) {} P.kicked = true; P.joined = false; try { P.conn.close(); } catch (e) {} show("sJoin"); joinFail("Der Host hat dich aus dem Raum genommen."); return; }
+  if (d.t === "msg") { toast(d.msg); return; }
+  if (d.t === "state") {
+    if (!P.joined) { P.joined = true; $("bJoin").disabled = false; $("bJoin").textContent = "Beitreten"; try { sessionStorage.setItem("zq_joined", P.code); } catch (e) {} }
+    P.s = d.s;
+    const s = d.s;
+    if (s.theme && s.theme !== hostTheme) { hostTheme = s.theme; applyDesign(); }
+    if (lastSoundSeq >= 0 && s.soundSeq !== lastSoundSeq && s.sound) {
+      if ($("sfxPlayer").checked) sfx(s.sound);
+    }
+    if (s.soundSeq !== lastSoundSeq && s.phase === "reveal" && s.mine) vibrate(s.mine.correct ? [60, 40, 60] : [220]);
+    lastSoundSeq = s.soundSeq;
+    renderGame(s, false);
+  }
+}
+
+/* ============================================================ Spielansicht (Host und Spieler) */
+let tickT = 0, deadline = 0, durMs = 0, curView = null;
+function renderGame(s, isHost) {
+  curView = s;
+  show("sGame");
+  $("hostCtl").classList.toggle("hidden", !isHost || s.phase === "end" || s.phase === "lobby");
+  $("endCtl").classList.toggle("hidden", !isHost || s.phase !== "end");
+  $("sfxPlayerWrap").classList.toggle("hidden", isHost);
+  const me = s.you;
+  const meP = s.players.find(p => p.id === me);
+  const name = meP ? meP.name : (isHost ? "" : P.name);
+  const playing = !!meP;
+  const cur = s.cur;
+  const waiting = s.phase === "lobby" || s.phase === "loading";
+  $("gWait").classList.toggle("hidden", !waiting);
+  $("gameCard").classList.toggle("hidden", waiting || s.phase === "end" && !cur);
+  $("gEnd").classList.toggle("hidden", s.phase !== "end");
+  if (s.phase === "lobby") {
+    $("gWaitTxt").textContent = s.spectator ? "Das Spiel läuft schon. Du bist in der nächsten Runde dabei." : `Du bist dabei, ${name}! Gleich geht's los …`;
+    $("gWaitPlayers").innerHTML = s.players.map((p, i) => `<span class="pl ${p.online ? "" : "offl"}">${avatar(p.name, i)}${esc(p.name)}</span>`).join("");
+  } else if (s.phase === "loading") {
+    $("gWaitTxt").textContent = s.msg || "Einen Moment …";
+    $("gWaitPlayers").innerHTML = "";
+  }
+  // Kopfzeile
+  const mode = s.cfg.mode;
+  if (s.duel && mode === "duell") $("gHead").textContent = `Duell: ${s.duel.a} ${s.duel.sa} : ${s.duel.sb} ${s.duel.b}`;
+  else $("gHead").textContent = s.total ? `Frage ${s.qNo} von ${s.total}` : "";
+  $("gMode").textContent = `${s.cfg.category} · ${MODES[mode] || ""}`;
+  if (cur) {
+    const isMine = playing && cur.eligible.includes(me);
+    const locked = cur.locked.includes(me);
+    const answered = !!s.mine;
+    const canAnswer = isMine && !locked && !answered && s.phase === "question";
+    let turn = "";
+    if (s.phase === "question") {
+      if (mode === "reihum") turn = cur.forPlayer ? (cur.forPlayer === name && playing ? "Du bist dran!" : `${cur.forPlayer} ist dran`) : "";
+      else if (mode === "duell") turn = isMine ? "Du bist im Duell – schnell sein!" : `${s.duel ? s.duel.a + " gegen " + s.duel.b : ""}`;
+      else turn = playing ? (canAnswer ? (mode === "buzzer" ? "Wer zuerst richtig antwortet, bekommt den Punkt!" : "Jeder antwortet für sich.") : "") : "";
+      if (locked) turn = "Falsch – für diese Frage bist du raus.";
+      else if (answered && s.mine.pending && mode !== "alle") turn = "Antwort wird geprüft …";
+      else if (answered && mode === "alle") turn = "Antwort abgegeben. Warte auf die anderen …";
+    }
+    $("gTurn").textContent = turn;
+    $("gQ").textContent = cur.question;
+    if (lastQid !== cur.id) { lastQid = cur.id; $("freeIn").value = ""; $("gameCard").classList.remove("flash"); void $("gameCard").offsetWidth; $("gameCard").classList.add("flash"); if (!isHost && isMine) vibrate(80); }
+    // Antworten A-D
+    if (cur.options) {
+      $("gFree").classList.add("hidden");
+      $("gOpts").innerHTML = cur.options.map((o, i) => {
+        let cls = "";
+        const myPick = s.mine && Number(s.mine.value) === i;
+        if (cur.correct != null) cls = i === cur.correct ? "right" : (myPick ? "wrong" : "dim");
+        else if (myPick) cls = s.mine.correct === false ? "wrong" : "pick";
+        return `<button class="opt ${cls}" data-i="${i}" ${canAnswer ? "" : "disabled"}><span class="k" style="background:${LCOL[i]}">${LETTERS[i]}</span><span>${esc(o)}</span></button>`;
+      }).join("");
+    } else {
+      $("gOpts").innerHTML = "";
+      $("gFree").classList.toggle("hidden", !canAnswer);
+    }
+    // Zeit
+    if (cur.running && cur.left != null && s.phase === "question") {
+      deadline = performance.now() + cur.left; durMs = cur.dur || cur.left;
+      $("gTime").classList.remove("hidden"); startTick();
+    } else { $("gTime").classList.add("hidden"); stopTick(); }
+    // Wer hat schon geantwortet
+    if (s.phase === "question" && mode !== "reihum") {
+      $("gAnswered").innerHTML = cur.eligible.map(id => {
+        const p = s.players.find(x => x.id === id); if (!p) return "";
+        const st = cur.locked.includes(id) ? "lk" : cur.answered.includes(id) ? "d" : "";
+        return `<span class="${st}">${esc(p.name)}${st === "d" ? " ✓" : ""}</span>`;
+      }).join("");
+    } else $("gAnswered").innerHTML = "";
+    $("gMsg").textContent = s.phase === "question" ? (s.msg || (!cur.running ? "Hör gut zu …" : "")) : "";
+    // Auflösung
+    const r = s.reveal;
+    if (r && (s.phase === "reveal" || s.phase === "end")) {
+      const res = Object.entries(r.results).map(([, a]) => `<span class="${a.correct ? "y" : "n"}">${esc(a.name)}: ${esc(a.text)}</span>`).join("");
+      $("gReveal").innerHTML = `<div style="font-weight:800;font-size:18px">${esc(r.head)}</div><div class="r">${esc(r.right)}</div>${r.info ? `<div class="i">${esc(r.info)}</div>` : ""}${res ? `<div class="res">${res}</div>` : ""}`;
+      $("gReveal").classList.remove("hidden");
+    } else $("gReveal").classList.add("hidden");
+  } else { $("gOpts").innerHTML = ""; $("gFree").classList.add("hidden"); $("gTime").classList.add("hidden"); stopTick(); }
+  if (s.phase === "reveal" && s.msg) $("gMsg").textContent = s.msg;
+  // Ende
+  if (s.phase === "end") {
+    $("gameCard").classList.add("hidden");
+    $("gEndTitle").textContent = s.msg || "Quiz vorbei!";
+    const list = s.players.slice().sort((a, b) => b.score - a.score);
+    const top3 = [list[1], list[0], list[2]];
+    const hs = [130, 175, 100];
+    const cols = ["#16a6b6", "#f5b301", "#ff7a2f"];
+    $("gPodium").innerHTML = list.length > 1 ? top3.map((p, i) => p ? `<div style="height:${hs[i]}px;background:${cols[i]}"><b>${[2, 1, 3][i]}</b><span>${esc(p.name)}</span><span>${p.score} P.</span></div>` : "").join("") : "";
+    $("gPodium").style.display = list.length > 1 ? "flex" : "none";
+  }
+  // Punktestand
+  const max = Math.max(1, ...s.players.map(p => p.score));
+  $("gScoreCard").classList.toggle("hidden", s.phase === "lobby" || !s.players.length);
+  $("gScores").innerHTML = s.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score).map(({ p, i }) =>
+    `<div class="sc ${p.out ? "out" : ""}">${avatar(p.name, i)}<span class="n">${esc(p.name)}${p.id === me ? " (du)" : ""}${p.online ? "" : " · offline"}</span><span class="p">${p.score}</span><div class="bar"><div style="width:${Math.round(p.score / max * 100)}%"></div></div></div>`).join("");
+  // Host-Knöpfe
+  if (isHost) {
+    $("bNext").disabled = !(s.phase === "reveal" || (s.phase === "question" && cur && !cur.running));
+    $("bNext").textContent = s.phase === "question" ? "Zeit starten" : "Weiter";
+    $("bSkip").disabled = s.phase !== "question";
+  }
+}
+function startTick() {
+  if (tickT) return;
+  const step = () => {
+    const left = Math.max(0, deadline - performance.now());
+    const pct = durMs ? Math.max(0, Math.min(100, left / durMs * 100)) : 0;
+    const f = $("gTimeFill"); f.style.width = pct + "%"; f.classList.toggle("low", left < 5000);
+    $("gTimeTxt").textContent = Math.ceil(left / 1000) + " s";
+  };
+  step(); tickT = setInterval(step, 200);
+}
+function stopTick() { clearInterval(tickT); tickT = 0; }
+$("gOpts").onclick = (e) => {
+  const b = e.target.closest(".opt"); if (!b || b.disabled) return;
+  sendAnswer(Number(b.dataset.i));
+  b.classList.add("pick");
+  $("gOpts").querySelectorAll(".opt").forEach(x => x.disabled = true);
+};
+$("bFree").onclick = () => { const v = $("freeIn").value.trim(); if (!v) return; sendAnswer(v); $("gFree").classList.add("hidden"); };
+$("freeIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bFree").click(); } };
+function sendAnswer(v) {
+  const s = curView; if (!s || !s.cur) return;
+  vibrate(30);
+  if (H.G) submit(HOST_ID, v, s.cur.id);
+  else if (P.conn && P.conn.open) P.conn.send({ t: "answer", value: v, qid: s.cur.id });
+  else toast("Keine Verbindung zum Host – gleich nochmal versuchen.");
+}
+
+/* ============================================================ Start */
+$("bHost").onclick = () => { actx(); initSetup(); show("sSetup"); };
+$("bHomeJoin").onclick = () => {
+  const c = String($("homeCode").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length < 4) { toast("Bitte den Code vom Host-Handy eingeben."); return; }
+  history.replaceState(null, "", location.pathname + "?join=" + c + peerParam());
+  startJoin(c);
+};
+$("homeCode").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bHomeJoin").click(); } };
+window.addEventListener("beforeunload", (e) => {
+  if (H.G && H.G.phase !== "lobby" && H.G.phase !== "end") { e.preventDefault(); e.returnValue = ""; }
+  if (P.conn && P.conn.open && P.s && P.s.phase === "lobby") { try { P.conn.send({ t: "leave" }); } catch (x) {} }
+});
+applyDesign();
+const jc = String(params.get("join") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+if (typeof Peer === "undefined") {
+  show("sHome");
+  $("fileWarn").textContent = "Die Verbindungsbibliothek konnte nicht geladen werden. Bitte prüfe die Internetverbindung und lade die Seite neu.";
+  $("fileWarn").classList.remove("hidden");
+} else if (jc) startJoin(jc);
+else {
+  show("sHome");
+  if (location.protocol === "file:") { $("fileWarn").textContent = "Hinweis: Die Seite ist nur als Datei geöffnet. Zum Spielen mit mehreren Handys muss sie im Internet liegen, z. B. bei GitHub Pages oder Netlify (siehe Anleitung)."; $("fileWarn").classList.remove("hidden"); }
+}
+}
+</script>
+</body>
+</html>
