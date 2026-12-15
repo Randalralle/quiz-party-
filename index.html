@@ -369,7 +369,7 @@ const DIFFS = {
   mittel: "mittel – gutes Allgemeinwissen von Erwachsenen",
   schwer: "schwer – für Quiz-Profis, auch Details und Fachwissen"
 };
-const CATS = ["Allgemeinwissen", "Geografie", "Tiere", "Wissenschaft", "Geschichte", "Sport", "Film und Musik", "Essen und Alltag"];
+const CATS = ["Allgemeinwissen", "Geografie", "Tiere", "Natur", "Wissenschaft", "Technik", "Geschichte", "Sport", "Film und Musik", "Kunst und Literatur", "Essen und Alltag", "Sprache"];
 const MAX_PLAYERS = 12;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -525,6 +525,19 @@ function audioState() {
 }
 function resumeAudio() { const c = SND.ctx; if (c && c.state !== "running" && c.state !== "closed") c.resume().then(audioState).catch(() => {}); }
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, resumeAudio, true));
+// iPhone: Die Handy-Stimme darf später (ohne Tippen) nur sprechen, wenn sie einmal beim Tippen „freigeschaltet“ wurde.
+// Dafür beim Tippen kurz eine stumme Ansage starten (höchstens alle 20 s, nie während sie spricht).
+let speechUnlockT = 0;
+function unlockSpeech() {
+  try {
+    if (!("speechSynthesis" in window) || Date.now() - speechUnlockT < 20000) return;
+    if (speechSynthesis.speaking || speechSynthesis.pending) return;
+    speechUnlockT = Date.now();
+    const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE";
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockSpeech, true));
 function tone(freq, dur, type, vol, when) {
   const c = actx(); if (!c) return;
   const t = c.currentTime + (when || 0);
@@ -697,7 +710,7 @@ function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "gemini" && g
 function sysSpeak(text, fin) {
   const est = 900 + String(text).length * 75;
   try {
-    speechSynthesis.cancel();
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();   // iPhone: unnötiges cancel() verschluckt sonst die nächste Ansage
     const u = new SpeechSynthesisUtterance(text);
     const pref = voicePrefs().sys;
     const v = (pref && deVoices().find(x => x.voiceURI === pref)) || bestVoice();
@@ -758,7 +771,7 @@ async function keepAwake() {
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
 }
 
-if (params.has("debug")) window.__qp = { SND, TTS };
+if (params.has("debug")) window.__qp = { SND, TTS, get BANK() { return BANK; }, get CATS() { return CATS; }, bankFor: (...a) => bankFor(...a), bankTake: (...a) => bankTake(...a), geminiQuestions: (...a) => geminiQuestions(...a) };
 $("audioBanner").onclick = () => { actx(); resumeAudio(); setTimeout(audioState, 300); };
 
 /* ============================================================ Eingebaute Fragen */
@@ -893,12 +906,443 @@ const BANK = [
   ["Sprache", "Was ist die Mehrzahl von „Kaktus“?", ["Kakteen", "Kaktusen", "Kaktuse", "Kaktis"], ["Kaktusse"], "Umgangssprachlich sagt man auch Kaktusse."],
   ["Sprache", "Welches Wort bedeutet dasselbe wie „schnell“?", ["rasch", "langsam", "träge", "leise"], ["flink", "zügig", "fix"], "Wörter mit gleicher Bedeutung nennt man Synonyme."],
   ["Sprache", "Wie viele Silben hat das Wort „Banane“?", ["3", "2", "4", "6"], ["drei"], "Ba-na-ne."],
-  ["Sprache", "Was bedeutet das englische Wort „butterfly“?", ["Schmetterling", "Butterbrot", "Libelle", "Fliege"], [], "Wörtlich übersetzt wäre es Butterfliege."]
+  ["Sprache", "Was bedeutet das englische Wort „butterfly“?", ["Schmetterling", "Butterbrot", "Libelle", "Fliege"], [], "Wörtlich übersetzt wäre es Butterfliege."],
+  ["Geografie", "Wie heißt die Hauptstadt von Norwegen?", ["Oslo", "Bergen", "Stockholm", "Trondheim"], [], "Oslo liegt am Ende des Oslofjords."],
+  ["Geografie", "Wie heißt die Hauptstadt von Portugal?", ["Lissabon", "Porto", "Madrid", "Faro"], [], "Lissabon liegt an der Mündung des Tejo."],
+  ["Geografie", "Wie heißt die Hauptstadt von Ungarn?", ["Budapest", "Wien", "Prag", "Debrecen"], [], "Budapest entstand 1873 aus Buda, Óbuda und Pest."],
+  ["Geografie", "Wie heißt die Hauptstadt von Brasilien?", ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"], ["Brasilia"], "Brasília wurde erst 1960 als neue Hauptstadt eingeweiht."],
+  ["Geografie", "Wie heißt die Hauptstadt der Türkei?", ["Ankara", "Istanbul", "Izmir", "Antalya"], [], "Ankara ist seit 1923 Hauptstadt der Türkei."],
+  ["Geografie", "Wie heißt die Hauptstadt von Neuseeland?", ["Wellington", "Auckland", "Christchurch", "Queenstown"], [], "Wellington gilt als südlichste Hauptstadt eines Staates."],
+  ["Geografie", "Wie heißt die Hauptstadt von Ägypten?", ["Kairo", "Alexandria", "Luxor", "Gizeh"], [], "Kairo ist die größte Stadt der arabischen Welt."],
+  ["Geografie", "Wie heißt die Hauptstadt von Kenia?", ["Nairobi", "Mombasa", "Kampala", "Daressalam"], [], "Nairobi hat einen Nationalpark direkt am Stadtrand."],
+  ["Geografie", "Wie heißt die Hauptstadt von Argentinien?", ["Buenos Aires", "Córdoba", "Montevideo", "Santiago"], [], "Buenos Aires liegt am Río de la Plata."],
+  ["Geografie", "Wie heißt die Hauptstadt von Südkorea?", ["Seoul", "Busan", "Pjöngjang", "Incheon"], [], "In der Region Seoul lebt etwa die Hälfte aller Südkoreaner."],
+  ["Geografie", "Wie heißt die Hauptstadt von Thüringen?", ["Erfurt", "Weimar", "Jena", "Gera"], [], "Erfurt ist bekannt für seinen Dom und die Krämerbrücke."],
+  ["Geografie", "Wie heißt die Hauptstadt von Sachsen?", ["Dresden", "Leipzig", "Chemnitz", "Zwickau"], [], "Dresden wird auch Elbflorenz genannt."],
+  ["Geografie", "Wie heißt die Hauptstadt von Niedersachsen?", ["Hannover", "Braunschweig", "Oldenburg", "Göttingen"], [], "Hannover ist bekannt für große Messen."],
+  ["Geografie", "Wie heißt die Hauptstadt von Schleswig-Holstein?", ["Kiel", "Lübeck", "Flensburg", "Husum"], [], "In Kiel findet jedes Jahr die Kieler Woche statt."],
+  ["Geografie", "Wie heißt die Hauptstadt von Rheinland-Pfalz?", ["Mainz", "Koblenz", "Trier", "Kaiserslautern"], [], "Mainz ist die Heimatstadt von Johannes Gutenberg."],
+  ["Geografie", "Wie viele Bundesländer hat Deutschland?", ["16", "12", "14", "18"], ["sechzehn"], "Drei davon sind Stadtstaaten: Berlin, Hamburg und Bremen."],
+  ["Geografie", "Welcher Fluss fließt durch Hamburg?", ["Elbe", "Weser", "Oder", "Ems"], [], "Der Hamburger Hafen liegt rund 100 Kilometer von der Nordsee entfernt."],
+  ["Geografie", "Welcher Fluss fließt durch Dresden?", ["Elbe", "Saale", "Spree", "Mulde"], [], "Die Elbwiesen prägen das Dresdner Stadtbild."],
+  ["Geografie", "Welcher Fluss fließt durch Paris?", ["Seine", "Loire", "Rhône", "Garonne"], [], "Über die Seine führen in Paris mehr als 30 Brücken."],
+  ["Geografie", "Welcher Fluss fließt durch London?", ["Themse", "Severn", "Tyne", "Mersey"], ["Thames"], "Die Tower Bridge überspannt die Themse."],
+  ["Geografie", "Welcher Fluss fließt durch Rom?", ["Tiber", "Po", "Arno", "Etsch"], [], "Der Legende nach wurden Romulus und Remus am Tiber ausgesetzt."],
+  ["Geografie", "Welcher See liegt zwischen Deutschland, Österreich und der Schweiz?", ["Bodensee", "Chiemsee", "Gardasee", "Genfer See"], [], "Der Bodensee ist der größte See Deutschlands, wenn man den Anteil mitzählt."],
+  ["Geografie", "Welches Gebirge trennt Spanien von Frankreich?", ["Pyrenäen", "Alpen", "Apenninen", "Karpaten"], [], "Im Gebirge liegt der kleine Staat Andorra."],
+  ["Geografie", "Welches Gebirge gilt als Grenze zwischen Europa und Asien?", ["Ural", "Kaukasus", "Himalaya", "Altai"], [], "Der Ural ist rund 2500 Kilometer lang."],
+  ["Geografie", "Wie heißt der höchste Berg der Erde?", ["Mount Everest", "K2", "Kangchendzönga", "Mont Blanc"], ["Everest"], "Der Mount Everest ist rund 8849 Meter hoch."],
+  ["Geografie", "Wie heißt der höchste Berg der Alpen?", ["Mont Blanc", "Matterhorn", "Großglockner", "Zugspitze"], [], "Der Mont Blanc ist etwa 4800 Meter hoch."],
+  ["Geografie", "Wie heißt der höchste Berg Österreichs?", ["Großglockner", "Wildspitze", "Dachstein", "Ortler"], [], "Der Großglockner ist knapp 3800 Meter hoch."],
+  ["Geografie", "Welcher Fluss ist der längste Deutschlands, wenn man nur die Strecke in Deutschland zählt?", ["Rhein", "Elbe", "Donau", "Main"], [], "Rund 865 Kilometer des Rheins verlaufen durch Deutschland."],
+  ["Geografie", "Durch welche Stadt fließt der Main nicht?", ["Stuttgart", "Frankfurt am Main", "Würzburg", "Offenbach"], [], "Durch Stuttgart fließt der Neckar."],
+  ["Geografie", "Welcher Kontinent ist der größte?", ["Asien", "Afrika", "Nordamerika", "Europa"], [], "Asien bedeckt etwa ein Drittel der Landfläche der Erde."],
+  ["Geografie", "Welcher Kontinent ist fast vollständig von Eis bedeckt?", ["Antarktika", "Arktis", "Grönland", "Australien"], ["Antarktis"], "Die Arktis ist kein Kontinent, sondern vor allem gefrorenes Meer."],
+  ["Geografie", "Zu welchem Land gehört Grönland?", ["Dänemark", "Norwegen", "Island", "Kanada"], [], "Grönland ist die größte Insel der Welt."],
+  ["Geografie", "Welches Land hat die meisten Einwohner der Welt?", ["Indien", "China", "USA", "Indonesien"], [], "Indien hat China um das Jahr 2023 überholt."],
+  ["Geografie", "Welches Land ist flächenmäßig das größte der Welt?", ["Russland", "Kanada", "China", "USA"], [], "Russland erstreckt sich über elf Zeitzonen."],
+  ["Geografie", "In welchem Land liegt die Stadt Marrakesch?", ["Marokko", "Tunesien", "Algerien", "Ägypten"], [], "Marrakesch ist berühmt für den Platz Djemaa el Fna."],
+  ["Geografie", "In welchem Land liegt der Uluru, auch Ayers Rock genannt?", ["Australien", "Neuseeland", "Südafrika", "USA"], [], "Der Uluru ist den Aborigines heilig."],
+  ["Geografie", "In welchem Land liegen die Niagarafälle?", ["USA und Kanada", "Nur USA", "Nur Kanada", "Mexiko"], ["USA Kanada", "Kanada und USA"], "Die Fälle liegen genau an der Grenze beider Länder."],
+  ["Geografie", "Welche Meerenge trennt Europa von Afrika?", ["Straße von Gibraltar", "Bosporus", "Ärmelkanal", "Suezkanal"], ["Gibraltar"], "An der engsten Stelle ist sie nur etwa 14 Kilometer breit."],
+  ["Geografie", "Welche Meerenge teilt Istanbul in einen europäischen und einen asiatischen Teil?", ["Bosporus", "Dardanellen", "Straße von Messina", "Skagerrak"], [], "Istanbul liegt damit auf zwei Kontinenten."],
+  ["Geografie", "Welcher Kanal verbindet das Mittelmeer mit dem Roten Meer?", ["Suezkanal", "Panamakanal", "Nord-Ostsee-Kanal", "Korinth-Kanal"], ["Suez"], "Der Suezkanal wurde 1869 eröffnet."],
+  ["Geografie", "Welcher Kanal verbindet die Nordsee mit der Ostsee?", ["Nord-Ostsee-Kanal", "Mittellandkanal", "Main-Donau-Kanal", "Dortmund-Ems-Kanal"], ["Kiel-Kanal", "Nord Ostsee Kanal"], "Er gilt als eine der meistbefahrenen künstlichen Wasserstraßen der Welt."],
+  ["Geografie", "Wie heißt die Hauptstadt von Island?", ["Reykjavík", "Akureyri", "Oslo", "Tórshavn"], ["Reykjavik"], "Reykjavík ist die nördlichste Hauptstadt eines unabhängigen Staates."],
+  ["Geografie", "In welchem Land liegt Transsilvanien, auch Siebenbürgen genannt?", ["Rumänien", "Ungarn", "Bulgarien", "Serbien"], [], "Die Gegend wurde durch die Dracula-Geschichten bekannt."],
+  ["Geografie", "Welche Stadt ist die Hauptstadt von Belgien und Sitz vieler EU-Institutionen?", ["Brüssel", "Antwerpen", "Luxemburg", "Straßburg"], [], "Ein bekanntes Wahrzeichen ist das Atomium."],
+  ["Geografie", "Auf welcher Inselgruppe liegt Teneriffa?", ["Kanaren", "Balearen", "Azoren", "Kapverden"], ["Kanarische Inseln"], "Auf Teneriffa steht der Teide, der höchste Berg Spaniens."],
+  ["Geografie", "Zu welcher Inselgruppe gehört Mallorca?", ["Balearen", "Kanaren", "Kykladen", "Liparische Inseln"], [], "Auch Menorca und Ibiza gehören zu den Balearen."],
+  ["Geografie", "Welches Meer ist so salzig, dass man darin fast von selbst schwimmt?", ["Totes Meer", "Rotes Meer", "Schwarzes Meer", "Kaspisches Meer"], [], "Das Ufer des Toten Meeres ist der tiefste Landpunkt der Erde."],
+  ["Geografie", "In welchem Land liegt die Stadt Dubai?", ["Vereinigte Arabische Emirate", "Saudi-Arabien", "Katar", "Oman"], ["VAE", "Emirate"], "In Dubai steht das höchste Gebäude der Welt, der Burj Khalifa."],
+  ["Geografie", "Wie heißt der größte Fluss Südamerikas?", ["Amazonas", "Orinoco", "Paraná", "Rio Grande"], [], "Der Amazonas führt mehr Wasser als jeder andere Fluss der Erde."],
+  ["Geografie", "Welche Inselgruppe liegt vor der Küste Ecuadors und ist für Riesenschildkröten bekannt?", ["Galápagos-Inseln", "Osterinsel", "Falklandinseln", "Malediven"], ["Galapagos", "Galápagos"], "Charles Darwin studierte dort die Tierwelt."],
+  ["Geografie", "In welchem Bundesland liegt das Schloss Neuschwanstein?", ["Bayern", "Baden-Württemberg", "Thüringen", "Sachsen"], [], "König Ludwig II. ließ es im 19. Jahrhundert bauen."],
+  ["Geografie", "Welche deutsche Stadt ist für ihre Fachwerkhäuser und den Rattenfänger bekannt?", ["Hameln", "Goslar", "Celle", "Quedlinburg"], [], "Die Sage vom Rattenfänger spielt im Jahr 1284."],
+  ["Geografie", "In welchem Land liegt die Stadt Krakau?", ["Polen", "Tschechien", "Slowakei", "Ukraine"], [], "Krakau war lange Zeit die Hauptstadt Polens."],
+  ["Tiere", "Wie viele Beine hat ein Insekt?", ["6", "8", "4", "10"], ["sechs"], "Spinnen sind deshalb keine Insekten."],
+  ["Tiere", "Wie nennt man ein junges Schaf?", ["Lamm", "Zicklein", "Fohlen", "Kalb"], [], "Ein Zicklein ist eine junge Ziege."],
+  ["Tiere", "Wie nennt man eine junge Kuh?", ["Kalb", "Ferkel", "Lamm", "Fohlen"], [], "Eine junge Kuh, die noch nicht gekalbt hat, heißt Färse."],
+  ["Tiere", "Wie nennt man ein junges Schwein?", ["Ferkel", "Welpe", "Kitz", "Küken"], [], "Eine Sau kann über zehn Ferkel auf einmal bekommen."],
+  ["Tiere", "Wie nennt man ein männliches Schwein?", ["Eber", "Bulle", "Widder", "Hengst"], [], "Ein weibliches Schwein heißt Sau."],
+  ["Tiere", "Wie nennt man ein männliches Pferd?", ["Hengst", "Stute", "Wallach", "Bock"], [], "Ein kastrierter Hengst heißt Wallach."],
+  ["Tiere", "Wie nennt man ein weibliches Pferd?", ["Stute", "Ricke", "Sau", "Fähe"], [], "Junge weibliche Pferde heißen Stutfohlen."],
+  ["Tiere", "Wie nennt man einen männlichen Fuchs?", ["Rüde", "Fähe", "Bock", "Kater"], [], "Die Füchsin nennt man Fähe."],
+  ["Tiere", "Wie nennt man das Junge eines Rehs?", ["Kitz", "Kalb", "Welpe", "Frischling"], ["Rehkitz"], "Kitze haben weiße Flecken als Tarnung."],
+  ["Tiere", "Wie nennt man das Junge eines Wildschweins?", ["Frischling", "Ferkel", "Kitz", "Jährling"], [], "Frischlinge haben ein gestreiftes Fell."],
+  ["Tiere", "Welches Tier ist das größte der Welt?", ["Blauwal", "Pottwal", "Walhai", "Afrikanischer Elefant"], [], "Ein Blauwal kann über 30 Meter lang werden."],
+  ["Tiere", "Welcher Fisch ist der größte der Welt?", ["Walhai", "Weißer Hai", "Riesenmanta", "Blauwal"], [], "Der Walhai frisst trotz seiner Größe nur Plankton."],
+  ["Tiere", "Welches Reptil fängt Insekten mit einer Zunge, die länger als sein Körper sein kann?", ["Chamäleon", "Giraffe", "Ameisenbär", "Frosch"], [], "Seine Zunge kann länger als sein Körper sein."],
+  ["Tiere", "Welches Tier schläft oft kopfüber hängend?", ["Fledermaus", "Faultier", "Koala", "Eule"], [], "So können Fledermäuse sofort losfliegen."],
+  ["Tiere", "Welches Tier lebt nur in Australien und legt Eier, obwohl es ein Säugetier ist?", ["Schnabeltier", "Koala", "Wombat", "Känguru"], [], "Auch der Ameisenigel legt Eier."],
+  ["Tiere", "Wovon ernährt sich ein Koala fast ausschließlich?", ["Eukalyptusblätter", "Bambus", "Gras", "Insekten"], ["Eukalyptus"], "Koalas schlafen bis zu 20 Stunden am Tag."],
+  ["Tiere", "Wie heißt das langsamste Säugetier, das kopfüber in Bäumen lebt?", ["Faultier", "Koala", "Lori", "Opossum"], [], "Faultiere steigen nur etwa einmal pro Woche vom Baum."],
+  ["Tiere", "Welches Tier trägt sein Haus auf dem Rücken?", ["Schnecke", "Schildkröte", "Einsiedlerkrebs", "Igel"], ["Weinbergschnecke"], "Eine Weinbergschnecke kann sich im Winter mit einem Kalkdeckel verschließen."],
+  ["Tiere", "Wie viele Höcker hat ein Dromedar?", ["1", "2", "3", "0"], ["einen", "eins"], "Das Trampeltier hat zwei Höcker."],
+  ["Tiere", "Was speichert ein Kamel in seinem Höcker?", ["Fett", "Wasser", "Luft", "Milch"], [], "Aus dem Fett kann der Körper Energie gewinnen."],
+  ["Tiere", "Welcher Vogel ist das Symbol für Frieden?", ["Taube", "Adler", "Schwan", "Storch"], ["Friedenstaube"], "Oft trägt sie einen Ölzweig im Schnabel."],
+  ["Tiere", "Welcher Vogel bringt der Legende nach die Babys?", ["Storch", "Kranich", "Reiher", "Pelikan"], ["Klapperstorch"], "Störche kehren im Frühjahr aus Afrika zurück."],
+  ["Tiere", "Welcher Vogel kann nicht fliegen und lebt in der Antarktis?", ["Kaiserpinguin", "Albatros", "Möwe", "Kormoran"], ["Pinguin"], "Kaiserpinguine brüten mitten im antarktischen Winter."],
+  ["Tiere", "Welches Tier hat schwarz-weiße Streifen und lebt in Afrika?", ["Zebra", "Okapi", "Tapir", "Dachs"], [], "Kein Zebra hat das gleiche Streifenmuster wie ein anderes."],
+  ["Tiere", "Welches Tier hat den längsten Hals?", ["Giraffe", "Strauß", "Lama", "Kamel"], [], "Die Giraffe hat trotzdem nur sieben Halswirbel, wie der Mensch."],
+  ["Tiere", "Wie nennt man die Haare am Hals eines männlichen Löwen?", ["Mähne", "Kamm", "Bart", "Kragen"], [], "Je dunkler die Mähne, desto kräftiger ist meist der Löwe."],
+  ["Tiere", "Wie nennt man eine Gruppe von Löwen?", ["Rudel", "Herde", "Schwarm", "Kolonie"], [], "In einem Rudel jagen vor allem die Weibchen."],
+  ["Tiere", "Wie nennt man eine Gruppe von Fischen?", ["Schwarm", "Rudel", "Herde", "Rotte"], ["Fischschwarm"], "Im Schwarm sind Fische besser vor Feinden geschützt."],
+  ["Tiere", "Wie nennt man die Behausung eines Fuchses?", ["Bau", "Horst", "Kobel", "Nest"], ["Fuchsbau"], "Manchmal teilt sich ein Fuchs den Bau mit einem Dachs."],
+  ["Tiere", "Wie heißt das Nest eines Eichhörnchens?", ["Kobel", "Horst", "Bau", "Wabe"], [], "Eichhörnchen bauen oft mehrere Kobel."],
+  ["Tiere", "Wie nennt man das Nest eines Greifvogels?", ["Horst", "Kobel", "Bau", "Stock"], [], "Ein Adlerhorst kann über eine Tonne wiegen."],
+  ["Tiere", "Wie verwandelt sich eine Kaulquappe?", ["Zum Frosch", "Zum Fisch", "Zur Libelle", "Zur Schnecke"], ["Frosch", "Kröte"], "Diese Verwandlung nennt man Metamorphose."],
+  ["Tiere", "Was wird aus einer Raupe?", ["Schmetterling", "Käfer", "Biene", "Libelle"], ["Falter"], "Dazwischen liegt das Puppenstadium."],
+  ["Tiere", "Welches Insekt produziert Honig?", ["Honigbiene", "Hummel", "Wespe", "Hornisse"], ["Biene"], "Für ein Glas Honig fliegen Bienen sehr viele Blüten an."],
+  ["Tiere", "Wie nennt man die Königin bei den Bienen?", ["Weisel", "Drohne", "Amme", "Kaiserin"], ["Bienenkönigin", "Königin"], "Männliche Bienen heißen Drohnen."],
+  ["Tiere", "Welches Tier kann seine Farbe ändern, um sich zu tarnen?", ["Chamäleon", "Leguan", "Gecko", "Salamander"], ["Tintenfisch", "Oktopus"], "Auch viele Tintenfische können ihre Farbe ändern."],
+  ["Tiere", "Welches Meerestier hat acht Arme?", ["Oktopus", "Kalmar", "Seestern", "Qualle"], ["Krake", "Tintenfisch"], "Kraken sind sehr intelligent und können Gläser öffnen."],
+  ["Tiere", "Wie atmen Fische?", ["Mit Kiemen", "Mit Lungen", "Über die Haut", "Mit Tracheen"], ["Kiemen"], "Die Kiemen holen Sauerstoff aus dem Wasser."],
+  ["Tiere", "Welches Tier ist das Wappentier der Bundesrepublik Deutschland?", ["Adler", "Löwe", "Bär", "Hirsch"], ["Bundesadler"], "Der Bundesadler hängt auch im Bundestag."],
+  ["Tiere", "Welches Tier ist das Wappentier von Berlin?", ["Bär", "Adler", "Löwe", "Pferd"], ["Berliner Bär"], "Der Bär ist seit dem Mittelalter in Berliner Siegeln zu finden."],
+  ["Tiere", "Welche Hunderasse gilt als die kleinste der Welt?", ["Chihuahua", "Mops", "Dackel", "Zwergpudel"], [], "Chihuahuas wiegen oft weniger als drei Kilogramm."],
+  ["Tiere", "Welche Hunderasse ist für Rettungseinsätze in den Alpen berühmt?", ["Bernhardiner", "Dobermann", "Pudel", "Windhund"], [], "Der berühmte Barry rettete viele Menschen am Großen St. Bernhard."],
+  ["Tiere", "Welches dieser Tiere kann am längsten ohne Wasser auskommen?", ["Kamel", "Elefant", "Pferd", "Löwe"], ["Dromedar"], "Ein Kamel kann in kurzer Zeit über 100 Liter trinken."],
+  ["Tiere", "Welches Tier ist bekannt dafür, dass es Nüsse vergräbt und manche vergisst?", ["Eichhörnchen", "Maus", "Igel", "Dachs"], [], "So helfen Eichhörnchen, neue Bäume zu pflanzen."],
+  ["Tiere", "Welcher Vogel ruft seinen eigenen Namen?", ["Kuckuck", "Amsel", "Specht", "Rabe"], [], "Der Kuckuck legt seine Eier in fremde Nester."],
+  ["Tiere", "Welcher Vogel klopft mit dem Schnabel Löcher in Bäume?", ["Specht", "Kleiber", "Meise", "Kuckuck"], ["Buntspecht"], "Spechte haben eine besonders stoßfeste Kopfkonstruktion."],
+  ["Tiere", "Welches Tier ist ein Beuteltier?", ["Känguru", "Igel", "Biber", "Otter"], [], "Das Junge wächst im Beutel der Mutter heran."],
+  ["Tiere", "Wie viele Beine hat ein Hummer?", ["10", "8", "6", "12"], ["zehn"], "Hummer gehören zu den Zehnfußkrebsen."],
+  ["Wissenschaft", "Welches chemische Element hat das Symbol „Au“?", ["Gold", "Silber", "Aluminium", "Argon"], [], "Au kommt vom lateinischen Wort aurum."],
+  ["Wissenschaft", "Welches chemische Element hat das Symbol „Ag“?", ["Silber", "Gold", "Quecksilber", "Arsen"], [], "Ag kommt vom lateinischen Wort argentum."],
+  ["Wissenschaft", "Welches chemische Element hat das Symbol „Na“?", ["Natrium", "Stickstoff", "Neon", "Nickel"], [], "Na kommt vom lateinischen natrium, im Englischen heißt es sodium."],
+  ["Wissenschaft", "Welches chemische Element hat das Symbol „H“?", ["Wasserstoff", "Helium", "Quecksilber", "Hafnium"], [], "Wasserstoff ist das häufigste Element im Universum."],
+  ["Wissenschaft", "Welches Metall ist bei Zimmertemperatur flüssig?", ["Quecksilber", "Blei", "Zinn", "Zink"], [], "Früher steckte Quecksilber in vielen Fieberthermometern."],
+  ["Wissenschaft", "Welches Gas macht den größten Teil unserer Luft aus?", ["Stickstoff", "Sauerstoff", "Kohlendioxid", "Argon"], [], "Etwa 78 Prozent der Luft sind Stickstoff."],
+  ["Wissenschaft", "Welches Edelgas lässt Luftballons schweben?", ["Helium", "Neon", "Argon", "Xenon"], [], "Helium ist leichter als Luft und brennt nicht."],
+  ["Wissenschaft", "Wie lautet die chemische Formel von Wasser?", ["H2O", "CO2", "O2", "NaCl"], ["H 2 O", "H zwei O"], "Ein Wassermolekül besteht aus zwei Wasserstoffatomen und einem Sauerstoffatom."],
+  ["Wissenschaft", "Wie heißt Kochsalz chemisch?", ["Natriumchlorid", "Kaliumchlorid", "Natriumcarbonat", "Calciumcarbonat"], ["NaCl"], "Salz besteht aus Natrium und Chlor."],
+  ["Wissenschaft", "Was ist der härteste natürliche Stoff?", ["Diamant", "Granit", "Stahl", "Quarz"], [], "Diamant besteht aus reinem Kohlenstoff."],
+  ["Wissenschaft", "Welcher Planet ist der größte in unserem Sonnensystem?", ["Jupiter", "Saturn", "Neptun", "Uranus"], [], "In den Jupiter würde die Erde über 1000-mal hineinpassen."],
+  ["Wissenschaft", "Welcher Planet ist für seine auffälligen Ringe bekannt?", ["Saturn", "Mars", "Venus", "Merkur"], [], "Die Ringe bestehen vor allem aus Eis und Gestein."],
+  ["Wissenschaft", "Welcher Planet ist der heißeste im Sonnensystem?", ["Venus", "Merkur", "Mars", "Jupiter"], [], "Ihre dichte Atmosphäre hält die Wärme wie ein Treibhaus fest."],
+  ["Wissenschaft", "Wie heißt der natürliche Begleiter der Erde?", ["Mond", "Phobos", "Titan", "Venus"], [], "Der Mond ist etwa 384000 Kilometer von der Erde entfernt."],
+  ["Wissenschaft", "Wie lange braucht das Licht der Sonne ungefähr bis zur Erde?", ["8 Minuten", "8 Sekunden", "8 Stunden", "1 Tag"], ["acht Minuten", "8"], "Genauer sind es etwa 8 Minuten und 20 Sekunden."],
+  ["Wissenschaft", "Wie heißt unsere Galaxie?", ["Milchstraße", "Andromeda", "Orion", "Sombrero"], [], "Die Milchstraße enthält mehrere hundert Milliarden Sterne."],
+  ["Wissenschaft", "Wie viele Tage braucht die Erde ungefähr für eine Runde um die Sonne?", ["365", "360", "300", "400"], ["365 Tage", "365,25"], "Wegen der Vierteltage gibt es Schaltjahre."],
+  ["Wissenschaft", "Wie nennt man einen Stern mit leuchtendem Schweif, der aus Eis und Staub besteht?", ["Komet", "Meteorit", "Asteroid", "Nova"], [], "Der bekannteste ist der Halleysche Komet."],
+  ["Wissenschaft", "Wie heißt die Wissenschaft von den Sternen und dem Weltall?", ["Astronomie", "Astrologie", "Geologie", "Meteorologie"], [], "Die Astrologie dagegen ist keine Wissenschaft."],
+  ["Wissenschaft", "In welcher Einheit misst man elektrischen Strom?", ["Ampere", "Volt", "Watt", "Ohm"], [], "Benannt ist sie nach dem Physiker André-Marie Ampère."],
+  ["Wissenschaft", "In welcher Einheit misst man die elektrische Leistung?", ["Watt", "Volt", "Ampere", "Joule"], [], "Benannt nach James Watt, dem Erfinder der verbesserten Dampfmaschine."],
+  ["Wissenschaft", "Bei wie viel Grad Celsius gefriert Wasser?", ["0", "4", "10", "32"], ["null", "0 Grad"], "Salzwasser gefriert erst bei niedrigeren Temperaturen."],
+  ["Wissenschaft", "Wie schnell ist das Licht ungefähr pro Sekunde?", ["300000 Kilometer", "3000 Kilometer", "30000 Kilometer", "3 Millionen Kilometer"], ["300000", "300.000 km"], "Nichts ist schneller als das Licht."],
+  ["Wissenschaft", "Wer entdeckte das Penicillin?", ["Alexander Fleming", "Louis Pasteur", "Robert Koch", "Marie Curie"], ["Fleming"], "Fleming fand es 1928 durch einen verschimmelten Nährboden."],
+  ["Wissenschaft", "Welche Forscherin erhielt als erste Person zwei Nobelpreise?", ["Marie Curie", "Lise Meitner", "Rosalind Franklin", "Ada Lovelace"], ["Curie"], "Sie erhielt Preise für Physik und Chemie."],
+  ["Wissenschaft", "Wer entdeckte den Erreger der Tuberkulose?", ["Robert Koch", "Rudolf Virchow", "Paul Ehrlich", "Louis Pasteur"], ["Koch"], "Koch stellte seine Entdeckung 1882 in Berlin vor."],
+  ["Wissenschaft", "Wer entdeckte die nach ihm benannten X-Strahlen?", ["Wilhelm Conrad Röntgen", "Max Planck", "Heinrich Hertz", "Otto Hahn"], ["Röntgen"], "Röntgen erhielt dafür 1901 den ersten Nobelpreis für Physik."],
+  ["Wissenschaft", "Wie heißt der Erbinformationsträger in unseren Zellen?", ["DNA", "ATP", "RNA", "Hämoglobin"], ["DNS", "Desoxyribonukleinsäure"], "Die DNA hat die Form einer Doppelhelix."],
+  ["Wissenschaft", "Welche Blutgruppe gilt als Universalspender?", ["0 negativ", "AB positiv", "A positiv", "B negativ"], ["0-", "Null negativ"], "Sie kann im Notfall fast jedem Menschen gegeben werden."],
+  ["Wissenschaft", "Welches Organ reinigt das Blut und bildet Urin?", ["Niere", "Leber", "Lunge", "Milz"], ["Nieren"], "Die meisten Menschen haben zwei Nieren."],
+  ["Wissenschaft", "Wie heißt der größte Knochen im menschlichen Körper?", ["Oberschenkelknochen", "Schienbein", "Oberarmknochen", "Becken"], ["Femur"], "Er ist etwa ein Viertel der Körpergröße lang."],
+  ["Wissenschaft", "Wie heißt der kleinste Knochen im menschlichen Körper?", ["Steigbügel", "Hammer", "Amboss", "Steißbein"], [], "Er sitzt im Mittelohr und ist nur etwa drei Millimeter groß."],
+  ["Wissenschaft", "Wie viele Kammern hat das menschliche Herz?", ["4", "2", "3", "6"], ["vier"], "Zwei Vorhöfe und zwei Herzkammern."],
+  ["Wissenschaft", "Welches Vitamin bildet der Körper mit Hilfe von Sonnenlicht?", ["Vitamin D", "Vitamin C", "Vitamin A", "Vitamin B12"], ["D"], "Im Winter bekommen viele Menschen in Deutschland zu wenig davon."],
+  ["Wissenschaft", "Welcher Teil des Auges ist farbig?", ["Iris", "Pupille", "Netzhaut", "Linse"], ["Regenbogenhaut"], "Die Iris regelt, wie viel Licht ins Auge fällt."],
+  ["Wissenschaft", "Wie nennt man Tiere, die sowohl Pflanzen als auch Fleisch fressen?", ["Allesfresser", "Pflanzenfresser", "Fleischfresser", "Aasfresser"], ["Omnivoren"], "Auch der Mensch ist ein Allesfresser."],
+  ["Wissenschaft", "Was zeigt ein Kompass an?", ["Norden", "Süden", "Höhe", "Temperatur"], ["Nordrichtung", "Himmelsrichtung"], "Die Nadel richtet sich am Magnetfeld der Erde aus."],
+  ["Wissenschaft", "Wie nennt man die Lehre vom Wetter?", ["Meteorologie", "Geologie", "Ökologie", "Hydrologie"], [], "Meteorologen erstellen Wettervorhersagen."],
+  ["Wissenschaft", "Was entsteht, wenn Sonnenlicht auf Regentropfen trifft?", ["Regenbogen", "Nordlicht", "Blitz", "Nebel"], [], "Das Licht wird dabei in seine Farben zerlegt."],
+  ["Wissenschaft", "Wie viele Grad hat ein rechter Winkel?", ["90", "45", "180", "360"], ["neunzig", "90 Grad"], "Ein Vollkreis hat 360 Grad."],
+  ["Wissenschaft", "Wie heißt die Kreiszahl, die ungefähr 3,14 beträgt?", ["Pi", "Phi", "e", "Sigma"], ["π"], "Am 14. März wird der Pi-Tag gefeiert."],
+  ["Wissenschaft", "Wie nennt man eine Zahl, die nur durch 1 und sich selbst teilbar ist?", ["Primzahl", "Quadratzahl", "Bruchzahl", "Kubikzahl"], [], "Die kleinste Primzahl ist 2."],
+  ["Wissenschaft", "Was ist die Wurzel aus 81?", ["9", "8", "7", "11"], ["neun"], "9 mal 9 ergibt 81."],
+  ["Wissenschaft", "Wie viele Zentimeter hat ein Meter?", ["100", "10", "1000", "60"], ["hundert"], "Ein Meter hat außerdem 1000 Millimeter."],
+  ["Wissenschaft", "Wie viele Gramm sind ein Kilogramm?", ["1000", "100", "10000", "500"], ["tausend"], "Ein Liter Wasser wiegt ungefähr ein Kilogramm."],
+  ["Natur", "Welcher Baum hat Blätter mit tiefen, runden Buchten und trägt Eicheln?", ["Eiche", "Buche", "Linde", "Ahorn"], [], "Eichen können über 1000 Jahre alt werden."],
+  ["Natur", "Welcher Baum hat ein Blatt, das auf der kanadischen Flagge zu sehen ist?", ["Ahorn", "Eiche", "Birke", "Linde"], [], "Aus Ahornsaft wird Ahornsirup gemacht."],
+  ["Natur", "Welcher Baum hat eine weiße Rinde?", ["Birke", "Buche", "Esche", "Pappel"], [], "Die Rinde wurde früher zum Feuermachen genutzt."],
+  ["Natur", "Welcher Nadelbaum verliert im Herbst seine Nadeln?", ["Lärche", "Tanne", "Fichte", "Kiefer"], [], "Die Lärche ist der einzige heimische Nadelbaum, der das tut."],
+  ["Natur", "Welche Blume dreht ihren Kopf zur Sonne?", ["Sonnenblume", "Tulpe", "Rose", "Lilie"], [], "Vor allem junge Sonnenblumen folgen der Sonne."],
+  ["Natur", "Welche Blume ist ein Symbol der Niederlande?", ["Tulpe", "Rose", "Nelke", "Narzisse"], [], "Im 17. Jahrhundert waren Tulpenzwiebeln so teuer wie Häuser."],
+  ["Natur", "Welche Pflanze hat Blätter, die beim Berühren brennen?", ["Brennnessel", "Löwenzahn", "Klee", "Spitzwegerich"], ["Brennessel"], "Die Brennhaare brechen ab und geben eine reizende Flüssigkeit ab."],
+  ["Natur", "Wie nennt man die weißen Schirmchen des Löwenzahns?", ["Pusteblume", "Blütenstaub", "Dolde", "Rispe"], [], "Der Wind trägt die Samen weit fort."],
+  ["Natur", "Was brauchen Pflanzen, um Photosynthese zu betreiben?", ["Licht", "Dunkelheit", "Sand", "Salz"], ["Sonnenlicht"], "Dazu kommen noch Wasser und Kohlendioxid."],
+  ["Natur", "Wie heißt der grüne Farbstoff in Pflanzen?", ["Chlorophyll", "Karotin", "Melanin", "Hämoglobin"], ["Blattgrün"], "Er fängt das Sonnenlicht ein."],
+  ["Natur", "Was ist ein Pilz?", ["Weder Pflanze noch Tier", "Eine Pflanze", "Ein Tier", "Ein Mineral"], ["eigenes Reich"], "Pilze bilden ein eigenes Reich der Lebewesen."],
+  ["Natur", "Welche Wolken sind die großen Gewitterwolken?", ["Cumulonimbus", "Cirrus", "Stratus", "Altocumulus"], [], "Sie können über 10 Kilometer hoch werden."],
+  ["Natur", "Wie nennt man einen tropischen Wirbelsturm im Atlantik?", ["Hurrikan", "Taifun", "Tornado", "Monsun"], ["Hurrican"], "Im westlichen Pazifik heißt er Taifun."],
+  ["Natur", "Wie heißt das Leuchten am Himmel in der Nähe der Pole?", ["Polarlicht", "Abendrot", "Wetterleuchten", "Regenbogen"], ["Nordlicht", "Aurora"], "Es entsteht durch Teilchen von der Sonne."],
+  ["Natur", "Was ist größer: ein Ozean oder ein Meer?", ["Ozean", "Meer", "Beides gleich", "Kommt auf die Tiefe an"], [], "Meere sind oft Teile oder Randbereiche eines Ozeans."],
+  ["Natur", "Wie nennt man flüssiges Gestein, das aus einem Vulkan austritt?", ["Lava", "Magma", "Asche", "Basalt"], [], "Solange es unter der Erde ist, heißt es Magma."],
+  ["Natur", "Wie nennt man ein Erdbeben unter dem Meer, das eine riesige Welle auslöst?", ["Tsunami", "Monsun", "Taifun", "Lawine"], [], "Das Wort kommt aus dem Japanischen und bedeutet Hafenwelle."],
+  ["Natur", "Welche Jahreszeit beginnt am 21. Juni auf der Nordhalbkugel?", ["Sommer", "Frühling", "Herbst", "Winter"], [], "Es ist auch der längste Tag des Jahres."],
+  ["Natur", "Wie nennt man Pflanzen, die in der Wüste Wasser in ihren dicken Blättern speichern?", ["Sukkulenten", "Farne", "Moose", "Gräser"], [], "Auch Kakteen gehören dazu."],
+  ["Natur", "Welcher Edelstein ist rot?", ["Rubin", "Saphir", "Smaragd", "Topas"], [], "Rubin und Saphir sind beide Korund, nur anders gefärbt."],
+  ["Natur", "Welcher Stein entsteht aus versteinertem Baumharz?", ["Bernstein", "Achat", "Opal", "Onyx"], [], "Manchmal sind Insekten darin eingeschlossen."],
+  ["Natur", "Wie heißt der größte Regenwald der Erde?", ["Amazonas-Regenwald", "Kongo-Regenwald", "Borneo-Regenwald", "Daintree"], ["Amazonas", "Amazonien"], "Er erstreckt sich über neun Länder."],
+  ["Natur", "Welche Früchte trägt eine Buche?", ["Bucheckern", "Eicheln", "Kastanien", "Zapfen"], [], "Bucheckern sind eine wichtige Nahrung für Wildtiere."],
+  ["Natur", "Was zeigen die Jahresringe eines Baumes?", ["Sein Alter", "Seine Höhe", "Seine Art", "Seinen Standort"], ["Alter"], "Pro Jahr wächst meist ein Ring."],
+  ["Technik", "Wer gilt als Erfinder des Telefons?", ["Alexander Graham Bell", "Thomas Edison", "Nikola Tesla", "Guglielmo Marconi"], ["Bell", "Philipp Reis"], "Auch der Deutsche Philipp Reis baute schon früh ein Telefon."],
+  ["Technik", "Wer erfand das erste Automobil mit Benzinmotor?", ["Carl Benz", "Henry Ford", "Rudolf Diesel", "Gottlieb Daimler"], ["Benz"], "Der Benz Patent-Motorwagen fuhr 1886."],
+  ["Technik", "Wer erfand den Dieselmotor?", ["Rudolf Diesel", "Carl Benz", "Nikolaus Otto", "Wilhelm Maybach"], ["Diesel"], "Der Motor wurde nach seinem Erfinder benannt."],
+  ["Technik", "Wer entwickelte die erste funktionsfähige programmgesteuerte Rechenmaschine Z3?", ["Konrad Zuse", "Alan Turing", "Charles Babbage", "Bill Gates"], ["Zuse"], "Die Z3 lief 1941 in Berlin."],
+  ["Technik", "Welche Brüder gelten als die ersten Motorflieger?", ["Gebrüder Wright", "Gebrüder Grimm", "Gebrüder Lumière", "Gebrüder Montgolfier"], ["Wright", "Brüder Wright"], "Ihr erster Flug 1903 dauerte zwölf Sekunden."],
+  ["Technik", "Wer gilt als Pionier des Segelflugs, der in Berlin Gleitflüge machte?", ["Otto Lilienthal", "Graf Zeppelin", "Hugo Junkers", "Orville Wright"], ["Lilienthal"], "Er machte über 2000 Gleitflüge."],
+  ["Technik", "Wofür steht die Abkürzung „WWW“?", ["World Wide Web", "World Wireless Web", "Wide World Window", "Web Wide World"], [], "Tim Berners-Lee erfand es 1989 am CERN."],
+  ["Technik", "Welche Firma brachte 2007 das erste iPhone heraus?", ["Apple", "Samsung", "Nokia", "Microsoft"], [], "Steve Jobs stellte es im Januar 2007 vor."],
+  ["Technik", "Wie nennt man die kleinste Speichereinheit eines Computers?", ["Bit", "Byte", "Pixel", "Kilobyte"], [], "Ein Bit ist entweder 0 oder 1."],
+  ["Technik", "Wie viele Bit hat ein Byte?", ["8", "4", "10", "16"], ["acht"], "Mit einem Byte kann man 256 Werte darstellen."],
+  ["Technik", "Wie heißen die kleinen Bildpunkte auf einem Bildschirm?", ["Pixel", "Bits", "Chips", "Dots"], [], "Das Wort ist eine Abkürzung von picture element."],
+  ["Technik", "Was ist ein Akku?", ["Ein wiederaufladbarer Speicher für Strom", "Ein Lautsprecher", "Ein Ladekabel", "Ein Mikrofon"], ["wiederaufladbare Batterie", "Akkumulator"], "Akku ist die Kurzform von Akkumulator."],
+  ["Technik", "Welches Verkehrsmittel fährt auf der Strecke durch den Eurotunnel zwischen Frankreich und England?", ["Zug", "Bus", "Schiff", "Seilbahn"], ["Eisenbahn", "Eurostar"], "Der Tunnel ist rund 50 Kilometer lang."],
+  ["Technik", "Wie heißt der Hochgeschwindigkeitszug der Deutschen Bahn?", ["ICE", "TGV", "Shinkansen", "Railjet"], ["Intercity-Express"], "Der schnellste ICE fährt über 300 Kilometer pro Stunde."],
+  ["Technik", "Aus welchem Land kommt der Hochgeschwindigkeitszug Shinkansen?", ["Japan", "China", "Frankreich", "Südkorea"], [], "Der Shinkansen fährt seit 1964."],
+  ["Technik", "Wie heißt das Luftschiff, das nach einem deutschen Grafen benannt ist?", ["Zeppelin", "Hindenburg", "Blimp", "Ballon"], [], "Graf Ferdinand von Zeppelin baute es um 1900."],
+  ["Technik", "Was misst ein Tachometer im Auto?", ["Geschwindigkeit", "Benzinstand", "Motortemperatur", "Reifendruck"], ["Tempo"], "Die gefahrene Strecke zeigt der Kilometerzähler."],
+  ["Technik", "Was erzeugt ein Windrad?", ["Strom", "Wärme", "Wasser", "Wind"], ["Elektrizität", "Energie"], "Die Rotorblätter treiben einen Generator an."],
+  ["Technik", "Wofür steht die Abkürzung „GPS“?", ["Global Positioning System", "General Power Supply", "Global Phone Service", "Ground Position Sender"], [], "GPS nutzt Signale von Satelliten zur Ortung."],
+  ["Technik", "Welches Material wird für die meisten Computerchips verwendet?", ["Silizium", "Kupfer", "Gold", "Kunststoff"], [], "Daher kommt der Name Silicon Valley."],
+  ["Technik", "Wer erfand die Glühbirne in einer alltagstauglichen Form?", ["Thomas Edison", "Nikola Tesla", "Werner von Siemens", "Michael Faraday"], ["Edison"], "Edison brachte sie 1880 zur Serienreife."],
+  ["Geschichte", "In welchem Jahr endete der Zweite Weltkrieg in Europa?", ["1945", "1944", "1939", "1949"], [], "Am 8. Mai 1945 kapitulierte die deutsche Wehrmacht."],
+  ["Geschichte", "In welchem Jahr wurde die Bundesrepublik Deutschland gegründet?", ["1949", "1945", "1955", "1961"], [], "Am 23. Mai 1949 trat das Grundgesetz in Kraft."],
+  ["Geschichte", "In welchem Jahr wurde die Berliner Mauer gebaut?", ["1961", "1949", "1953", "1968"], [], "Der Bau begann am 13. August 1961."],
+  ["Geschichte", "Welche Stadt war Hauptstadt der Bundesrepublik vor der Wiedervereinigung?", ["Bonn", "Frankfurt am Main", "Köln", "München"], [], "Bonn war von 1949 bis 1990 Hauptstadt."],
+  ["Geschichte", "Wie hieß der erste Bundespräsident der Bundesrepublik Deutschland?", ["Theodor Heuss", "Heinrich Lübke", "Konrad Adenauer", "Richard von Weizsäcker"], ["Heuss"], "Theodor Heuss war von 1949 bis 1959 im Amt."],
+  ["Geschichte", "Welcher Bundeskanzler kniete 1970 in Warschau nieder?", ["Willy Brandt", "Helmut Schmidt", "Helmut Kohl", "Ludwig Erhard"], ["Brandt"], "Der Kniefall wurde zum Symbol der Versöhnung."],
+  ["Geschichte", "Welcher Bundeskanzler gilt als Kanzler der Einheit?", ["Helmut Kohl", "Gerhard Schröder", "Willy Brandt", "Helmut Schmidt"], ["Kohl"], "Kohl war 16 Jahre lang Bundeskanzler."],
+  ["Geschichte", "Wer war der erste Präsident der USA?", ["George Washington", "Abraham Lincoln", "Thomas Jefferson", "John Adams"], ["Washington"], "Sein Gesicht ist auf der Ein-Dollar-Note."],
+  ["Geschichte", "Welcher US-Präsident schaffte die Sklaverei ab?", ["Abraham Lincoln", "George Washington", "Theodore Roosevelt", "John F. Kennedy"], ["Lincoln"], "Lincoln wurde 1865 ermordet."],
+  ["Geschichte", "Welcher US-Präsident sagte 1963 in Berlin „Ich bin ein Berliner“?", ["John F. Kennedy", "Ronald Reagan", "Richard Nixon", "Lyndon B. Johnson"], ["Kennedy", "JFK"], "Die Rede hielt er vor dem Rathaus Schöneberg."],
+  ["Geschichte", "Wer war Martin Luther King?", ["Ein Bürgerrechtler", "Ein Reformator", "Ein Präsident", "Ein Erfinder"], ["Bürgerrechtler"], "Berühmt ist seine Rede „I have a dream“ von 1963."],
+  ["Geschichte", "Wer war der erste Kaiser des Deutschen Kaiserreichs von 1871?", ["Wilhelm I.", "Wilhelm II.", "Friedrich III.", "Otto von Bismarck"], ["Wilhelm der Erste", "Wilhelm 1"], "Er wurde im Spiegelsaal von Versailles proklamiert."],
+  ["Geschichte", "Wie nannte man Otto von Bismarck auch?", ["Eiserner Kanzler", "Alter Fritz", "Großer Kurfürst", "Roter Baron"], [], "Bismarck war der erste Reichskanzler."],
+  ["Geschichte", "Welcher preußische König wurde der „Alte Fritz“ genannt?", ["Friedrich II.", "Friedrich Wilhelm I.", "Wilhelm I.", "Friedrich III."], ["Friedrich der Große", "Friedrich der Zweite"], "Er soll die Kartoffel in Preußen verbreitet haben."],
+  ["Geschichte", "Welcher Herrscher wurde im Jahr 800 in Rom zum Kaiser gekrönt?", ["Karl der Große", "Otto der Große", "Friedrich Barbarossa", "Ludwig der Fromme"], ["Karl"], "Seine Lieblingspfalz lag in Aachen."],
+  ["Geschichte", "Welcher französische Kaiser verlor die Schlacht bei Waterloo?", ["Napoleon", "Ludwig XIV.", "Karl der Große", "Charles de Gaulle"], ["Napoleon Bonaparte"], "Die Schlacht fand 1815 im heutigen Belgien statt."],
+  ["Geschichte", "Welcher französische König wurde „Sonnenkönig“ genannt?", ["Ludwig XIV.", "Ludwig XVI.", "Heinrich IV.", "Napoleon"], ["Ludwig der Vierzehnte", "Louis XIV"], "Er ließ das Schloss Versailles ausbauen."],
+  ["Geschichte", "In welchem Jahr begann die Französische Revolution?", ["1789", "1776", "1815", "1848"], [], "Am 14. Juli stürmten Pariser die Bastille."],
+  ["Geschichte", "In welchem Jahr erklärten die USA ihre Unabhängigkeit?", ["1776", "1789", "1492", "1812"], [], "Der 4. Juli ist seither Nationalfeiertag."],
+  ["Geschichte", "Welche Stadt war die Hauptstadt des Römischen Reiches?", ["Rom", "Athen", "Konstantinopel", "Karthago"], [], "Später wurde auch Konstantinopel Hauptstadt."],
+  ["Geschichte", "Wie hieß der erste römische Kaiser?", ["Augustus", "Julius Caesar", "Nero", "Caligula"], ["Octavian"], "Caesar war nie offiziell Kaiser."],
+  ["Geschichte", "In welcher Schlacht im Jahr 9 nach Christus besiegte Arminius die Römer?", ["Varusschlacht", "Schlacht bei Cannae", "Schlacht bei Hastings", "Schlacht am Lechfeld"], ["Schlacht im Teutoburger Wald", "Teutoburger Wald"], "Arminius wird auch Hermann der Cherusker genannt."],
+  ["Geschichte", "Welcher Pharao wurde durch sein fast unberührtes Grab berühmt?", ["Tutanchamun", "Ramses II.", "Cheops", "Echnaton"], [], "Howard Carter entdeckte das Grab 1922."],
+  ["Geschichte", "Welche ägyptische Königin war mit Julius Caesar und Marcus Antonius verbunden?", ["Kleopatra", "Nofretete", "Hatschepsut", "Isis"], [], "Sie war die letzte Herrscherin des Ptolemäerreichs."],
+  ["Geschichte", "Wie hießen die Seefahrer aus Skandinavien, die im Mittelalter Europa bereisten?", ["Wikinger", "Kelten", "Goten", "Hunnen"], [], "Leif Eriksson erreichte wohl schon um 1000 Nordamerika."],
+  ["Geschichte", "Welcher Seefahrer leitete die erste Weltumsegelung?", ["Ferdinand Magellan", "Christoph Kolumbus", "Vasco da Gama", "James Cook"], ["Magellan"], "Magellan selbst starb unterwegs auf den Philippinen."],
+  ["Geschichte", "Welcher Seefahrer fand den Seeweg nach Indien um Afrika herum?", ["Vasco da Gama", "Christoph Kolumbus", "Amerigo Vespucci", "Marco Polo"], ["da Gama"], "Er erreichte Indien im Jahr 1498."],
+  ["Geschichte", "Nach welchem Seefahrer wurde Amerika benannt?", ["Amerigo Vespucci", "Christoph Kolumbus", "John Cabot", "Henry Hudson"], ["Vespucci"], "Ein deutscher Kartograf verwendete den Namen 1507 zum ersten Mal."],
+  ["Geschichte", "Wer reiste im 13. Jahrhundert nach China und schrieb darüber?", ["Marco Polo", "Kolumbus", "Ibn Battuta", "Dschingis Khan"], ["Polo"], "Er stammte aus Venedig."],
+  ["Geschichte", "Wie hieß der Mongolenherrscher, der ein riesiges Reich gründete?", ["Dschingis Khan", "Attila", "Kublai Khan", "Tamerlan"], ["Genghis Khan"], "Das Mongolenreich war das größte zusammenhängende Landreich der Geschichte."],
+  ["Geschichte", "Welches Bauwerk ließen chinesische Kaiser zum Schutz vor Angreifern errichten?", ["Chinesische Mauer", "Verbotene Stadt", "Terrakotta-Armee", "Himmelstempel"], ["Große Mauer"], "Sie ist in Teilen über 2000 Jahre alt."],
+  ["Geschichte", "Was fand man 1974 bei Xi'an in China?", ["Terrakotta-Armee", "Goldschatz", "Dinosaurier", "Himmelsscheibe"], ["Terrakotta Armee", "Tonkrieger"], "Tausende Tonfiguren bewachen das Grab des ersten Kaisers."],
+  ["Geschichte", "Wie heißt die berühmte bronzezeitliche Scheibe, die in Sachsen-Anhalt gefunden wurde?", ["Himmelsscheibe von Nebra", "Goldhut von Berlin", "Venus von Willendorf", "Stein von Rosette"], ["Himmelsscheibe", "Nebra"], "Sie gilt als älteste bekannte konkrete Himmelsdarstellung."],
+  ["Geschichte", "Wie heißt die Gletschermumie, die 1991 in den Ötztaler Alpen gefunden wurde?", ["Ötzi", "Lucy", "Tutanchamun", "Ramses"], [], "Ötzi lebte vor über 5000 Jahren."],
+  ["Geschichte", "Welcher Stein half bei der Entzifferung der ägyptischen Hieroglyphen?", ["Stein von Rosette", "Stein der Weisen", "Kaaba", "Blarney-Stein"], ["Rosetta-Stein", "Rosettastein"], "Jean-François Champollion entschlüsselte die Schrift 1822."],
+  ["Geschichte", "Wer schrieb das „Kommunistische Manifest“ zusammen mit Friedrich Engels?", ["Karl Marx", "Lenin", "Rosa Luxemburg", "August Bebel"], ["Marx"], "Es erschien 1848."],
+  ["Geschichte", "In welchem Land fand 1917 die Oktoberrevolution statt?", ["Russland", "Deutschland", "Frankreich", "China"], [], "Nach dem heutigen Kalender fand sie im November statt."],
+  ["Geschichte", "Wer war Nelson Mandela?", ["Präsident Südafrikas", "König von Ghana", "Präsident Kenias", "Papst"], ["Präsident von Südafrika", "Freiheitskämpfer"], "Er saß 27 Jahre im Gefängnis."],
+  ["Geschichte", "Welcher indische Freiheitskämpfer setzte auf gewaltlosen Widerstand?", ["Mahatma Gandhi", "Jawaharlal Nehru", "Indira Gandhi", "Buddha"], ["Gandhi"], "Berühmt wurde sein Salzmarsch von 1930."],
+  ["Geschichte", "Wie hieß die DDR-Partei, die das Land bis 1989 regierte?", ["SED", "SPD", "KPD", "PDS"], ["Sozialistische Einheitspartei Deutschlands"], "Ihr letzter Generalsekretär war Egon Krenz."],
+  ["Geschichte", "Welche Raumsonde der Sowjetunion war 1957 der erste künstliche Satellit?", ["Sputnik", "Wostok", "Apollo", "Mir"], ["Sputnik 1"], "Der Start löste in den USA den Sputnik-Schock aus."],
+  ["Geschichte", "Wie hieß die Mission, mit der 1969 Menschen auf dem Mond landeten?", ["Apollo 11", "Apollo 13", "Gemini 4", "Sojus 1"], [], "Die Mondlandefähre hieß Eagle."],
+  ["Geschichte", "In welchem Jahr wurde der Euro als Bargeld eingeführt?", ["2002", "1999", "2000", "2005"], [], "Als Buchgeld gab es ihn schon seit 1999."],
+  ["Geschichte", "Welche Währung hatte Deutschland vor dem Euro?", ["D-Mark", "Reichsmark", "Taler", "Gulden"], ["Deutsche Mark", "DM"], "Ein Euro entsprach knapp 1,96 D-Mark."],
+  ["Sport", "Wie oft wurde die deutsche Fußball-Nationalmannschaft der Männer Weltmeister?", ["4", "3", "5", "2"], ["viermal", "vier"], "Die Titel gab es 1954, 1974, 1990 und 2014."],
+  ["Sport", "In welchem Land fand die Fußball-WM 2006 statt?", ["Deutschland", "Frankreich", "Südafrika", "Japan"], [], "Sie wurde als Sommermärchen bekannt."],
+  ["Sport", "Welches Land hat die meisten Fußball-Weltmeistertitel der Männer?", ["Brasilien", "Deutschland", "Italien", "Argentinien"], [], "Brasilien wurde fünfmal Weltmeister."],
+  ["Sport", "Wie viele Spieler hat eine Volleyballmannschaft gleichzeitig auf dem Feld?", ["6", "5", "7", "11"], ["sechs"], "Beim Beachvolleyball sind es nur zwei."],
+  ["Sport", "Wie viele Spieler hat eine Handballmannschaft gleichzeitig auf dem Feld?", ["7", "6", "5", "11"], ["sieben"], "Sechs Feldspieler und ein Torwart."],
+  ["Sport", "Wie hoch hängt ein Basketballkorb?", ["3,05 Meter", "2,50 Meter", "3,50 Meter", "2,80 Meter"], ["3,05", "3,05 m"], "Das entspricht genau zehn Fuß."],
+  ["Sport", "Wie heißt das berühmte Tennisturnier auf Rasen in London?", ["Wimbledon", "Roland Garros", "US Open", "Australian Open"], [], "Die Spieler tragen dort traditionell Weiß."],
+  ["Sport", "Auf welchem Belag werden die French Open gespielt?", ["Sand", "Rasen", "Hartplatz", "Teppich"], ["Asche", "Sandplatz"], "Das Turnier heißt auch Roland Garros."],
+  ["Sport", "Welcher deutsche Tennisspieler gewann 1985 als 17-Jähriger Wimbledon?", ["Boris Becker", "Michael Stich", "Alexander Zverev", "Tommy Haas"], ["Becker"], "Er war damals der jüngste Wimbledonsieger."],
+  ["Sport", "Welche deutsche Tennisspielerin gewann 1988 den Golden Slam?", ["Steffi Graf", "Angelique Kerber", "Anke Huber", "Andrea Petkovic"], ["Graf"], "Sie gewann alle vier Grand Slams und Olympia-Gold in einem Jahr."],
+  ["Sport", "Wie viele Formel-1-Weltmeistertitel gewann Michael Schumacher?", ["7", "5", "6", "4"], ["sieben"], "Das teilt er sich als Rekord mit Lewis Hamilton."],
+  ["Sport", "In welcher Sportart ist Usain Bolt berühmt geworden?", ["Sprint", "Weitsprung", "Marathon", "Schwimmen"], ["Leichtathletik", "100-Meter-Lauf"], "Seine 100 Meter in 9,58 Sekunden sind Weltrekord."],
+  ["Sport", "Wie viele Disziplinen hat ein Zehnkampf?", ["10", "7", "5", "12"], ["zehn"], "Bei den Frauen ist der Siebenkampf üblich."],
+  ["Sport", "Welche drei Sportarten gehören zum Triathlon?", ["Schwimmen, Radfahren, Laufen", "Laufen, Schießen, Reiten", "Rudern, Laufen, Radfahren", "Skifahren, Schießen, Laufen"], ["Schwimmen Radfahren Laufen"], "Die längste Form heißt Ironman."],
+  ["Sport", "Welche Wintersportart kombiniert Langlauf und Schießen?", ["Biathlon", "Nordische Kombination", "Skeleton", "Curling"], [], "Deutschland ist im Biathlon sehr erfolgreich."],
+  ["Sport", "In welcher Sportart fährt man auf einem kleinen Schlitten bäuchlings mit dem Kopf voran?", ["Skeleton", "Rodeln", "Bob", "Biathlon"], [], "Dabei erreicht man über 130 Kilometer pro Stunde."],
+  ["Sport", "Wo fanden die ersten Olympischen Spiele der Neuzeit statt?", ["Athen", "Paris", "London", "Olympia"], [], "Sie wurden 1896 ausgetragen."],
+  ["Sport", "In welcher Stadt fanden die Olympischen Sommerspiele 1972 statt?", ["München", "Berlin", "Rom", "Montreal"], [], "Das Olympiastadion mit seinem Zeltdach ist heute ein Wahrzeichen."],
+  ["Sport", "Wie heißt der deutsche Fußball-Rekordmeister?", ["FC Bayern München", "Borussia Dortmund", "Hamburger SV", "1. FC Nürnberg"], ["Bayern München", "Bayern"], "Der Verein wurde 1900 gegründet."],
+  ["Sport", "Wie heißt die Trophäe der deutschen Fußballmeister?", ["Meisterschale", "DFB-Pokal", "Goldener Ball", "Henkelpott"], ["Schale"], "Fans nennen sie auch Salatschüssel."],
+  ["Sport", "Wie nennt man drei Tore eines Spielers in einem Spiel?", ["Hattrick", "Triple", "Dreierpack", "Grand Slam"], ["Hat-Trick", "Hattrick"], "Der Begriff stammt ursprünglich aus dem Cricket."],
+  ["Sport", "Wie viele Meter ist ein Elfmeterpunkt vom Tor entfernt?", ["11", "9", "12", "16"], ["elf", "11 Meter"], "Daher kommt der Name Elfmeter."],
+  ["Sport", "Welche Farbe hat die Karte, die einen Spieler sofort vom Platz stellt?", ["Rot", "Gelb", "Grün", "Blau"], ["rote Karte"], "Gelb-Rot gibt es nach zwei Verwarnungen."],
+  ["Sport", "In welcher Sportart gibt es den Begriff „Schachmatt“?", ["Schach", "Dame", "Mühle", "Go"], [], "Schach wird seit 1999 vom IOC als Sport anerkannt."],
+  ["Sport", "Wie viele Felder hat ein Schachbrett?", ["64", "36", "81", "100"], ["vierundsechzig"], "Acht mal acht Felder."],
+  ["Sport", "Welche Figur kann sich beim Schach nur in Sprüngen bewegen?", ["Springer", "Läufer", "Turm", "Dame"], ["Pferd"], "Der Springer kann als einzige Figur über andere springen."],
+  ["Sport", "Wie viele Punkte bringt ein Wurf von außerhalb der Dreierlinie im Basketball?", ["3", "2", "1", "4"], ["drei"], "Ein Freiwurf zählt einen Punkt."],
+  ["Sport", "In welcher Sportart gibt es Pferd, Barren und Reck?", ["Turnen", "Reiten", "Fechten", "Rudern"], ["Gerätturnen"], "Das Pferd heißt genauer Pauschenpferd."],
+  ["Sport", "Welches Land gewann die Fußball-Weltmeisterschaft 2022?", ["Argentinien", "Frankreich", "Kroatien", "Brasilien"], [], "Das Finale in Katar endete im Elfmeterschießen."],
+  ["Sport", "Welches Land gewann die Fußball-Europameisterschaft 2024?", ["Spanien", "England", "Deutschland", "Frankreich"], [], "Das Turnier fand in Deutschland statt."],
+  ["Sport", "Wie heißt der wichtigste Wettbewerb im American Football?", ["Super Bowl", "World Series", "Stanley Cup", "NBA Finals"], [], "Die Halbzeitshow sehen Millionen Menschen."],
+  ["Sport", "Wie viele Minuten dauert ein Drittel im Eishockey?", ["20", "15", "30", "10"], ["zwanzig", "20 Minuten"], "Ein Spiel hat drei Drittel."],
+  ["Sport", "Welche Sportart betreibt man auf einem Brett auf den Wellen?", ["Surfen", "Rudern", "Segeln", "Kanu"], ["Wellenreiten"], "Surfen stammt ursprünglich aus Polynesien."],
+  ["Sport", "Aus welchem Land stammt die Kampfsportart Judo?", ["Japan", "China", "Korea", "Thailand"], [], "Judo bedeutet „der sanfte Weg“."],
+  ["Sport", "Aus welchem Land stammt Taekwondo?", ["Südkorea", "Japan", "China", "Vietnam"], ["Korea"], "Taekwondo ist seit 2000 olympisch."],
+  ["Sport", "Wie heißt die berühmteste Radrundfahrt der Welt?", ["Tour de France", "Giro d'Italia", "Vuelta", "Deutschland Tour"], [], "Sie endet traditionell in Paris."],
+  ["Film und Musik", "Wie heißt der Fisch, den sein Vater in einem Pixar-Film sucht?", ["Nemo", "Dorie", "Marlin", "Bubbles"], [], "Der Film „Findet Nemo“ kam 2003 ins Kino."],
+  ["Film und Musik", "Wie heißt die Maus, die Walt Disney berühmt machte?", ["Micky Maus", "Jerry", "Speedy Gonzales", "Stuart Little"], ["Mickey Mouse", "Micky"], "Micky Maus hatte 1928 ihren ersten großen Auftritt."],
+  ["Film und Musik", "Wie heißt der Hund von Micky Maus?", ["Pluto", "Goofy", "Snoopy", "Idefix"], [], "Goofy ist zwar auch ein Hund, aber Mickys Freund."],
+  ["Film und Musik", "Wie heißt der Hund von Obelix?", ["Idefix", "Pluto", "Struppi", "Bello"], [], "Idefix ist ein großer Baumfreund."],
+  ["Film und Musik", "Wie heißt der Hund von Tim aus „Tim und Struppi“?", ["Struppi", "Idefix", "Snoopy", "Lassie"], [], "Im Original heißt er Milou."],
+  ["Film und Musik", "Wie heißt die Biene aus der bekannten Zeichentrickserie?", ["Maja", "Willi", "Lisa", "Summ"], ["Biene Maja"], "Ihr bester Freund ist die Drohne Willi."],
+  ["Film und Musik", "Wie heißt der kleine Elefant mit den großen Ohren, der fliegen kann?", ["Dumbo", "Benjamin Blümchen", "Babar", "Jumbo"], [], "Der Disney-Film erschien 1941."],
+  ["Film und Musik", "Welche Farbe hat der sprechende Elefant Benjamin Blümchen?", ["Grau", "Blau", "Rosa", "Gelb"], [], "Sein bekannter Ruf ist „Törööö“."],
+  ["Film und Musik", "In welcher Stadt lebt die Familie Simpson?", ["Springfield", "Shelbyville", "South Park", "Quahog"], [], "Den Namen Springfield gibt es in vielen US-Bundesstaaten."],
+  ["Film und Musik", "Welche Farbe haben die Schlümpfe?", ["Blau", "Grün", "Rot", "Lila"], [], "Ihr Gegenspieler ist der Zauberer Gargamel."],
+  ["Film und Musik", "Wie heißt der Zauberer, der Frodo begleitet?", ["Gandalf", "Saruman", "Dumbledore", "Merlin"], [], "Gandalf ist zuerst als der Graue bekannt."],
+  ["Film und Musik", "Wie heißt der Schulleiter von Hogwarts in den ersten Harry-Potter-Büchern?", ["Albus Dumbledore", "Severus Snape", "Minerva McGonagall", "Rubeus Hagrid"], ["Dumbledore"], "Sein Phönix heißt Fawkes."],
+  ["Film und Musik", "Wie heißt die Eule von Harry Potter?", ["Hedwig", "Errol", "Fawkes", "Krätze"], [], "Hedwig ist eine Schneeeule."],
+  ["Film und Musik", "Wie heißt Darth Vader mit bürgerlichem Namen?", ["Anakin Skywalker", "Luke Skywalker", "Obi-Wan Kenobi", "Han Solo"], ["Anakin"], "Er ist der Vater von Luke und Leia."],
+  ["Film und Musik", "Wie heißt der kleine grüne Jedi-Meister aus Star Wars?", ["Yoda", "Grogu", "Jabba", "Chewbacca"], [], "Yoda spricht mit verdrehtem Satzbau."],
+  ["Film und Musik", "Welcher Agent hat die Nummer 007?", ["James Bond", "Ethan Hunt", "Jason Bourne", "Jack Ryan"], ["Bond"], "Erfunden hat ihn der Autor Ian Fleming."],
+  ["Film und Musik", "Welches Tier ist King Kong?", ["Gorilla", "Schimpanse", "Orang-Utan", "Bär"], ["Affe"], "Im Film von 1933 klettert er auf das Empire State Building."],
+  ["Film und Musik", "In welchem Film sagt ein Außerirdischer „nach Hause telefonieren“?", ["E.T.", "Alien", "Men in Black", "Unheimliche Begegnung der dritten Art"], ["E.T. – Der Außerirdische", "ET"], "Regie führte Steven Spielberg."],
+  ["Film und Musik", "In welchem Film fährt ein DeLorean durch die Zeit?", ["Zurück in die Zukunft", "Terminator", "Matrix", "Interstellar"], [], "Dafür braucht er 1,21 Gigawatt."],
+  ["Film und Musik", "Wie heißt das Schiff in dem Film von James Cameron aus dem Jahr 1997?", ["Titanic", "Poseidon", "Bounty", "Black Pearl"], [], "Der Film gewann elf Oscars."],
+  ["Film und Musik", "Wie heißt der wichtigste Filmpreis der USA?", ["Oscar", "Bambi", "Grammy", "Emmy"], ["Academy Award"], "Er wird seit 1929 verliehen."],
+  ["Film und Musik", "Wie heißt der wichtigste Musikpreis der USA?", ["Grammy", "Oscar", "Emmy", "Echo"], [], "Die Trophäe ist ein kleines Grammofon."],
+  ["Film und Musik", "Welches Tier ist das Symbol der Berlinale?", ["Bär", "Löwe", "Adler", "Hirsch"], ["Goldener Bär"], "Der Hauptpreis heißt Goldener Bär."],
+  ["Film und Musik", "Welcher Komponist schrieb „Die Zauberflöte“?", ["Wolfgang Amadeus Mozart", "Ludwig van Beethoven", "Johann Sebastian Bach", "Joseph Haydn"], ["Mozart"], "Die Oper wurde 1791 in Wien uraufgeführt."],
+  ["Film und Musik", "Welcher Komponist schrieb „Für Elise“?", ["Ludwig van Beethoven", "Mozart", "Chopin", "Schubert"], ["Beethoven"], "Wer Elise wirklich war, ist bis heute unklar."],
+  ["Film und Musik", "Welcher Komponist war gegen Ende seines Lebens fast taub?", ["Ludwig van Beethoven", "Mozart", "Bach", "Wagner"], ["Beethoven"], "Seine 9. Sinfonie komponierte er trotzdem."],
+  ["Film und Musik", "Welcher Komponist schrieb „Die vier Jahreszeiten“?", ["Antonio Vivaldi", "Mozart", "Händel", "Bach"], ["Vivaldi"], "Vivaldi stammte aus Venedig."],
+  ["Film und Musik", "Welcher Komponist lebte lange in Leipzig und war Thomaskantor?", ["Johann Sebastian Bach", "Georg Friedrich Händel", "Felix Mendelssohn", "Robert Schumann"], ["Bach"], "Er hatte 20 Kinder."],
+  ["Film und Musik", "Wer komponierte den „Donauwalzer“?", ["Johann Strauss (Sohn)", "Richard Strauss", "Franz Schubert", "Joseph Haydn"], ["Johann Strauss", "Strauss"], "Er gilt als heimliche Hymne Österreichs."],
+  ["Film und Musik", "Wie viele Spieler hat ein Streichquartett?", ["4", "3", "5", "8"], ["vier"], "Zwei Geigen, eine Bratsche und ein Cello."],
+  ["Film und Musik", "Welches Instrument spielt man mit einem Bogen und hält es zwischen den Knien?", ["Cello", "Geige", "Harfe", "Gitarre"], ["Violoncello"], "Das Cello ist größer als die Bratsche."],
+  ["Film und Musik", "Zu welcher Instrumentengruppe gehört das Saxophon, obwohl es aus Metall ist?", ["Holzblasinstrumente", "Blechblasinstrumente", "Schlaginstrumente", "Saiteninstrumente"], ["Holzbläser"], "Der Ton entsteht wie bei der Klarinette mit einem Rohrblatt."],
+  ["Film und Musik", "Welche Sängerin ist als „Queen of Pop“ bekannt?", ["Madonna", "Beyoncé", "Lady Gaga", "Britney Spears"], [], "Ihr Durchbruch kam in den 1980ern."],
+  ["Film und Musik", "Welcher Musiker wurde der „King of Rock 'n' Roll“ genannt?", ["Elvis Presley", "Chuck Berry", "Johnny Cash", "Little Richard"], ["Elvis"], "Sein Anwesen Graceland ist heute ein Museum."],
+  ["Film und Musik", "Aus welcher Stadt kamen die Beatles?", ["Liverpool", "London", "Manchester", "Birmingham"], [], "Sie traten auch oft in Hamburg auf."],
+  ["Film und Musik", "Welche deutsche Sängerin gewann 2010 den Eurovision Song Contest?", ["Lena", "Nicole", "Helene Fischer", "Sarah Connor"], ["Lena Meyer-Landrut"], "Ihr Lied hieß „Satellite“."],
+  ["Film und Musik", "Mit welchem Lied gewann Nicole 1982 den Grand Prix?", ["Ein bißchen Frieden", "Atemlos", "Satellite", "99 Luftballons"], ["Ein bisschen Frieden"], "Es war der erste deutsche Sieg."],
+  ["Film und Musik", "Welche Band sang „99 Luftballons“?", ["Nena", "Die Toten Hosen", "Rammstein", "Kraftwerk"], [], "Das Lied wurde 1983 weltweit ein Hit."],
+  ["Film und Musik", "Welche Sängerin sang „Atemlos durch die Nacht“?", ["Helene Fischer", "Andrea Berg", "Nena", "Vanessa Mai"], ["Fischer"], "Das Lied erschien 2013."],
+  ["Film und Musik", "Wie heißt das blaue Monster aus der „Sesamstraße“, das Kekse liebt?", ["Krümelmonster", "Ernie", "Grobi", "Elmo"], [], "Im Original heißt es Cookie Monster."],
+  ["Essen und Alltag", "Aus welchem Land stammt das Gericht Paella?", ["Spanien", "Italien", "Mexiko", "Portugal"], [], "Ursprünglich kommt sie aus der Region Valencia."],
+  ["Essen und Alltag", "Aus welchem Land stammt Gulasch ursprünglich?", ["Ungarn", "Österreich", "Tschechien", "Polen"], [], "Gulyás bedeutet Rinderhirte."],
+  ["Essen und Alltag", "Aus welchem Land stammen Tacos?", ["Mexiko", "Spanien", "Brasilien", "Peru"], [], "Typisch sind Tortillas aus Mais."],
+  ["Essen und Alltag", "Woraus wird Hummus hauptsächlich gemacht?", ["Kichererbsen", "Linsen", "Bohnen", "Erbsen"], [], "Dazu kommen Sesampaste und Zitronensaft."],
+  ["Essen und Alltag", "Woraus wird Marzipan gemacht?", ["Mandeln und Zucker", "Haselnüssen", "Erdnüssen", "Kokos"], ["Mandeln"], "Lübeck ist für sein Marzipan berühmt."],
+  ["Essen und Alltag", "Woraus wird Schokolade hergestellt?", ["Kakaobohnen", "Kaffeebohnen", "Haselnüssen", "Zuckerrüben"], ["Kakao"], "Der Kakaobaum wächst nur in den Tropen."],
+  ["Essen und Alltag", "Woraus wird Wein hergestellt?", ["Weintrauben", "Äpfeln", "Gerste", "Kirschen"], ["Trauben"], "Aus Äpfeln macht man Apfelwein oder Cidre."],
+  ["Essen und Alltag", "Wie heißt die italienische Nudelspezialität, die schichtweise im Ofen gebacken wird?", ["Lasagne", "Ravioli", "Tortellini", "Gnocchi"], ["Lasagna"], "Zwischen den Nudelplatten liegen Soße und Käse."],
+  ["Essen und Alltag", "Welche Zutat macht Pesto alla Genovese grün?", ["Basilikum", "Petersilie", "Spinat", "Rucola"], [], "Dazu kommen Pinienkerne, Parmesan und Olivenöl."],
+  ["Essen und Alltag", "Was ist Mozzarella?", ["Ein Käse", "Eine Wurst", "Ein Brot", "Ein Nudelgericht"], ["Käse"], "Echter Mozzarella wird oft aus Büffelmilch gemacht."],
+  ["Essen und Alltag", "Aus welchem Land kommt der Käse Gouda?", ["Niederlande", "Schweiz", "Frankreich", "Dänemark"], ["Holland"], "Er ist nach der Stadt Gouda benannt."],
+  ["Essen und Alltag", "Welcher Käse hat große Löcher?", ["Emmentaler", "Gouda", "Feta", "Camembert"], [], "Die Löcher entstehen durch Gase bei der Reifung."],
+  ["Essen und Alltag", "Welche Wurst ist typisch für München?", ["Weißwurst", "Bratwurst", "Currywurst", "Bockwurst"], [], "Traditionell isst man sie vor zwölf Uhr mittags."],
+  ["Essen und Alltag", "In welcher Stadt wurde die Currywurst erfunden?", ["Berlin", "Hamburg", "Köln", "Bochum"], [], "Herta Heuwer verkaufte sie 1949 als Erste."],
+  ["Essen und Alltag", "Woraus besteht ein klassisches Wiener Schnitzel?", ["Kalbfleisch", "Schweinefleisch", "Hähnchen", "Rindfleisch"], ["Kalb"], "Mit Schweinefleisch heißt es Schnitzel Wiener Art."],
+  ["Essen und Alltag", "Welche Frucht ist außen rau und braun und innen grün mit schwarzen Kernen?", ["Kiwi", "Avocado", "Feige", "Mango"], [], "Kiwis enthalten viel Vitamin C."],
+  ["Essen und Alltag", "Welche Zitrusfrucht ist die größte?", ["Pampelmuse", "Grapefruit", "Orange", "Zitrone"], ["Pomelo"], "Sie kann so groß wie ein Fußball werden."],
+  ["Essen und Alltag", "Welches Gemüse lässt Menschen beim Schneiden oft weinen?", ["Zwiebel", "Knoblauch", "Lauch", "Paprika"], [], "Schuld ist ein Gas, das die Augen reizt."],
+  ["Essen und Alltag", "Welche Knolle kam im 16. Jahrhundert aus Südamerika nach Europa?", ["Kartoffel", "Rübe", "Rettich", "Sellerie"], [], "Ursprünglich wurde sie in den Anden angebaut."],
+  ["Essen und Alltag", "Aus welcher Pflanze wird Zucker in Deutschland meist gewonnen?", ["Zuckerrübe", "Zuckerrohr", "Mais", "Ahorn"], [], "In tropischen Ländern nutzt man eher Zuckerrohr."],
+  ["Essen und Alltag", "Welches Getränk wird aus gerösteten Bohnen aufgebrüht?", ["Kaffee", "Tee", "Kakao", "Mate"], [], "Kaffee stammt ursprünglich aus Äthiopien."],
+  ["Essen und Alltag", "Wie heißt ein Kaffee mit viel aufgeschäumter Milch in einem Glas?", ["Latte Macchiato", "Espresso", "Americano", "Ristretto"], ["Latte"], "Macchiato bedeutet gefleckt."],
+  ["Essen und Alltag", "Woher stammt der Tee ursprünglich?", ["China", "Indien", "England", "Japan"], [], "Der Legende nach entdeckte ihn ein chinesischer Kaiser."],
+  ["Essen und Alltag", "Welches Gewürz gibt Currypulver seine gelbe Farbe?", ["Kurkuma", "Safran", "Paprika", "Ingwer"], ["Gelbwurz"], "Kurkuma wird auch Gelbwurz genannt."],
+  ["Essen und Alltag", "Was misst man beim Backen oft in „Prisen“?", ["Salz", "Mehl", "Milch", "Eier"], [], "Eine Prise ist so viel, wie man zwischen zwei Fingern halten kann."],
+  ["Essen und Alltag", "Was braucht ein Hefeteig, damit er aufgeht?", ["Wärme", "Kälte", "Essig", "Salz"], [], "Die Hefe bildet dann Kohlendioxid."],
+  ["Essen und Alltag", "Wie viele Monate haben 31 Tage?", ["7", "6", "5", "8"], ["sieben"], "Januar, März, Mai, Juli, August, Oktober und Dezember."],
+  ["Essen und Alltag", "Wie viele Sekunden hat eine Stunde?", ["3600", "360", "6000", "1000"], [], "60 mal 60 Sekunden."],
+  ["Essen und Alltag", "Welcher Monat hat in einem normalen Jahr nur 28 Tage?", ["Februar", "Januar", "April", "November"], [], "Im Schaltjahr hat er 29 Tage."],
+  ["Essen und Alltag", "Wie heißt der erste Tag der Woche nach der deutschen Norm?", ["Montag", "Sonntag", "Samstag", "Dienstag"], [], "In den USA beginnt die Woche oft am Sonntag."],
+  ["Essen und Alltag", "Welche Farbe entsteht, wenn man Rot und Weiß mischt?", ["Rosa", "Orange", "Lila", "Braun"], ["Pink"], "Je mehr Weiß, desto heller das Rosa."],
+  ["Essen und Alltag", "Welche Farbe entsteht, wenn man Rot und Gelb mischt?", ["Orange", "Grün", "Braun", "Lila"], [], "Rot, Gelb und Blau sind die klassischen Grundfarben im Farbkasten."],
+  ["Essen und Alltag", "Wie heißt das Fest, an dem Kinder Eier suchen?", ["Ostern", "Pfingsten", "Weihnachten", "Erntedank"], [], "Der Osterhase versteckt die Eier."],
+  ["Essen und Alltag", "An welchem Tag wird in Deutschland der Tag der Deutschen Einheit gefeiert?", ["3. Oktober", "9. November", "1. Mai", "17. Juni"], ["3.10.", "dritter Oktober"], "Er ist seit 1990 Nationalfeiertag."],
+  ["Essen und Alltag", "Welche Nummer wählt man in Europa für Notruf, Feuerwehr und Rettungsdienst?", ["112", "110", "911", "116"], [], "Die 110 ist in Deutschland der Polizeinotruf."],
+  ["Essen und Alltag", "Welche Farbe hat in Deutschland ein Briefkasten der Post?", ["Gelb", "Rot", "Blau", "Grün"], [], "In Großbritannien sind sie rot."],
+  ["Essen und Alltag", "Wie viele Karten hat ein normales Skatblatt?", ["32", "52", "36", "24"], ["zweiunddreißig"], "Beim Skat spielen drei Personen."],
+  ["Essen und Alltag", "Wie viele Punkte hat ein Würfel insgesamt?", ["21", "18", "24", "36"], ["einundzwanzig"], "Gegenüberliegende Seiten ergeben zusammen immer sieben."],
+  ["Essen und Alltag", "Wie viele Felder hat ein klassisches Sudoku?", ["81", "64", "100", "72"], ["einundachtzig"], "Neun mal neun Felder."],
+  ["Essen und Alltag", "Was zeigt eine Sanduhr an?", ["Eine Zeitspanne", "Die Uhrzeit", "Die Temperatur", "Das Gewicht"], ["Zeit"], "Beim Eierkochen ist sie ein beliebter Helfer."],
+  ["Sprache", "Was ist das Gegenteil von „hoch“?", ["tief", "breit", "lang", "dick"], ["niedrig"], "Je nach Zusammenhang passt auch niedrig."],
+  ["Sprache", "Welches Wort ist ein Palindrom?", ["Otto", "Anna-Lena", "Hannes", "Ruder"], [], "Auch Anna und Rentner sind Palindrome."],
+  ["Sprache", "Was bedeutet das englische Wort „library“?", ["Bibliothek", "Buchhandlung", "Labor", "Freiheit"], ["Bücherei"], "Eine Buchhandlung heißt auf Englisch bookshop."],
+  ["Sprache", "Was bedeutet das englische Wort „become“?", ["werden", "bekommen", "kommen", "bleiben"], [], "Bekommen heißt auf Englisch get oder receive."],
+  ["Sprache", "Was bedeutet das französische Wort „merci“?", ["danke", "bitte", "hallo", "tschüss"], [], "Bitte heißt auf Französisch s'il vous plaît."],
+  ["Sprache", "Was bedeutet das italienische Wort „ciao“?", ["hallo und tschüss", "danke", "bitte", "guten Appetit"], ["hallo", "tschüss"], "Es stammt von einem venezianischen Wort für „Ihr Diener“."],
+  ["Sprache", "Wie sagt man auf Spanisch „danke“?", ["gracias", "por favor", "hola", "adiós"], [], "Die Antwort darauf lautet de nada."],
+  ["Sprache", "Welches deutsche Wort für ein Gefühl der Furcht benutzt man auch im Englischen?", ["Angst", "Ruhe", "Freude", "Heimat"], [], "Auch Kindergarten und Wanderlust sind ins Englische gewandert."],
+  ["Sprache", "Welcher Buchstabe kommt im Deutschen am häufigsten vor?", ["E", "A", "N", "S"], [], "Danach folgen meist N und I."],
+  ["Sprache", "Wie viele Vokale hat das deutsche Alphabet ohne Umlaute?", ["5", "6", "4", "7"], ["fünf"], "A, E, I, O und U."],
+  ["Sprache", "Wie nennt man ein Wort mit gleicher Bedeutung wie ein anderes?", ["Synonym", "Antonym", "Homonym", "Akronym"], [], "Ein Antonym ist ein Gegenwort."],
+  ["Sprache", "Wie nennt man ein Wort mit gegenteiliger Bedeutung?", ["Antonym", "Synonym", "Pseudonym", "Anagramm"], ["Gegenwort"], "Groß und klein sind Antonyme."],
+  ["Sprache", "Wie nennt man einen ausgedachten Namen, unter dem jemand schreibt?", ["Pseudonym", "Synonym", "Autogramm", "Akronym"], ["Künstlername", "Deckname"], "Mark Twain hieß eigentlich Samuel Clemens."],
+  ["Sprache", "Wie nennt man ein Wort, das aus den Anfangsbuchstaben anderer Wörter gebildet wird?", ["Akronym", "Anagramm", "Palindrom", "Synonym"], ["Abkürzung"], "Ein Beispiel ist Laser."],
+  ["Sprache", "Wie nennt man ein Wort, das man aus den umgestellten Buchstaben eines anderen bildet?", ["Anagramm", "Palindrom", "Akronym", "Homonym"], [], "Aus Leben wird zum Beispiel Nebel."],
+  ["Sprache", "Wofür steht die Abkürzung „z. B.“?", ["zum Beispiel", "zur Beachtung", "zuerst bitte", "zum Besuch"], [], "Abkürzungen mit Punkt schreibt man mit kleinem Leerzeichen."],
+  ["Sprache", "Wofür steht die Abkürzung „usw.“?", ["und so weiter", "und sonst wer", "unter Sonderwert", "und sehr wichtig"], [], "Ähnlich ist etc. aus dem Lateinischen."],
+  ["Sprache", "Was bedeutet die Redewendung „jemandem einen Bären aufbinden“?", ["Jemanden anlügen", "Jemandem helfen", "Jemanden erschrecken", "Jemandem etwas schenken"], ["anlügen", "veräppeln", "etwas Unwahres erzählen"], "Gemeint ist eine erfundene Geschichte."],
+  ["Sprache", "Was bedeutet „Tomaten auf den Augen haben“?", ["Etwas Offensichtliches nicht sehen", "Müde sein", "Weinen", "Wütend sein"], ["etwas übersehen", "nichts sehen"], "Man sieht dann buchstäblich nichts mehr."],
+  ["Sprache", "Was bedeutet „ins Fettnäpfchen treten“?", ["Etwas Peinliches sagen oder tun", "Viel essen", "Ausrutschen", "Geld verlieren"], ["sich blamieren", "Fauxpas"], "Früher stand in Bauernhäusern oft ein Napf mit Fett am Ofen – wer hineintrat, machte Ärger."],
+  ["Sprache", "Was bedeutet „die Katze im Sack kaufen“?", ["Etwas ungeprüft kaufen", "Ein Haustier kaufen", "Zu viel bezahlen", "Etwas verschenken"], ["etwas ungesehen kaufen"], "Auf Märkten wurde angeblich statt eines Ferkels eine Katze verkauft."],
+  ["Sprache", "Was bedeutet „Schwein haben“?", ["Glück haben", "Dreckig sein", "Hunger haben", "Pech haben"], ["Glück"], "Bei alten Wettkämpfen gab es für den Letzten oft ein Schwein als Trostpreis."],
+  ["Sprache", "Wie lautet das Sprichwort: „Morgenstund hat …“?", ["Gold im Mund", "Silber im Haar", "Brot im Korb", "Ruh im Haus"], ["Gold im Munde"], "Gemeint ist: Wer früh aufsteht, schafft viel."],
+  ["Sprache", "Wie endet das Sprichwort „Der Apfel fällt nicht weit …“?", ["vom Stamm", "vom Baum", "vom Ast", "vom Korb"], ["vom Stamme"], "Gemeint ist, dass Kinder ihren Eltern ähneln."],
+  ["Sprache", "Wie endet das Sprichwort „Wer anderen eine Grube gräbt …“?", ["fällt selbst hinein", "hat viel Arbeit", "findet einen Schatz", "braucht eine Schaufel"], ["fällt selbst rein"], "Das Sprichwort stammt aus der Bibel."],
+  ["Sprache", "Wie endet das Sprichwort „Übung macht …“?", ["den Meister", "den Kenner", "die Kunst", "das Glück"], ["Meister"], "Ein Sprichwort für Geduld und Fleiß."],
+  ["Sprache", "Aus welcher Sprache stammt das Wort „Karaoke“?", ["Japanisch", "Chinesisch", "Koreanisch", "Englisch"], [], "Es bedeutet ungefähr „leeres Orchester“."],
+  ["Sprache", "Aus welcher Sprache stammt das Wort „Schokolade“ ursprünglich?", ["Aztekisch", "Spanisch", "Französisch", "Arabisch"], ["Nahuatl"], "Es geht auf das Nahuatl-Wort xocolatl zurück."],
+  ["Sprache", "Aus welcher Sprache stammt das Wort „Iglu“?", ["Inuktitut", "Russisch", "Finnisch", "Isländisch"], ["Inuit-Sprache", "Inuit"], "Iglu heißt dort einfach Haus."],
+  ["Sprache", "Welche Sprache wird in Brasilien gesprochen?", ["Portugiesisch", "Spanisch", "Brasilianisch", "Englisch"], [], "Brasilien war eine portugiesische Kolonie."],
+  ["Sprache", "Wie viele Amtssprachen hat die Schweiz?", ["4", "3", "2", "5"], ["vier"], "Deutsch, Französisch, Italienisch und Rätoromanisch."],
+  ["Sprache", "In welcher Sprache wurde das Neue Testament ursprünglich geschrieben?", ["Griechisch", "Latein", "Hebräisch", "Aramäisch"], ["Altgriechisch"], "Luther übersetzte es 1522 ins Deutsche."],
+  ["Kunst und Literatur", "Wer malte die „Mona Lisa“?", ["Leonardo da Vinci", "Michelangelo", "Raffael", "Rembrandt"], ["da Vinci", "Leonardo"], "Das Bild hängt im Louvre in Paris."],
+  ["Kunst und Literatur", "Wer malte die Decke der Sixtinischen Kapelle?", ["Michelangelo", "Leonardo da Vinci", "Raffael", "Tizian"], [], "Er arbeitete rund vier Jahre daran."],
+  ["Kunst und Literatur", "Welcher Maler schnitt sich der Überlieferung nach einen Teil seines Ohres ab?", ["Vincent van Gogh", "Pablo Picasso", "Claude Monet", "Paul Gauguin"], ["van Gogh"], "Zu seinen Lebzeiten verkaufte er kaum Bilder."],
+  ["Kunst und Literatur", "Wer malte „Die Sternennacht“?", ["Vincent van Gogh", "Edvard Munch", "Claude Monet", "Salvador Dalí"], ["van Gogh"], "Er malte es 1889 in einer Heilanstalt."],
+  ["Kunst und Literatur", "Wer malte „Der Schrei“?", ["Edvard Munch", "Vincent van Gogh", "Gustav Klimt", "Egon Schiele"], ["Munch"], "Munch stammte aus Norwegen."],
+  ["Kunst und Literatur", "Wer malte „Der Kuss“ mit viel Blattgold?", ["Gustav Klimt", "Egon Schiele", "Franz Marc", "Paul Klee"], ["Klimt"], "Das Bild hängt im Belvedere in Wien."],
+  ["Kunst und Literatur", "Welcher spanische Künstler war Mitbegründer des Kubismus?", ["Pablo Picasso", "Salvador Dalí", "Joan Miró", "Francisco Goya"], ["Picasso"], "Sein Bild Guernica ist ein Mahnmal gegen den Krieg."],
+  ["Kunst und Literatur", "Welcher Maler ist für zerfließende Uhren bekannt?", ["Salvador Dalí", "René Magritte", "Pablo Picasso", "Joan Miró"], ["Dalí", "Dali"], "Das Bild heißt „Die Beständigkeit der Erinnerung“."],
+  ["Kunst und Literatur", "Welcher Maler malte viele Bilder von Seerosen in seinem Garten?", ["Claude Monet", "Edgar Degas", "Paul Cézanne", "Auguste Renoir"], ["Monet"], "Sein Garten liegt in Giverny bei Paris."],
+  ["Kunst und Literatur", "Welcher deutsche Maler ist für blaue Pferde bekannt?", ["Franz Marc", "August Macke", "Max Beckmann", "Otto Dix"], ["Marc"], "Er gehörte zur Gruppe Der Blaue Reiter."],
+  ["Kunst und Literatur", "Wie heißt die berühmte Skulptur von Michelangelo in Florenz?", ["David", "Der Denker", "Moses", "Venus"], [], "Sie ist über fünf Meter hoch."],
+  ["Kunst und Literatur", "Wer schuf die Skulptur „Der Denker“?", ["Auguste Rodin", "Michelangelo", "Donatello", "Bernini"], ["Rodin"], "Ursprünglich war sie Teil eines großen Höllentors."],
+  ["Kunst und Literatur", "Wer schrieb „Faust“?", ["Johann Wolfgang von Goethe", "Friedrich Schiller", "Heinrich Heine", "Gotthold Ephraim Lessing"], ["Goethe"], "Goethe arbeitete fast 60 Jahre daran."],
+  ["Kunst und Literatur", "Wer schrieb „Wilhelm Tell“?", ["Friedrich Schiller", "Goethe", "Kleist", "Lessing"], ["Schiller"], "Tell muss einen Apfel vom Kopf seines Sohnes schießen."],
+  ["Kunst und Literatur", "Wer schrieb „Romeo und Julia“?", ["William Shakespeare", "Charles Dickens", "Goethe", "Molière"], ["Shakespeare"], "Die Geschichte spielt in Verona."],
+  ["Kunst und Literatur", "Welche Brüder sammelten Märchen wie „Hänsel und Gretel“?", ["Brüder Grimm", "Brüder Wright", "Brüder Mann", "Brüder Humboldt"], ["Grimm", "Gebrüder Grimm"], "Die erste Ausgabe erschien 1812."],
+  ["Kunst und Literatur", "Welcher dänische Dichter schrieb „Die kleine Meerjungfrau“?", ["Hans Christian Andersen", "Astrid Lindgren", "Brüder Grimm", "Selma Lagerlöf"], ["Andersen"], "In Kopenhagen steht eine Statue der Meerjungfrau."],
+  ["Kunst und Literatur", "Welche Autorin erfand Pippi Langstrumpf?", ["Astrid Lindgren", "Cornelia Funke", "Enid Blyton", "Selma Lagerlöf"], ["Lindgren"], "Pippi hat ein Pferd namens Kleiner Onkel."],
+  ["Kunst und Literatur", "Wer schrieb „Emil und die Detektive“?", ["Erich Kästner", "Michael Ende", "Otfried Preußler", "James Krüss"], ["Kästner"], "Die Geschichte spielt in Berlin."],
+  ["Kunst und Literatur", "Wer schrieb „Die unendliche Geschichte“?", ["Michael Ende", "Erich Kästner", "Cornelia Funke", "Paul Maar"], ["Ende"], "Auch „Momo“ und „Jim Knopf“ stammen von ihm."],
+  ["Kunst und Literatur", "Wer schrieb „Der Räuber Hotzenplotz“?", ["Otfried Preußler", "Michael Ende", "Erich Kästner", "Janosch"], ["Preußler", "Preussler"], "Von ihm stammt auch „Krabat“."],
+  ["Kunst und Literatur", "Wer schrieb die Bildergeschichte „Max und Moritz“?", ["Wilhelm Busch", "Heinrich Hoffmann", "Erich Kästner", "Brüder Grimm"], ["Busch"], "Die beiden spielen sieben Streiche."],
+  ["Kunst und Literatur", "Wer schrieb den „Struwwelpeter“?", ["Heinrich Hoffmann", "Wilhelm Busch", "Theodor Storm", "Hans Fallada"], ["Hoffmann"], "Hoffmann war Arzt in Frankfurt."],
+  ["Kunst und Literatur", "Wie heißt der Detektiv mit der Pfeife aus der Baker Street?", ["Sherlock Holmes", "Hercule Poirot", "Miss Marple", "Kommissar Maigret"], ["Holmes"], "Sein Freund heißt Dr. Watson."],
+  ["Kunst und Literatur", "Welche Autorin erfand die Detektive Hercule Poirot und Miss Marple?", ["Agatha Christie", "J. K. Rowling", "Jane Austen", "Enid Blyton"], ["Christie"], "Sie gilt als meistverkaufte Krimiautorin."],
+  ["Kunst und Literatur", "Wer schrieb „Der kleine Prinz“?", ["Antoine de Saint-Exupéry", "Victor Hugo", "Jules Verne", "Albert Camus"], ["Saint-Exupéry", "Saint Exupery"], "Der Autor war auch Pilot."],
+  ["Kunst und Literatur", "Wer schrieb „In 80 Tagen um die Welt“?", ["Jules Verne", "Mark Twain", "Robert Louis Stevenson", "H. G. Wells"], ["Verne"], "Der Held heißt Phileas Fogg."],
+  ["Kunst und Literatur", "Wer schrieb „Die Schatzinsel“?", ["Robert Louis Stevenson", "Daniel Defoe", "Jules Verne", "Mark Twain"], ["Stevenson"], "Der Pirat heißt Long John Silver."],
+  ["Kunst und Literatur", "Wer schrieb „Robinson Crusoe“?", ["Daniel Defoe", "Jonathan Swift", "Jules Verne", "Charles Dickens"], ["Defoe"], "Robinsons Gefährte heißt Freitag."],
+  ["Kunst und Literatur", "Wer schrieb „Die Abenteuer des Tom Sawyer“?", ["Mark Twain", "Jack London", "Charles Dickens", "Herman Melville"], ["Twain"], "Toms Freund heißt Huckleberry Finn."],
+  ["Kunst und Literatur", "Wer schrieb „Moby Dick“?", ["Herman Melville", "Jack London", "Ernest Hemingway", "Edgar Allan Poe"], ["Melville"], "Der Kapitän heißt Ahab."],
+  ["Kunst und Literatur", "Wer schrieb „Eine Weihnachtsgeschichte“ mit Ebenezer Scrooge?", ["Charles Dickens", "Oscar Wilde", "Lewis Carroll", "Mark Twain"], ["Dickens"], "Scrooge wird von drei Geistern besucht."],
+  ["Kunst und Literatur", "Wer schrieb „Alice im Wunderland“?", ["Lewis Carroll", "Charles Dickens", "J. M. Barrie", "C. S. Lewis"], ["Carroll"], "Alice folgt einem weißen Kaninchen."],
+  ["Kunst und Literatur", "Wie heißt der Junge, der nicht erwachsen werden will?", ["Peter Pan", "Pinocchio", "Oliver Twist", "Tom Sawyer"], [], "Er lebt im Nimmerland."],
+  ["Kunst und Literatur", "Wessen Nase wächst, wenn er lügt?", ["Pinocchio", "Peter Pan", "Rumpelstilzchen", "Pumuckl"], [], "Pinocchio ist eine Holzpuppe."],
+  ["Kunst und Literatur", "In welchem Museum hängt die Mona Lisa?", ["Louvre", "Prado", "Uffizien", "Rijksmuseum"], [], "Das Museum hat eine gläserne Pyramide."],
+  ["Kunst und Literatur", "Wer schrieb das Tagebuch, das sie in einem Versteck in Amsterdam führte?", ["Anne Frank", "Sophie Scholl", "Hannah Arendt", "Marie Curie"], ["Anne"], "Das Haus ist heute ein Museum."],
+  ["Kunst und Literatur", "Welcher Dichter schrieb „Die Loreley“?", ["Heinrich Heine", "Goethe", "Schiller", "Eichendorff"], ["Heine"], "Der Felsen liegt am Rhein."],
+  ["Kunst und Literatur", "Wie heißt der Kobold mit roten Haaren aus den Geschichten von Ellis Kaut?", ["Pumuckl", "Rumpelstilzchen", "Sams", "Urmel"], [], "Er lebt beim Schreinermeister Eder."],
+  ["Kunst und Literatur", "Wer schrieb die Bücher über das „Sams“?", ["Paul Maar", "Michael Ende", "Janosch", "Kirsten Boie"], ["Maar"], "Das Sams hat Wunschpunkte im Gesicht."]
 ];
-const BANK_CATS = { geografie: "Geografie", erdkunde: "Geografie", länder: "Geografie", tiere: "Tiere", tier: "Tiere", natur: "Tiere", wissenschaft: "Wissenschaft", physik: "Wissenschaft", chemie: "Wissenschaft", biologie: "Wissenschaft", körper: "Wissenschaft", weltraum: "Wissenschaft", geschichte: "Geschichte", sport: "Sport", fußball: "Sport", fussball: "Sport", film: "Film und Musik", musik: "Film und Musik", filme: "Film und Musik", essen: "Essen und Alltag", alltag: "Essen und Alltag", küche: "Essen und Alltag", sprache: "Sprache", deutsch: "Sprache" };
+const BANK_CATS = { geografie: "Geografie", erdkunde: "Geografie", länder: "Geografie", laender: "Geografie", städte: "Geografie", hauptstädte: "Geografie", reisen: "Geografie", welt: "Geografie",
+  tiere: "Tiere", tier: "Tiere", haustiere: "Tiere", natur: ["Natur", "Tiere"], pflanzen: "Natur", bäume: "Natur", wetter: "Natur", umwelt: "Natur", garten: "Natur",
+  wissenschaft: "Wissenschaft", physik: "Wissenschaft", chemie: "Wissenschaft", biologie: ["Wissenschaft", "Tiere", "Natur"], körper: "Wissenschaft", mensch: "Wissenschaft", medizin: "Wissenschaft", weltraum: "Wissenschaft", astronomie: "Wissenschaft", mathe: "Wissenschaft", mathematik: "Wissenschaft",
+  technik: "Technik", erfindungen: "Technik", computer: "Technik", internet: "Technik", verkehr: "Technik", autos: "Technik",
+  geschichte: "Geschichte", politik: "Geschichte", sport: "Sport", fußball: "Sport", fussball: "Sport", olympia: "Sport", spiele: ["Sport", "Essen und Alltag"],
+  film: "Film und Musik", filme: "Film und Musik", musik: "Film und Musik", kino: "Film und Musik", serien: "Film und Musik", fernsehen: "Film und Musik", disney: "Film und Musik",
+  kunst: "Kunst und Literatur", literatur: "Kunst und Literatur", bücher: "Kunst und Literatur", buecher: "Kunst und Literatur", malerei: "Kunst und Literatur", märchen: "Kunst und Literatur", kultur: ["Kunst und Literatur", "Film und Musik"],
+  essen: "Essen und Alltag", trinken: "Essen und Alltag", alltag: "Essen und Alltag", küche: "Essen und Alltag", kochen: "Essen und Alltag",
+  sprache: "Sprache", sprachen: "Sprache", deutsch: "Sprache", wörter: "Sprache", sprichwörter: "Sprache", englisch: "Sprache" };
 function bankFor(category) {
   const words = qNorm(category).split(" ");
-  const hit = new Set(); words.forEach(w => { if (BANK_CATS[w]) hit.add(BANK_CATS[w]); });
+  const hit = new Set(); words.forEach(w => { [].concat(BANK_CATS[w] || []).forEach(c => hit.add(c)); });
   if (/film/.test(qNorm(category))) hit.add("Film und Musik");
   const list = hit.size ? BANK.filter(b => hit.has(b[0])) : BANK;
   return list.length ? list : BANK;
@@ -913,7 +1357,7 @@ function bankTake(n, category, exclude) {
     used = used.filter(q => !pool.some(b => b[1] === q));
     pick = pick.concat(shuffle(pool.filter(b => !pick.includes(b) && !exclude.includes(qNorm(b[1])))).slice(0, n - pick.length));
   }
-  store("zq_bankUsed", used.concat(pick.map(b => b[1])).slice(-400));
+  store("zq_bankUsed", used.concat(pick.map(b => b[1])).slice(-1000));   // merkt sich alle schon gestellten Fragen
   return pick.map(b => cleanQuestion({ question: b[1], options: b[2], correct: 0, answer: b[2][0], aliases: b[3], info: b[4] })).filter(Boolean);
 }
 function cleanQuestion(x) {
@@ -1014,6 +1458,35 @@ async function gemini(prompt, system, timeoutMs) {
     try { return JSON.parse(txt); } catch (e) { const m = txt.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); const x = new Error("Antwort war kein JSON"); x.next = true; throw x; }
   });
 }
+// Unterthemen einer Kategorie: einmal von Gemini holen, auf dem Handy merken und reihum verwenden.
+// So fragt Gemini nicht immer nach denselben „Klassikern“ einer Kategorie.
+async function subtopics(category) {
+  const k = qNorm(category);
+  let all = load("zq_subs", {}); if (!all || typeof all !== "object" || Array.isArray(all)) all = {};
+  let e = all[k];
+  if (!e || !Array.isArray(e.list) || e.list.length < 12) {
+    try {
+      const d = await gemini(`Kategorie für ein Quiz: ${category}\nNenne 60 verschiedene, möglichst unterschiedliche und konkrete Unterthemen dieser Kategorie, zu denen man gute Quizfragen stellen kann – von bekannt bis ausgefallen, aus verschiedenen Ländern, Zeiten und Bereichen. Jedes Unterthema 1 bis 5 Wörter.\nAntworte nur als JSON: {"topics":["…"]}`,
+        "Du hilfst beim Planen eines abwechslungsreichen Quiz und antwortest nur mit validem JSON.", 40000);
+      const list = Array.from(new Set((Array.isArray(d.topics) ? d.topics : []).map(t => String(t || "").replace(/[<>"]/g, "").trim().slice(0, 60)).filter(Boolean)));
+      if (list.length < 12) return [];
+      e = { list, used: {}, t: Date.now() };
+      all[k] = e;
+      const keys = Object.keys(all); if (keys.length > 40) keys.sort((a, b) => (all[a].t || 0) - (all[b].t || 0)).slice(0, keys.length - 40).forEach(x => delete all[x]);
+      store("zq_subs", all);
+    } catch (x) { return []; }
+  }
+  return e.list;
+}
+// Die am seltensten benutzten Themen nehmen (bei Gleichstand zufällig) und als benutzt merken
+function pickTopics(list, n, key) {
+  let all = load("zq_subs", {}); if (!all || typeof all !== "object") all = {};
+  if (key && !all[key]) all[key] = { used: {}, t: Date.now() };
+  const e = (key && all[key]) || { used: {} }; e.used = e.used || {};
+  const pick = shuffle(list).sort((a, b) => (e.used[a] || 0) - (e.used[b] || 0)).slice(0, n);
+  if (key) { pick.forEach(t => e.used[t] = (e.used[t] || 0) + 1); store("zq_subs", all); }
+  return pick;
+}
 async function geminiQuestions(count, cfg, already) {
   const hist = load("zq_hist", []);
   const cat = qNorm(cfg.category);
@@ -1021,15 +1494,22 @@ async function geminiQuestions(count, cfg, already) {
   const avoid = [...same.slice(-110).map(h => h.q), ...already.map(x => x.question)].slice(-130);
   const usedA = Array.from(new Set([...same.slice(-250).map(h => h.a), ...already.map(x => x.answer)].filter(Boolean))).slice(-150);
   // Breite Kategorien: zufällige Wissensgebiete vorgeben, sonst kommen immer dieselben „Klassiker“
-  const FIELDS = ["Astronomie", "Botanik", "Meeresbiologie", "Insekten", "Vögel", "Erfindungen", "Architektur", "Malerei", "Klassische Musik", "Popmusik", "Kinofilme", "Zeichentrick", "Literatur", "Märchen und Sagen", "Mythologie", "Antike", "Mittelalter", "Entdeckungsreisen", "Deutsche Geschichte", "Weltgeschichte", "Flaggen", "Hauptstädte abseits Europas", "Flüsse und Seen", "Gebirge und Vulkane", "Inseln", "Wetter und Klima", "Chemie im Alltag", "Physik im Alltag", "Menschlicher Körper", "Medizin", "Ernährung", "Gewürze", "Getränke", "Backen und Kochen", "Sprichwörter", "Wortherkunft", "Fremdsprachen", "Mathematik und Zahlen", "Technik", "Computer und Internet", "Raumfahrt", "Autos und Verkehr", "Eisenbahn", "Schifffahrt", "Luftfahrt", "Olympische Spiele", "Fußball", "Wintersport", "Ballsportarten", "Brettspiele und Spielzeug", "Comics", "Mode", "Berufe", "Feiertage und Bräuche", "Religionen der Welt", "Wirtschaft und Geld", "Rekorde", "Edelsteine und Mineralien", "Dinosaurier", "Haustiere", "Bauernhof", "Wald", "Wüste", "Polargebiete", "Ozeane"];
+  const FIELDS = ["Astronomie", "Botanik", "Meeresbiologie", "Insekten", "Vögel", "Erfindungen", "Architektur", "Malerei", "Klassische Musik", "Popmusik", "Kinofilme", "Zeichentrick", "Literatur", "Märchen und Sagen", "Mythologie", "Antike", "Mittelalter", "Entdeckungsreisen", "Deutsche Geschichte", "Weltgeschichte", "Flaggen", "Hauptstädte abseits Europas", "Flüsse und Seen", "Gebirge und Vulkane", "Inseln", "Wetter und Klima", "Chemie im Alltag", "Physik im Alltag", "Menschlicher Körper", "Medizin", "Ernährung", "Gewürze", "Getränke", "Backen und Kochen", "Sprichwörter", "Wortherkunft", "Fremdsprachen", "Mathematik und Zahlen", "Technik", "Computer und Internet", "Raumfahrt", "Autos und Verkehr", "Eisenbahn", "Schifffahrt", "Luftfahrt", "Olympische Spiele", "Fußball", "Wintersport", "Ballsportarten", "Brettspiele und Spielzeug", "Comics", "Mode", "Berufe", "Feiertage und Bräuche", "Religionen der Welt", "Wirtschaft und Geld", "Rekorde", "Edelsteine und Mineralien", "Dinosaurier", "Haustiere", "Bauernhof", "Wald", "Wüste", "Polargebiete", "Ozeane", "Opern und Musicals", "Fernsehserien", "Videospiele", "Fotografie", "Bildhauerei", "Philosophie", "Erfinderinnen und Forscherinnen", "Archäologie", "Pharaonen", "Römer", "Wikinger", "Ritter und Burgen", "Piraten", "Könige und Königinnen", "Amerikanische Geschichte", "Asiatische Kulturen", "Afrikanische Länder", "Südamerika", "Ozeanien", "Städte Deutschlands", "Österreich und Schweiz", "Dialekte", "Zeitungen und Medien", "Werbung und Marken", "Süßigkeiten", "Obst und Gemüse", "Käse und Brot", "Kaffee und Tee", "Kräuter und Heilpflanzen", "Pilze", "Blumen", "Bäume", "Reptilien", "Fische", "Säugetiere", "Haie und Wale", "Gesteine", "Erdbeben und Vulkane", "Sterne und Sternbilder", "Planeten", "Zeitmessung und Kalender", "Maße und Einheiten", "Rätsel und Logik", "Musikinstrumente", "Tanz", "Zirkus und Zauberei", "Kinderbücher", "Comics und Trickfilme", "Weltwunder", "Brücken und Türme", "Flughäfen und Flugzeuge", "Erfindungen im Haushalt", "Geld und Münzen", "Briefmarken und Post", "Kleidung und Stoffe", "Schmuck", "Sprachen der Welt", "Schrift und Alphabete", "Nobelpreise", "Rekordbauten", "Leichtathletik", "Radsport", "Tennis", "Wassersport", "Motorsport"];
   const broad = /allgemein|gemischt|alles|bunt|quer|mix/.test(cat) || !cat;
   const ANGLES = ["eher unbekannte Details", "Gegenstände und Werkzeuge", "Zahlen und Jahreszahlen", "Namen von Personen", "Wo etwas herkommt", "Wie etwas funktioniert", "Begriffe aus der Fachsprache", "Rekorde und Superlative", "Herkunft und Geschichte", "Zahlen und Mengen", "Orte und Länder", "Personen und Erfinder", "Alltag und Kurioses", "Namen und Begriffe", "Natur und Umwelt", "Ursprung von Wörtern", "berühmte Ereignisse", "Farben, Formen und Materialien", "Regeln und Besonderheiten", "Tiere und Pflanzen darin", "moderne Zeit", "früher und heute"];
+  const n = Math.min(24, count * 2 + 4);
+  // Für jede Frage ein eigenes Thema und einen eigenen Blickwinkel vorgeben → viel mehr Abwechslung
+  let topics = broad ? pickTopics(FIELDS, n, "*allgemein") : [];
+  if (!broad) { const subs = await subtopics(cfg.category); if (subs.length) topics = pickTopics(subs, n, cat); }
+  const angles = shuffle(ANGLES.concat(ANGLES)).slice(0, n);
+  const plan = topics.length
+    ? "Jede Frage bekommt ihr eigenes Thema und ihren eigenen Blickwinkel (halte dich genau an diesen Plan):\n" + topics.map((t, i) => `${i + 1}. ${t} – ${angles[i]}`).join("\n") + "\n"
+    : `Verteile die Fragen auf verschiedene Unterthemen der Kategorie und nutze diese Blickwinkel: ${shuffle(ANGLES).slice(0, 6).join(", ")}. Höchstens zwei Fragen pro Blickwinkel.\n`;
   const prompt =
-    `Erstelle ${Math.min(24, count * 2 + 4)} neue Quizfragen auf Deutsch.\n` +
+    `Erstelle ${topics.length || n} neue Quizfragen auf Deutsch.\n` +
     `Kategorie: ${cfg.category}\nSchwierigkeit: ${DIFFS[cfg.difficulty]}\n` +
     `Zufallszahl für diese Runde: ${Math.floor(Math.random() * 1000000)} – wähle damit ungewöhnliche, nicht naheliegende Themen.\n` +
-    (broad ? `Nimm für jede Frage ein anderes dieser Wissensgebiete (in dieser Reihenfolge): ${shuffle(FIELDS).slice(0, count + 4).join(", ")}.\n`
-      : `Verteile die Fragen auf verschiedene Unterthemen der Kategorie und nutze diese Blickwinkel: ${shuffle(ANGLES).slice(0, 6).join(", ")}. Höchstens zwei Fragen pro Blickwinkel.\n`) +
+    plan +
     "Vermeide die üblichen Standardfragen, die in jedem Quiz vorkommen (z. B. Hauptstadt von Frankreich, größtes Tier, schnellstes Tier).\n" +
     "Regeln:\n" +
     "- Jede Frage hat genau eine eindeutig richtige, kurze Antwort (1 bis 4 Wörter) und ist gut vorlesbar (keine Formeln, keine Tabellen).\n" +
@@ -1059,7 +1539,7 @@ function words(t) { return new Set(qNorm(t).split(" ").filter(w => w.length > 2 
 function overlap(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); }
 function rememberQuestion(q, cat) {
   let h = load("zq_hist", []); if (!Array.isArray(h)) h = [];
-  h.push({ q: q.question, a: q.answer, c: cat }); store("zq_hist", h.slice(-800));
+  h.push({ q: q.question, a: q.answer, c: cat }); store("zq_hist", h.slice(-1500));
 }
 
 /* ============================================================ Antworten prüfen */
@@ -2091,7 +2571,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-15f";
+const APP_VERSION = "2026-12-16b";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
