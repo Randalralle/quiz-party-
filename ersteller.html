@@ -59,7 +59,8 @@ button.sec{background:rgba(127,127,127,.2);color:inherit}
 <script src="qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const APP = location.origin + location.pathname.replace(/ersteller\.html$/, "");
+// Geschenk-Links führen auf die offizielle Adresse (dort wird Pro gespeichert); beim Testen am Rechner auf die eigene
+const APP = location.protocol === "file:" || /^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname.replace(/ersteller\.html$/, "") : "https://quiz-party-47s.pages.dev/";
 const b64u = b => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb = t => { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); };
 const hexId = id => { const h = Array.from(id, b => b.toString(16).padStart(2, "0")).join("").toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4, 8) + "-" + h.slice(8); };

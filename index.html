@@ -572,7 +572,7 @@ const params = new URLSearchParams(location.search);
 // Android-App (Capacitor): eigener kleiner Server auf dem Handy für das Spiel ohne Internet
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LOCALJOIN = params.has("local") || (location.protocol === "http:" && /^87(8[7-9]|9\d)$/.test(location.port));   // Seite kommt vom Host-Handy (Spiel ohne Internet)
-const WEB_URL = String((window.QUIZ_CONFIG || {}).webUrl || "https://randalralle.github.io/quiz-party-/").replace(/\/?$/, "/");
+const WEB_URL = String((window.QUIZ_CONFIG || {}).webUrl || "https://quiz-party-47s.pages.dev/").replace(/\/?$/, "/");
 const LS = {
   call: (m, o) => window.Capacitor.nativePromise("LocalServer", m, o || {}),
   on: (e, cb) => window.Capacitor.addListener("LocalServer", e, cb)
@@ -2801,7 +2801,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-20c";
+const APP_VERSION = "2026-12-20d";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -2873,7 +2873,9 @@ const standalone = () => (window.matchMedia && matchMedia("(display-mode: standa
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 // iPhone: Eine zum Home-Bildschirm hinzugefügte App hat einen eigenen Speicher (Stimmen, Pro). Deshalb dort erst installieren.
 const iosBrowser = () => isIOS && !standalone() && location.protocol === "https:";
-const appUrl = () => NATIVE || LOCALJOIN ? WEB_URL : location.origin + location.pathname.replace(/index\.html$/, "");
+// Teilen/Installieren zeigt immer auf die offizielle Adresse (Cloudflare); nur beim Testen am Rechner auf die eigene
+const DEV_HOST = location.protocol === "file:" || /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+const appUrl = () => NATIVE || LOCALJOIN || !DEV_HOST ? WEB_URL : location.origin + location.pathname.replace(/index\.html$/, "");
 function installHow() { return standalone() ? tr("install.installed") : installEvt ? tr("install.txt") : isIOS ? tr("install.ios2") : tr("install.android"); }
 function installRender() {
   const apk = $("bApk");
