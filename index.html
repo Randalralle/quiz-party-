@@ -73,6 +73,29 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
 .switch input{width:24px;height:24px;accent-color:var(--hue)}
 .ntf{display:flex;align-items:center;gap:12px}
+/* Aufbau: Sprach-Pille, Reiter in den Einstellungen, Leiste unten, aufklappbare Karten */
+.hdr{display:flex;align-items:center;gap:8px;min-width:0}
+header .logo{flex:0 0 auto;white-space:nowrap}
+details.card:not([open]){gap:0}
+.lpill{display:flex;align-items:center;gap:2px;height:44px;padding:0 2px 0 10px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:var(--ink)}
+.lpill select{width:auto;max-width:120px;padding:6px 4px;border:0;background:transparent;color:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis}
+.ih{display:flex;align-items:center;gap:10px}
+.ih i,.ntf i,.ptitle i{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--sel);color:var(--selink);font-style:normal}
+details.card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:700;font-size:17px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";flex:0 0 auto;width:9px;height:9px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(45deg);margin:0 6px 4px;transition:transform .2s}
+details.card[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.ptitle{display:flex;align-items:center;gap:10px;flex:1 1 auto}
+.ptitle i{background:var(--acc);color:#0e1433;transform:rotate(-8deg);font-size:18px}
+details.pro>summary .pbadge{margin-left:auto}
+.tabs{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;margin:0 -2px;border-radius:18px;background:color-mix(in srgb,var(--bg2) 82%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border:0;border-radius:13px;background:transparent;color:var(--ink);opacity:.72;font-size:12.5px;font-weight:700;transition:background .2s,opacity .2s,color .2s}
+.tabs button.on{background:var(--acc);color:#0e1433;opacity:1}
+.tabp{display:none;flex-direction:column;gap:14px}.tabp.on{display:flex;animation:tabin .25s ease}
+@keyframes tabin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.setupbar{position:sticky;bottom:0;z-index:20;display:flex;flex-direction:column;gap:8px;margin:0 -16px -48px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg2) 38%)}
+.setupbar .err:empty{display:none}
+.setupbar .btn:not(.go){background:rgba(255,255,255,.12);color:var(--ink)}
 .ntf i{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(127,127,127,.16);color:var(--mut);transition:background .25s,color .25s,transform .25s}
 .ntf .w{opacity:0;transition:opacity .25s}
 #notifyRow:has(input:checked) .ntf i{background:var(--acc);color:#0e1433;transform:rotate(-8deg)}
@@ -162,6 +185,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
   <header>
     <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party</div>
     <div class="hdr"><div class="net" id="net"></div>
+      <label class="lpill" id="langPill" aria-label="Language"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSel"></select></label>
       <button data-i18n-aria="ui.bDesign.aria" class="gear" id="bDesign" aria-label="Design und Töne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
@@ -192,7 +216,6 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 
   <!-- Start -->
   <section id="sHome" class="hero hidden">
-    <div class="row" style="justify-content:flex-end"><label for="langSel" style="font-size:20px" aria-label="Language">🌐</label><select id="langSel" style="flex:0 1 auto;width:auto"></select></div>
     <div id="giftCard" class="card hidden" style="gap:8px;border:2px solid var(--acc)">
       <b data-i18n="gift.title">Dir wurde Quiz-Party Pro geschenkt!</b>
       <div class="hint" data-i18n-html="gift.ios"></div>
@@ -218,19 +241,19 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     </div>
     <button data-i18n="ui.bHost" class="btn go" id="bHost">Quiz hosten</button>
     <div class="card">
-      <h2 data-i18n="ui.t11">Mitspielen</h2>
+      <h2 class="ih"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></i><span data-i18n="ui.t11">Mitspielen</span></h2>
       <div data-i18n="ui.t12" class="hint">Scanne den QR-Code am Host-Handy oder gib den Raumcode ein.</div>
       <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0"><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
     </div>
     <div class="card hidden" id="lobbyCard" style="gap:8px">
-      <div class="row" style="align-items:center;justify-content:space-between"><h2 data-i18n="lobby.title" style="margin:0">Offene Räume</h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻">↻</button></div>
+      <div class="row" style="align-items:center;justify-content:space-between"><h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></i><span data-i18n="lobby.title">Offene Räume</span></h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻">↻</button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="hint" id="lobbyEmpty" data-i18n="lobby.empty">Gerade ist kein öffentlicher Raum offen.</div>
       <label class="switch" id="notifyRow"><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="w" d="M21 4.5c.9 1.2 1.4 2.6 1.5 4M3 4.5C2.1 5.7 1.6 7.1 1.5 8.5"/></svg></i><span data-i18n="notify.toggle">Melden, wenn jemand einen offenen Raum eröffnet</span></span><input type="checkbox" id="notifyOn"></label>
       <div class="hint" id="notifyHint"></div>
     </div>
-    <div class="card" id="appCard" style="gap:10px">
-      <h2 data-i18n="share.title">App installieren und weitergeben</h2>
+    <details class="card more" id="appCard">
+      <summary><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></i><span data-i18n="share.title">App installieren und weitergeben</span></span></summary>
       <div class="hint" id="appInstTxt"></div>
       <button class="btn go hidden" id="bInstall2" type="button" data-i18n="install.btn">App installieren</button>
       <a class="btn small hidden" id="bApk" href="#" style="display:flex;align-items:center;justify-content:center;text-decoration:none" data-i18n="apk.btn">Android-App laden – spielt auch ohne Internet</a>
@@ -240,7 +263,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <div id="appQr" style="background:#fff;padding:10px;border-radius:14px;width:220px;max-width:80%"></div>
         <div class="hint" data-i18n="share.hint" style="text-align:center">Andere scannen den Code mit der Kamera und installieren die App dann genauso.</div>
       </div>
-    </div>
+    </details>
     <div id="fileWarn" class="err hidden"></div>
     <div class="legal"><a href="impressum.html" data-i18n="legal.imprint">Impressum</a> · <a href="datenschutz.html" data-i18n="legal.privacy">Datenschutz</a> · <a href="pro.html">Quiz-Party Pro</a><span id="donateFoot" class="hidden"> · <a id="donateFootA" href="#" target="_blank" rel="noopener" data-i18n="donate.link">♥ Unterstützen</a></span></div>
     <div id="appVer" style="text-align:center;font-size:12px;opacity:.6;padding:10px 0;user-select:none;-webkit-user-select:none"></div>
@@ -248,8 +271,8 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 
   <!-- Einstellungen (Host) -->
   <section id="sSetup" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-    <div class="card" id="proCard" style="gap:8px">
-      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Quiz-Party Pro</h2><span id="proBadge" class="pbadge"></span></div>
+    <details class="card pro" id="proCard">
+      <summary><span class="ptitle"><i aria-hidden="true">★</i>Quiz-Party Pro</span><span id="proBadge" class="pbadge"></span></summary>
       <div class="hint" id="proTxt"></div>
       <div id="proBuyBox" style="display:flex;flex-direction:column;gap:8px">
         <a class="btn go hidden" id="proBuy" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"></a>
@@ -266,6 +289,9 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <div class="hint" id="donateTxt"></div>
         <a class="btn small" id="donateBtn" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="donate.btn">Mit PayPal spenden</span>&nbsp;↗</a>
       </div>
+    </details>
+    <div class="tabs" id="setupTabs" role="tablist"><button type="button" role="tab" data-tab="quiz" class="on" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span data-i18n="tab.quiz">Quiz</span></button><button type="button" role="tab" data-tab="questions"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="tab.questions">Fragen</span></button><button type="button" role="tab" data-tab="sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span data-i18n="tab.sound">Ton</span></button><button type="button" role="tab" data-tab="room"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n="tab.room">Raum</span></button></div>
+    <div class="tabp on" data-tab="quiz">
     <div class="card">
       <h2 data-i18n="ui.t13">Neues Quiz</h2>
       <label data-i18n="ui.t14" class="l" for="cat">Kategorie</label>
@@ -291,12 +317,30 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <option data-i18n="ui.t26" value="90">1,5 Minuten</option><option data-i18n="ui.t27" value="120">2 Minuten</option><option data-i18n="ui.t28" value="-1">Eine Melodie lang</option><option data-i18n="ui.t29" value="0">Unbegrenzt</option>
       </select>
     </div>
+    </div>
+    <div class="tabp" data-tab="questions">
     <div class="card">
-      <h2 data-i18n="ui.t30">Host-Handy</h2>
-      <label class="switch"><span data-i18n="ui.t31">Ich spiele auf diesem Handy mit</span><input type="checkbox" id="hostPlays"></label>
-      <input data-i18n-ph="ui.hostName.ph" type="text" id="hostName" maxlength="20" placeholder="Dein Name" class="hidden">
-      <label class="switch" id="pubRow"><span data-i18n="setup.pub">Raum öffentlich zeigen</span><input type="checkbox" id="pubRoom"></label>
-      <div class="hint" id="pubHint" data-i18n="setup.pubHint">Alle Quiz-Party-Nutzer sehen deinen Raum dann auf der Startseite unter „Offene Räume“ und können beitreten.</div>
+      <h2 data-i18n="ui.t40">Woher kommen die Fragen?</h2>
+      <div class="seg" id="srcSeg"></div>
+      <div id="geminiBox" style="display:flex;flex-direction:column;gap:10px">
+        <div id="gemProOnly" class="err hidden" data-i18n="pro.geminiOnly">KI-Fragen mit Gemini gibt es in Quiz-Party Pro.</div>
+        <div data-i18n="ui.t41" class="hint">Mit Gemini denkt sich eine KI zu jeder Kategorie neue Fragen aus – in der gewählten Sprache. Dafür brauchst du einen kostenlosen API-Schlüssel von aistudio.google.com. Er bleibt nur auf diesem Handy gespeichert.</div>
+        <a class="btn small go" id="keyGet" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="ui.keyGet">Kostenlosen Schlüssel bei Google holen</span>&nbsp;↗</a>
+        <details id="keyHow"><summary data-i18n="ui.keyHow">Anleitung: So bekommst du den Schlüssel</summary><div class="hint" data-i18n-html="ui.keyGuide" style="line-height:1.5"></div></details>
+        <label data-i18n="ui.t42" class="l" for="gkey">Gemini-API-Schlüssel</label>
+        <div style="display:flex;gap:8px"><input type="text" id="gkey" data-i18n-ph="ui.gkey.ph" placeholder="Schlüssel hier einfügen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" style="flex:1;min-width:0"><button type="button" class="btn small" id="bPasteKey" data-i18n="ui.keyPaste">Einfügen</button></div>
+        <button data-i18n="ui.bTestKey" class="btn small blue" id="bTestKey">Schlüssel testen und speichern</button>
+        <label data-i18n="ui.t43" class="l" for="gmodel">Modell</label>
+        <select id="gmodel"><option data-i18n="ui.t44" value="">Automatisch (empfohlen)</option></select>
+        <div id="keyMsg" class="hint" style="white-space:pre-line;user-select:text;-webkit-user-select:text"></div>
+        <div id="gemErr" class="hint hidden" style="white-space:pre-line;user-select:text;-webkit-user-select:text;color:var(--bad,#e5484d)"></div>
+        <button data-i18n="ui.diagCopy" class="btn small hidden" id="diagCopy">Bericht kopieren (für den Support)</button>
+      </div>
+      <div id="bankBox" class="hint"></div>
+    </div>
+    </div>
+    <div class="tabp" data-tab="sound">
+    <div class="card">
       <label class="switch"><span data-i18n="ui.t32">Töne bei richtig und falsch</span><input type="checkbox" id="sfx" checked></label>
     </div>
     <div class="card">
@@ -325,24 +369,14 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <button data-i18n="ui.bVoiceTest" class="btn small" id="bVoiceTest">Stimme testen</button>
       <div class="hint" id="voiceMsg"></div>
     </div>
+    </div>
+    <div class="tabp" data-tab="room">
     <div class="card">
-      <h2 data-i18n="ui.t40">Woher kommen die Fragen?</h2>
-      <div class="seg" id="srcSeg"></div>
-      <div id="geminiBox" style="display:flex;flex-direction:column;gap:10px">
-        <div id="gemProOnly" class="err hidden" data-i18n="pro.geminiOnly">KI-Fragen mit Gemini gibt es in Quiz-Party Pro.</div>
-        <div data-i18n="ui.t41" class="hint">Mit Gemini denkt sich eine KI zu jeder Kategorie neue Fragen aus – in der gewählten Sprache. Dafür brauchst du einen kostenlosen API-Schlüssel von aistudio.google.com. Er bleibt nur auf diesem Handy gespeichert.</div>
-        <a class="btn small go" id="keyGet" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="ui.keyGet">Kostenlosen Schlüssel bei Google holen</span>&nbsp;↗</a>
-        <details id="keyHow"><summary data-i18n="ui.keyHow">Anleitung: So bekommst du den Schlüssel</summary><div class="hint" data-i18n-html="ui.keyGuide" style="line-height:1.5"></div></details>
-        <label data-i18n="ui.t42" class="l" for="gkey">Gemini-API-Schlüssel</label>
-        <div style="display:flex;gap:8px"><input type="text" id="gkey" data-i18n-ph="ui.gkey.ph" placeholder="Schlüssel hier einfügen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" style="flex:1;min-width:0"><button type="button" class="btn small" id="bPasteKey" data-i18n="ui.keyPaste">Einfügen</button></div>
-        <button data-i18n="ui.bTestKey" class="btn small blue" id="bTestKey">Schlüssel testen und speichern</button>
-        <label data-i18n="ui.t43" class="l" for="gmodel">Modell</label>
-        <select id="gmodel"><option data-i18n="ui.t44" value="">Automatisch (empfohlen)</option></select>
-        <div id="keyMsg" class="hint" style="white-space:pre-line;user-select:text;-webkit-user-select:text"></div>
-        <div id="gemErr" class="hint hidden" style="white-space:pre-line;user-select:text;-webkit-user-select:text;color:var(--bad,#e5484d)"></div>
-        <button data-i18n="ui.diagCopy" class="btn small hidden" id="diagCopy">Bericht kopieren (für den Support)</button>
-      </div>
-      <div id="bankBox" class="hint"></div>
+      <h2 data-i18n="ui.t30">Host-Handy</h2>
+      <label class="switch"><span data-i18n="ui.t31">Ich spiele auf diesem Handy mit</span><input type="checkbox" id="hostPlays"></label>
+      <input data-i18n-ph="ui.hostName.ph" type="text" id="hostName" maxlength="20" placeholder="Dein Name" class="hidden">
+      <label class="switch" id="pubRow"><span data-i18n="setup.pub">Raum öffentlich zeigen</span><input type="checkbox" id="pubRoom"></label>
+      <div class="hint" id="pubHint" data-i18n="setup.pubHint">Alle Quiz-Party-Nutzer sehen deinen Raum dann auf der Startseite unter „Offene Räume“ und können beitreten.</div>
     </div>
     <div class="card hidden" id="lanCard">
       <h2 data-i18n="lan.title">Wie verbinden sich die Mitspieler?</h2>
@@ -359,9 +393,11 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div data-i18n="ui.t50" class="hint">Leer lassen, dann wird der kostenlose PeerJS-Server benutzt. Nur nötig, wenn du einen eigenen PeerJS-Server betreibst (Format: host:port).</div>
       <input data-i18n-ph="ui.peerSrv.ph" type="text" id="peerSrv" placeholder="z. B. meinserver.de:443">
     </details>
-    <div id="setupErr" class="err"></div>
-    <button data-i18n="ui.bOpen" class="btn go" id="bOpen">Raum öffnen</button>
-    <button data-i18n="ui.bSetupBack" class="btn ghost small" id="bSetupBack">Zurück</button>
+    </div>
+    <div class="setupbar">
+      <div id="setupErr" class="err"></div>
+      <div class="row"><button data-i18n="ui.bSetupBack" class="btn small" id="bSetupBack" style="flex:0 0 auto;width:auto;padding:8px 18px">Zurück</button><button data-i18n="ui.bOpen" class="btn go" id="bOpen" style="flex:1 1 auto">Raum öffnen</button></div>
+    </div>
   </section>
 
   <!-- Lobby (Host) -->
@@ -514,6 +550,19 @@ Object.entries({
   ar: {"notify.toggle": "أعلمني عندما يفتح أحدهم غرفة عامة", "notify.new": "غرفة مفتوحة جديدة: {cat}"},
   zh: {"notify.toggle": "有人开放公开房间时通知我", "notify.new": "新的开放房间：{cat}"},
   ja: {"notify.toggle": "誰かが公開ルームを開いたら通知する", "notify.new": "新しい公開ルーム：{cat}"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"tab.quiz": "Quiz", "tab.questions": "Fragen", "tab.sound": "Ton", "tab.room": "Raum"},
+  en: {"tab.quiz": "Quiz", "tab.questions": "Questions", "tab.sound": "Sound", "tab.room": "Room"},
+  pl: {"tab.quiz": "Quiz", "tab.questions": "Pytania", "tab.sound": "Dźwięk", "tab.room": "Pokój"},
+  ru: {"tab.quiz": "Квиз", "tab.questions": "Вопросы", "tab.sound": "Звук", "tab.room": "Комната"},
+  es: {"tab.quiz": "Quiz", "tab.questions": "Preguntas", "tab.sound": "Sonido", "tab.room": "Sala"},
+  fr: {"tab.quiz": "Quiz", "tab.questions": "Questions", "tab.sound": "Son", "tab.room": "Salle"},
+  it: {"tab.quiz": "Quiz", "tab.questions": "Domande", "tab.sound": "Audio", "tab.room": "Stanza"},
+  tr: {"tab.quiz": "Quiz", "tab.questions": "Sorular", "tab.sound": "Ses", "tab.room": "Oda"},
+  ar: {"tab.quiz": "المسابقة", "tab.questions": "الأسئلة", "tab.sound": "الصوت", "tab.room": "الغرفة"},
+  zh: {"tab.quiz": "测验", "tab.questions": "题目", "tab.sound": "声音", "tab.room": "房间"},
+  ja: {"tab.quiz": "クイズ", "tab.questions": "問題", "tab.sound": "サウンド", "tab.room": "ルーム"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
@@ -668,7 +717,12 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id) { ["sHome", "sSetup", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+function show(id) { ["sHome", "sSetup", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); if (id === "sSetup") setTab("quiz"); window.scrollTo(0, 0); }
+function setTab(k) {
+  document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+  document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
+}
+document.querySelectorAll("#setupTabs [data-tab]").forEach(b => b.onclick = () => { setTab(b.dataset.tab); const t = $("setupTabs"); if (t.getBoundingClientRect().top <= 1) window.scrollTo({ top: window.scrollY + t.parentElement.querySelector(".tabp.on").getBoundingClientRect().top - t.offsetHeight - 14 }); });
 function setNet(state, text) { $("net").innerHTML = state ? `<span class="dot ${state}"></span>${esc(text)}` : ""; }
 let confirmCb = null;
 function ask(text, cb) { $("confirmTxt").textContent = text; confirmCb = cb; $("confirmBox").classList.remove("hidden"); $("confirmBox").scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -1897,9 +1951,9 @@ $("bOpen").onclick = () => {
   actx();
   const c = saveSetup();
   $("setupErr").textContent = "";
-  if (c.hostPlays && !c.hostName) { $("setupErr").textContent = tr("setup.needName"); return; }
-  if (c.source === "gemini" && !PRO.ok) { $("setupErr").textContent = tr("pro.geminiOnly"); $("proCard").scrollIntoView({ behavior: "smooth" }); return; }
-  if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = tr("setup.needKey"); return; }
+  if (c.hostPlays && !c.hostName) { $("setupErr").textContent = tr("setup.needName"); setTab("room"); $("hostName").focus(); return; }
+  if (c.source === "gemini" && !PRO.ok) { $("setupErr").textContent = tr("pro.geminiOnly"); $("proCard").open = true; $("proCard").scrollIntoView({ behavior: "smooth" }); return; }
+  if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = tr("setup.needKey"); setTab("questions"); return; }
   H.cfg = c; H.voice = c.tts;
   if (c.tts) { const pv = piperVoice(voicePrefs().piper); if (pv) piperEnsure(pv).then(() => piperFetch(tr("game.go"), pv, c.piperSpeed).catch(() => {})).catch(e => toast(tr("voice.failed", { why: e.message }))); }   // laden und „aufwärmen“
   preloadSounds(SFILES[c.track] ? [c.track] : []);
@@ -2887,7 +2941,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-22b";
+const APP_VERSION = "2026-12-23a";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
