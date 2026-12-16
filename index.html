@@ -221,7 +221,17 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <h2>Vorlesen</h2>
       <label class="switch"><span>Fragen und Ergebnisse vorlesen</span><input type="checkbox" id="tts" checked></label>
       <div class="seg" id="voiceSeg"></div>
-      <div class="hint" id="voiceOffHint">Mit „Handy-Stimme“ ist die KI-Stimme aus: Es gehen keine Sprach-Anfragen an Gemini.</div>
+      <div class="hint" id="voiceOffHint">Mit Handy- oder Offline-Stimme ist die KI-Stimme aus: Es gehen keine Sprach-Anfragen an Gemini.</div>
+      <div id="voicePiperBox" style="display:flex;flex-direction:column;gap:10px">
+        <label class="l" for="voicePiper">Stimme</label>
+        <select id="voicePiper"></select>
+        <label class="l" for="piperSpeed">Tempo: <span id="piperSpeedVal">1,0×</span></label>
+        <input type="range" id="piperSpeed" min="0.7" max="1.5" step="0.05" value="1" style="width:100%;accent-color:#f5c518">
+        <button class="btn small blue" id="bPiperLoad" type="button">Diese Stimme herunterladen</button>
+        <div class="hint" id="piperMsg" style="white-space:pre-line"></div>
+        <div class="hint">Piper läuft komplett auf diesem Handy – ohne Internet, ohne Kontingent, kostenlos. Dieselbe Technik wie im Zauberspiegel. Jede Stimme wird einmalig heruntergeladen (am besten im WLAN) und bleibt gespeichert. Mit ✓ markierte Stimmen sind schon da.</div>
+        <button class="btn small" id="bPiperDel" type="button">Heruntergeladene Offline-Stimmen löschen</button>
+      </div>
       <div id="voiceSysBox" style="display:flex;flex-direction:column;gap:10px">
         <select id="voiceSys"></select>
         <div class="hint">Natürlicher klingt es mit einer besseren Handy-Stimme. iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → eine Stimme mit „(Premium)“ oder „(Erweitert)“ laden, z. B. Anna. Danach die Seite neu laden und hier auswählen.</div>
@@ -603,9 +613,9 @@ function fillSysVoices(cur) {
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { if ($("voiceSys")) fillSysVoices($("voiceSys").value || (S && S.voiceSys) || ""); };
 function voicePrefs() {
   const setupOpen = !$("sSetup").classList.contains("hidden");
-  if (setupOpen) return { src: S.voiceSrc, sys: $("voiceSys").value, ai: $("voiceAi").value, style: cleanStyle($("voiceStyle").value) };
+  if (setupOpen) return { src: S.voiceSrc, sys: $("voiceSys").value, ai: $("voiceAi").value, style: cleanStyle($("voiceStyle").value), piper: $("voicePiper").value || PIPER_VOICES[0].k, speed: Number($("piperSpeed").value) || 1 };
   const c = H.cfg || load("zq_cfg", {}) || {};
-  return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore", style: cleanStyle(c.voiceStyle) };
+  return { src: c.voiceSrc || "system", sys: c.voiceSys || "", ai: c.voiceAi || "Kore", style: cleanStyle(c.voiceStyle), piper: c.voicePiper || PIPER_VOICES[0].k, speed: Number(c.piperSpeed) || 1 };
 }
 const TTS = { cache: new Map(), failUntil: 0, src: null, warned: 0, raw: [] };
 // Gemini-Audio aufbereiten: Das Ende enthält oft Knistern/Kratzen nach dem letzten Wort.
@@ -709,7 +719,7 @@ function voiceStatus() {
   const el = $("voiceMsg"); if (!el) return;
   el.textContent = TTS.lastErr ? "Letzter Fehler der KI-Stimme: " + TTS.lastErr : (TTS.lastOk ? "KI-Stimme funktioniert (" + TTS.lastOk + ")." : "");
 }
-function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && text) ttsFetch(text, v.ai).catch(() => {}); }
+function ttsPrefetch(text) { const v = voicePrefs(); if (v.src === "piper" && text) { const pv = piperVoice(v.piper); if (PIPER.have[pv.id]) piperFetch(text, pv, v.speed).catch(() => {}); return; } if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && text) ttsFetch(text, v.ai).catch(() => {}); }
 // Ablauf der Handy-Stimme mitschreiben (wird bei „Stimme testen“ angezeigt – hilft bei der Fehlersuche)
 const sysLog = [];
 let sysT0 = 0;
@@ -766,6 +776,21 @@ function speak(text, cb, enabled) {
   if (!enabled || !text) { fb = setTimeout(fin, 50); return; }
   const v = voicePrefs();
   const hasSys = "speechSynthesis" in window;
+  if (v.src === "piper") {
+    const pv = piperVoice(v.piper);
+    if (!PIPER.have[pv.id]) {
+      // Stimme noch nicht auf dem Handy: im Hintergrund laden, bis dahin Handy-Stimme
+      piperEnsure(pv).catch(() => {});
+      if (Date.now() - PIPER.warned > 60000) { PIPER.warned = Date.now(); toast("Die Offline-Stimme wird noch geladen – bis dahin liest die Handy-Stimme."); }
+      fb = hasSys ? sysSpeak(text, fin) : setTimeout(fin, 50); return;
+    }
+    let settled = false;
+    const fallback = (why) => { if (settled || my !== speakSeq) return; settled = true; if (why && Date.now() - PIPER.warned > 60000) { PIPER.warned = Date.now(); toast("Offline-Stimme: " + String(why).slice(0, 80) + " – Handy-Stimme liest vor."); } fb = hasSys ? sysSpeak(text, fin) : setTimeout(fin, 50); };
+    const wait = setTimeout(() => fallback("rechnet zu lange"), 20000);
+    piperFetch(text, pv, v.speed).then(buf => { clearTimeout(wait); if (settled || my !== speakSeq) return; settled = true; stopSpeak(true); fb = playTts(buf, fin); })
+      .catch(e => { clearTimeout(wait); PIPER.lastErr = e.message; fallback(e.message); });
+    return;
+  }
   if (v.src === "gemini" && gKey() && Date.now() > TTS.failUntil && navigator.onLine !== false) {
     let settled = false;
     const fallback = (why) => {
@@ -778,16 +803,20 @@ function speak(text, cb, enabled) {
       clearTimeout(wait);
       if (settled || my !== speakSeq) return; settled = true;
       stopSpeak(true);
-      const c = actx(); const src = c.createBufferSource(); src.buffer = buf;
-      const g = c.createGain(); src.connect(g); g.connect(SND.master || c.destination); src.gainNode = g;
-      src.onended = () => { if (TTS.src === src) TTS.src = null; try { g.disconnect(); } catch (e) {} fin(); };
-      TTS.src = src; src.start(c.currentTime + 0.03);
-      fb = setTimeout(fin, buf.duration * 1000 + 3000);
+      fb = playTts(buf, fin);
     }).catch(e => { clearTimeout(wait); TTS.lastErr = e.message; voiceStatus(); TTS.failUntil = /Kontingent|Gratis|freigegeben|Minutenlimit/.test(String(e.message)) ? Math.max(Date.now() + 60000, Math.min(Date.now() + 30 * 60000, ...Object.values(badModels()))) : Date.now() + 60000; fallback(e.message); });
     return;
   }
   if (!hasSys) { fb = setTimeout(fin, 50); return; }
   fb = sysSpeak(text, fin);
+}
+// Fertige Ansage (KI- oder Offline-Stimme) abspielen; gibt den Sicherheits-Timer zurück
+function playTts(buf, fin) {
+  const c = actx(); const src = c.createBufferSource(); src.buffer = buf;
+  const g = c.createGain(); src.connect(g); g.connect(SND.master || c.destination); src.gainNode = g;
+  src.onended = () => { if (TTS.src === src) TTS.src = null; try { g.disconnect(); } catch (e) {} fin(); };
+  TTS.src = src; src.start(c.currentTime + 0.03);
+  return setTimeout(fin, buf.duration * 1000 + 3000);
 }
 // Ton weich (in 40 ms) ausblenden statt hart abschneiden – hartes Stoppen knackt
 function softStop(src, g) {
@@ -803,6 +832,175 @@ function stopSpeak(keepSeq) {
   stopSys();
   if (TTS.src) { softStop(TTS.src, TTS.src.gainNode); TTS.src.onended = null; TTS.src = null; }
 }
+/* ============================================================ Offline-Stimme (Piper)
+ * Piper (wie im Zauberspiegel) läuft per WebAssembly direkt im Browser: Text → Lautschrift (espeak) → Stimme (ONNX).
+ * Stimme und Programmteile werden einmal geladen und im Speicher des Browsers abgelegt – danach geht es offline. */
+const PIPER_HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+const PIPER_ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const PIPER_PH = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
+const PIPER_VOICES = [
+  { k: "thorsten", id: "de_DE-thorsten-medium", name: "Thorsten – männlich (wie im Spiegel)", mb: 63 },
+  { k: "thorsten-hd", id: "de_DE-thorsten-high", name: "Thorsten HD – männlich, beste Qualität (langsamer)", mb: 109 },
+  { k: "thorsten-froh", id: "de_DE-thorsten_emotional-medium", spk: "amused", name: "Thorsten fröhlich", mb: 77 },
+  { k: "thorsten-ueberrascht", id: "de_DE-thorsten_emotional-medium", spk: "surprised", name: "Thorsten überrascht", mb: 77 },
+  { k: "thorsten-fluester", id: "de_DE-thorsten_emotional-medium", spk: "whisper", name: "Thorsten flüsternd", mb: 77 },
+  { k: "thorsten-beschwipst", id: "de_DE-thorsten_emotional-medium", spk: "drunk", name: "Thorsten beschwipst (Party)", mb: 77 },
+  { k: "kerstin", id: "de_DE-kerstin-low", name: "Kerstin – weiblich", mb: 63 },
+  { k: "ramona", id: "de_DE-ramona-low", name: "Ramona – weiblich", mb: 63 },
+  { k: "eva", id: "de_DE-eva_k-x_low", name: "Eva – weiblich, klein und schnell", mb: 20 },
+  { k: "karlsson", id: "de_DE-karlsson-low", name: "Karlsson – männlich", mb: 63 },
+  { k: "pavoque", id: "de_DE-pavoque-low", name: "Pavoque – männlich", mb: 63 },
+];
+const PIPER = { have: {}, sess: null, sessId: "", cfg: null, phWasm: null, phData: null, loads: {}, q: Promise.resolve(), warned: 0, lastErr: "" };
+const PIPER_CACHE = "quiz-piper-v1";
+function piperVoice(k) { return PIPER_VOICES.find(v => v.k === k) || PIPER_VOICES[0]; }
+function piperUrl(id) { const [lr, name, q] = id.split("-"); return PIPER_HF + lr.split("_")[0] + "/" + lr + "/" + name + "/" + q + "/" + id + ".onnx"; }
+// Datei laden – aus dem Browser-Speicher, sonst aus dem Netz (und dann dort ablegen)
+async function piperGet(url, onProg) {
+  let cache = null;
+  try { cache = await caches.open(PIPER_CACHE); const hit = await cache.match(url); if (hit) return await hit.arrayBuffer(); } catch (e) {}
+  if (navigator.onLine === false) throw new Error("Stimme ist noch nicht heruntergeladen und das Handy ist offline");
+  let r;
+  try { r = await fetch(url); } catch (e) { throw new Error("Download klappt nicht (" + e.message + ")"); }
+  if (!r.ok) throw new Error("Download fehlgeschlagen (HTTP " + r.status + ")");
+  const total = Number(r.headers.get("Content-Length")) || 0;
+  let buf;
+  if (onProg && r.body && r.body.getReader) {
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProg(got, total); }
+    const u8 = new Uint8Array(got); let o = 0; parts.forEach(p => { u8.set(p, o); o += p.length; }); buf = u8.buffer;
+  } else buf = await r.arrayBuffer();
+  try { if (cache) await cache.put(url, new Response(buf)); } catch (e) { console.warn("Piper-Speicher:", e); }
+  return buf;
+}
+function loadScript(src) { return new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = () => rej(new Error("Programmteil konnte nicht geladen werden (" + src.split("/").pop() + ")")); document.head.appendChild(el); }); }
+async function piperLibs(onProg) {
+  if (!window.ort) await loadScript(PIPER_ORT + "ort.wasm.min.js");
+  ort.env.wasm.wasmPaths = PIPER_ORT; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+  if (!window.createPiperPhonemize) await loadScript(PIPER_PH + ".js");
+  if (!PIPER.phWasm) PIPER.phWasm = await piperGet(PIPER_PH + ".wasm");
+  if (!PIPER.phData) PIPER.phData = await piperGet(PIPER_PH + ".data", onProg);
+}
+// Stimme laden (einmal pro Stimme gleichzeitig) und als bereit merken
+function piperEnsure(v, onProg) {
+  if (PIPER.loads[v.id]) return PIPER.loads[v.id];
+  const p = (async () => {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    const url = piperUrl(v.id);
+    const libMb = 18, voiceMb = v.mb;
+    await piperLibs((got, total) => onProg && onProg(got / 1048576, libMb + voiceMb));
+    await piperGet(url + ".json");
+    await piperGet(url, (got) => onProg && onProg(libMb + got / 1048576, libMb + voiceMb));
+    PIPER.have[v.id] = true;
+  })();
+  PIPER.loads[v.id] = p;
+  p.catch(() => { delete PIPER.loads[v.id]; });
+  return p;
+}
+async function piperSession(v) {
+  if (PIPER.sess && PIPER.sessId === v.id) return;
+  const url = piperUrl(v.id);
+  const cfg = JSON.parse(new TextDecoder().decode(await piperGet(url + ".json")));
+  const model = await piperGet(url);
+  if (PIPER.sess) { try { await PIPER.sess.release(); } catch (e) {} PIPER.sess = null; PIPER.sessId = ""; }
+  PIPER.sess = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+  PIPER.cfg = cfg; PIPER.sessId = v.id;
+}
+// Text → Lautschrift-Nummern (espeak-ng im WebAssembly)
+async function piperPhonemes(text, lang) {
+  const lines = [];
+  const m = await createPiperPhonemize({
+    print: (l) => lines.push(l), printErr: () => {},
+    wasmBinary: PIPER.phWasm, getPreloadedPackage: () => PIPER.phData,
+    locateFile: (f) => f.endsWith(".wasm") ? PIPER_PH + ".wasm" : f.endsWith(".data") ? PIPER_PH + ".data" : f
+  });
+  m.callMain(["-l", lang, "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
+  const ids = [], phs = [];
+  lines.forEach(l => { try { const j = JSON.parse(l); if (Array.isArray(j.phoneme_ids)) ids.push(...j.phoneme_ids); if (Array.isArray(j.phonemes)) phs.push(...j.phonemes); } catch (e) {} });
+  if (!ids.length && !phs.length) throw new Error("Aussprache konnte nicht berechnet werden");
+  return { ids, phs };
+}
+// Lautschrift mit der Zuordnung der jeweiligen Stimme in Nummern umsetzen (jede Stimme bringt ihre eigene Tabelle mit)
+function piperIds(ph, cfg) {
+  const map = cfg.phoneme_id_map;
+  if (!map || !ph.phs.length) return ph.ids;
+  const id = (p) => (map[p] || [])[0], PAD = id("_") ?? 0, BOS = id("^") ?? 1, EOS = id("$") ?? 2, out = [];
+  let open = false;
+  ph.phs.forEach((p, i) => {
+    if (!open) { out.push(BOS, PAD); open = true; }
+    const v = id(p); if (v != null) out.push(v, PAD);
+    if (/^[.?!]$/.test(p) && i < ph.phs.length - 1) { out.push(EOS); open = false; }   // Satzende
+  });
+  if (open) out.push(EOS);
+  return out;
+}
+function piperText(t) { return String(t).replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
+async function piperSynth(text, v, speed) {
+  await piperEnsure(v); await piperLibs(); await piperSession(v);
+  const cfg = PIPER.cfg, inf = cfg.inference || {};
+  const ids = piperIds(await piperPhonemes(piperText(text), (cfg.espeak || {}).voice || "de"), cfg);
+  const big = (a) => BigInt64Array.from(a.map(x => BigInt(x)));
+  const feeds = {
+    input: new ort.Tensor("int64", big(ids), [1, ids.length]),
+    input_lengths: new ort.Tensor("int64", big([ids.length]), [1]),
+    scales: new ort.Tensor("float32", Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, speed || 1)), inf.noise_w ?? 0.8]), [3])
+  };
+  if ((cfg.num_speakers || 1) > 1) { const map = cfg.speaker_id_map || {}; feeds.sid = new ort.Tensor("int64", big([map[v.spk] ?? 0]), [1]); }
+  const out = await PIPER.sess.run(feeds);
+  return { data: (out.output || Object.values(out)[0]).data, rate: (cfg.audio || {}).sample_rate || 22050 };
+}
+// In einen Audio-Puffer mit der Abtastrate des Handys umrechnen, weich ein- und ausblenden
+function pcmBuffer(d, rate) {
+  const c = actx(), sr = c.sampleRate || rate, tail = Math.round(0.15 * sr);
+  const n = Math.floor(d.length * sr / rate), buf = c.createBuffer(1, n + tail, sr), o = buf.getChannelData(0), k = rate / sr;
+  for (let i = 0; i < n; i++) { const x = i * k, j = Math.floor(x), f = x - j; o[i] = (d[j] || 0) * (1 - f) + (d[j + 1] || 0) * f; }
+  const fi = Math.min(n, Math.round(0.006 * sr)), fo = Math.min(n, Math.round(0.04 * sr));
+  for (let i = 0; i < fi; i++) o[i] *= i / fi;
+  for (let i = 0; i < fo; i++) o[n - 1 - i] *= (i / fo) * (i / fo);
+  return buf;
+}
+function piperFetch(text, v, speed) {
+  const k = "piper|" + v.k + "|" + (speed || 1) + "|" + text;
+  if (TTS.cache.has(k)) return TTS.cache.get(k);
+  // nacheinander rechnen (das Modell kann nur eine Ansage gleichzeitig)
+  const p = PIPER.q = PIPER.q.catch(() => {}).then(async () => { const r = await piperSynth(text, v, speed); return pcmBuffer(r.data, r.rate); });
+  p.catch(() => TTS.cache.delete(k));
+  TTS.cache.set(k, p);
+  if (TTS.cache.size > 30) TTS.cache.delete(TTS.cache.keys().next().value);
+  return p;
+}
+// Welche Stimmen sind schon heruntergeladen? (✓ in der Liste)
+async function piperRefresh() {
+  try { const cache = await caches.open(PIPER_CACHE); for (const v of PIPER_VOICES) if (await cache.match(piperUrl(v.id))) PIPER.have[v.id] = true; } catch (e) {}
+  fillPiperVoices();
+}
+function fillPiperVoices(cur) {
+  const sel = $("voicePiper"); if (!sel) return;
+  cur = cur || sel.value || S.voicePiper || PIPER_VOICES[0].k;
+  sel.innerHTML = PIPER_VOICES.map(v => `<option value="${v.k}">${PIPER.have[v.id] ? "✓ " : ""}${esc(v.name)}${PIPER.have[v.id] ? "" : " · " + v.mb + " MB"}</option>`).join("");
+  sel.value = piperVoice(cur).k;
+  const v = piperVoice(sel.value), btn = $("bPiperLoad");
+  if (btn && !btn.disabled) { btn.textContent = PIPER.have[v.id] ? "✓ Diese Stimme ist auf dem Handy" : `Diese Stimme herunterladen (${v.mb} MB)`; btn.classList.toggle("blue", !PIPER.have[v.id]); }
+}
+async function piperDownloadUi(v) {
+  const btn = $("bPiperLoad"), msg = $("piperMsg");
+  btn.disabled = true; msg.textContent = "Lade …";
+  try {
+    await piperEnsure(v, (mb, total) => { const pct = Math.min(99, Math.round(mb / total * 100)); btn.textContent = `Lade ${pct} % …`; msg.textContent = `${mb.toFixed(0)} von ca. ${total} MB`; });
+    msg.textContent = "Fertig – die Stimme ist jetzt auf dem Handy und funktioniert auch ohne Internet.";
+    return true;
+  } catch (e) { msg.textContent = "Herunterladen klappt nicht: " + e.message; return false; }
+  finally { btn.disabled = false; fillPiperVoices(); }
+}
+$("voicePiper").onchange = () => { fillPiperVoices($("voicePiper").value); $("piperMsg").textContent = ""; };
+$("piperSpeed").oninput = () => { $("piperSpeedVal").textContent = Number($("piperSpeed").value).toFixed(2).replace(/0$/, "").replace(".", ",") + "×"; };
+$("bPiperLoad").onclick = () => { const v = piperVoice($("voicePiper").value); if (!PIPER.have[v.id]) piperDownloadUi(v); };
+$("bPiperDel").onclick = () => ask("Alle heruntergeladenen Offline-Stimmen vom Handy löschen? (Du kannst sie jederzeit neu laden.)", async () => {
+  try { await caches.delete(PIPER_CACHE); } catch (e) {}
+  PIPER.have = {}; PIPER.loads = {}; PIPER.phWasm = null; PIPER.phData = null;
+  if (PIPER.sess) { try { await PIPER.sess.release(); } catch (e) {} PIPER.sess = null; PIPER.sessId = ""; }
+  TTS.cache.clear(); fillPiperVoices(); $("piperMsg").textContent = "Gelöscht.";
+});
 let wakeLock = null;
 async function keepAwake() {
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
@@ -1859,14 +2057,15 @@ function readCfg() {
     mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
     hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
     tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src,
-    voiceSrc: S.voiceSrc, voiceSys: $("voiceSys").value, voiceAi: $("voiceAi").value, voiceStyle: cleanStyle($("voiceStyle").value)
+    voiceSrc: S.voiceSrc, voiceSys: $("voiceSys").value, voiceAi: $("voiceAi").value, voiceStyle: cleanStyle($("voiceStyle").value),
+    voicePiper: $("voicePiper").value, piperSpeed: Number($("piperSpeed").value) || 1
   };
   return c;
 }
 const S = load("zq_cfg", {}) || {};
 S.diff = DIFFS[S.difficulty] ? S.difficulty : "mittel"; S.mode = MODES[S.mode] ? S.mode : "buzzer"; S.type = S.type === "frei" ? "frei" : "mc";
 S.src = S.source === "gemini" || S.source === "bank" ? S.source : (load("zq_key", "") ? "gemini" : "bank");
-S.voiceSrc = S.voiceSrc === "gemini" ? "gemini" : "system";
+S.voiceSrc = S.voiceSrc === "gemini" || S.voiceSrc === "piper" ? S.voiceSrc : "system";
 
 function segRender(el, opts, cur, onPick) {
   $(el).innerHTML = Object.entries(opts).map(([k, v]) => `<button type="button" data-k="${esc(k)}" class="${k === cur ? "on" : ""}">${esc(v)}</button>`).join("");
@@ -1878,9 +2077,10 @@ function renderSetup() {
   segRender("typeSeg", { mc: "4 Antworten (A–D)", frei: "Freie Antwort" }, S.type, k => { S.type = k; renderSetup(); });
   segRender("srcSeg", { gemini: "Gemini (KI)", bank: "Eingebaute Fragen" }, S.src, k => { S.src = k; renderSetup(); });
   $("modeHint").textContent = MODE_HINT[S.mode];
-  segRender("voiceSeg", { system: "Handy-Stimme (KI-Stimme aus)", gemini: "KI-Stimme (Gemini)" }, S.voiceSrc, k => { S.voiceSrc = k; renderSetup(); });
+  segRender("voiceSeg", { system: "Handy-Stimme", piper: "Offline-Stimme (Piper)", gemini: "KI-Stimme (Gemini)" }, S.voiceSrc, k => { S.voiceSrc = k; renderSetup(); if (k === "piper") piperRefresh(); });
   $("voiceSysBox").style.display = S.voiceSrc === "system" ? "flex" : "none";
-  $("voiceOffHint").style.display = S.voiceSrc === "system" ? "" : "none";
+  $("voicePiperBox").style.display = S.voiceSrc === "piper" ? "flex" : "none";
+  $("voiceOffHint").style.display = S.voiceSrc !== "gemini" ? "" : "none";
   $("voiceAiBox").style.display = S.voiceSrc === "gemini" ? "flex" : "none";
   $("bTtsDump").style.display = S.voiceSrc === "gemini" ? "" : "none";
   $("roundsHint").textContent = S.mode === "reihum" ? "(pro Spieler)" : S.mode === "duell" ? "(pro Duell)" : "(insgesamt)";
@@ -1903,6 +2103,8 @@ function initSetup() {
   $("voiceAi").innerHTML = AI_VOICES.map(([k, n]) => `<option value="${k}">${esc(k)} – ${esc(n)}</option>`).join("");
   $("voiceAi").value = AI_VOICES.some(v => v[0] === S.voiceAi) ? S.voiceAi : "Kore";
   fillSysVoices(S.voiceSys || "");
+  $("piperSpeed").value = String(Number(S.piperSpeed) || 1); $("piperSpeed").oninput();
+  fillPiperVoices(S.voicePiper || ""); piperRefresh();
   $("voiceStyle").value = S.voiceStyle || ""; renderStyleChips();
   $("gkey").value = load("zq_key", "") || "";
   const ml = load("zq_models", []); fillModels(Array.isArray(ml) ? ml : []);
@@ -2030,6 +2232,20 @@ $("bVoiceTest").onclick = async () => {
   actx(); store("zq_key", $("gkey").value.trim());
   const txt = "Frage drei von zehn: Welcher Vogel kann rückwärts fliegen? Kleiner Tipp: Er ist winzig und sehr schnell.";
   const btn = $("bVoiceTest"), msg = $("voiceMsg");
+  if (S.voiceSrc === "piper") {
+    const v = piperVoice($("voicePiper").value), sp = Number($("piperSpeed").value) || 1;
+    if (!PIPER.have[v.id]) { msg.textContent = "Die Stimme muss zuerst einmal heruntergeladen werden …"; if (!(await piperDownloadUi(v))) { msg.textContent = $("piperMsg").textContent; return; } }
+    btn.disabled = true; btn.textContent = "Offline-Stimme rechnet …"; msg.textContent = "";
+    const t0 = Date.now();
+    try {
+      const buf = await piperFetch(txt, v, sp);
+      const sec = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
+      msg.textContent = `Offline-Stimme „${v.name}“ funktioniert – berechnet in ${sec} s für ${buf.duration.toFixed(1).replace(".", ",")} s Sprache (Tempo ${String(sp).replace(".", ",")}×). Ohne Internet, ohne Kontingent.`;
+      actx(); resumeAudio(); stopSpeak(); playTts(buf, () => {});
+    } catch (e) { msg.textContent = "Die Offline-Stimme klappt nicht: " + e.message; }
+    btn.disabled = false; btn.textContent = "Stimme testen";
+    return;
+  }
   if (S.voiceSrc !== "gemini") {
     msg.textContent = "Handy-Stimme spricht …";
     speak(txt, () => { msg.textContent = "Ablauf: " + sysLog.join(" · "); }, true);
@@ -2069,6 +2285,7 @@ $("bOpen").onclick = () => {
   if (c.voiceSrc === "gemini" && c.tts && !load("zq_key", "")) { $("setupErr").textContent = "Für die KI-Stimme brauchst du einen Gemini-Schlüssel. Oder wähle „Handy-Stimme“."; return; }
   if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = "Für Gemini-Fragen brauchst du einen API-Schlüssel. Oder wähle „Eingebaute Fragen“."; return; }
   H.cfg = c; H.voice = c.tts; c.aiVoiceAvail = c.voiceSrc === "gemini"; aiVoiceBtn();
+  if (c.voiceSrc === "piper" && c.tts) { const pv = piperVoice(c.voicePiper); piperEnsure(pv).then(() => piperFetch("Los geht's!", pv, c.piperSpeed).catch(() => {})).catch(e => toast("Offline-Stimme: " + e.message + " – es liest die Handy-Stimme.")); }   // laden und „aufwärmen“
   preloadSounds(SFILES[c.track] ? [c.track] : []);
   if (!H.G) H.G = newGame();
   syncHostPlayer();
@@ -2918,7 +3135,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16p";
+const APP_VERSION = "2026-12-16q";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
