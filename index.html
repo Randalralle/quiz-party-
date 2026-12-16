@@ -72,6 +72,11 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 .btn:disabled{opacity:.45;cursor:default}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
 .switch input{width:24px;height:24px;accent-color:var(--hue)}
+.ntf{display:flex;align-items:center;gap:12px}
+.ntf i{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(127,127,127,.16);color:var(--mut);transition:background .25s,color .25s,transform .25s}
+.ntf .w{opacity:0;transition:opacity .25s}
+#notifyRow:has(input:checked) .ntf i{background:var(--acc);color:#0e1433;transform:rotate(-8deg)}
+#notifyRow:has(input:checked) .ntf .w{opacity:1}
 details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0}
 .hero{display:flex;flex-direction:column;gap:14px;padding:8px 0 4px}
 .stage{position:relative;height:190px;margin:4px 0}
@@ -221,7 +226,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div class="row" style="align-items:center;justify-content:space-between"><h2 data-i18n="lobby.title" style="margin:0">Offene Räume</h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻">↻</button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="hint" id="lobbyEmpty" data-i18n="lobby.empty">Gerade ist kein öffentlicher Raum offen.</div>
-      <label class="switch" id="notifyRow"><span data-i18n="notify.toggle">🔔 Melden, wenn jemand einen offenen Raum eröffnet</span><input type="checkbox" id="notifyOn"></label>
+      <label class="switch" id="notifyRow"><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="w" d="M21 4.5c.9 1.2 1.4 2.6 1.5 4M3 4.5C2.1 5.7 1.6 7.1 1.5 8.5"/></svg></i><span data-i18n="notify.toggle">Melden, wenn jemand einen offenen Raum eröffnet</span></span><input type="checkbox" id="notifyOn"></label>
       <div class="hint" id="notifyHint"></div>
     </div>
     <div class="card" id="appCard" style="gap:10px">
@@ -498,17 +503,17 @@ Object.entries({
   ja: { "share.proOnly": "アプリの共有（リンクとQRコード）はQuiz-Party Proで利用できます。", "setup.pub": "ルームを公開する", "setup.pubHint": "すべてのQuiz-Partyユーザーがスタート画面の「公開ルーム」であなたのルームを見て参加できます。", "lobby.title": "公開ルーム", "lobby.empty": "現在公開中のルームはありません。", "lobby.join": "参加", "lobby.wait": "プレイヤー待ち", "lobby.run": "ゲーム中", "lobby.players": "{n}/{m}人", "home.logo": "スタートへ", "home.leaveAsk": "スタート画面に戻りますか？現在のゲームから退出します。", "bank.translating": "問題を翻訳中 …" }
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 Object.entries({
-  de: {"notify.toggle": "🔔 Melden, wenn jemand einen offenen Raum eröffnet", "notify.new": "Neuer offener Raum: {cat}", "notify.inapp": "In der Android-App kommt die Meldung nur, solange die App geöffnet ist. Meldungen auch bei geschlossener App gibt es über die Webseite bzw. die installierte Web-App.", "notify.ios": "Auf dem iPhone geht das nur, wenn du Quiz-Party zum Home-Bildschirm hinzugefügt hast und es von dort öffnest.", "notify.denied": "Meldungen sind für diese Seite blockiert – erlaube sie in den Einstellungen des Browsers.", "notify.fail": "Meldungen konnten nicht eingeschaltet werden.", "notify.on": "Meldungen eingeschaltet ✓", "notify.hint": "Du bekommst eine Meldung, auch wenn die Seite geschlossen ist – höchstens etwa einmal pro Minute."},
-  en: {"notify.toggle": "🔔 Notify me when someone opens a public room", "notify.new": "New open room: {cat}", "notify.inapp": "In the Android app you only get the notice while the app is open. For notifications when it's closed, use the website or the installed web app.", "notify.ios": "On iPhone this only works after adding Quiz-Party to the Home Screen and opening it from there.", "notify.denied": "Notifications are blocked for this site – allow them in your browser settings.", "notify.fail": "Notifications could not be turned on.", "notify.on": "Notifications on ✓", "notify.hint": "You'll be notified even when the page is closed – at most about once a minute."},
-  pl: {"notify.toggle": "🔔 Powiadom mnie, gdy ktoś otworzy publiczny pokój", "notify.new": "Nowy otwarty pokój: {cat}"},
-  ru: {"notify.toggle": "🔔 Сообщать, когда кто-то открывает публичную комнату", "notify.new": "Новая открытая комната: {cat}"},
-  es: {"notify.toggle": "🔔 Avisarme cuando alguien abra una sala pública", "notify.new": "Nueva sala abierta: {cat}"},
-  fr: {"notify.toggle": "🔔 Me prévenir quand quelqu'un ouvre une salle publique", "notify.new": "Nouvelle salle ouverte : {cat}"},
-  it: {"notify.toggle": "🔔 Avvisami quando qualcuno apre una stanza pubblica", "notify.new": "Nuova stanza aperta: {cat}"},
-  tr: {"notify.toggle": "🔔 Biri herkese açık oda açtığında bana haber ver", "notify.new": "Yeni açık oda: {cat}"},
-  ar: {"notify.toggle": "🔔 أعلمني عندما يفتح أحدهم غرفة عامة", "notify.new": "غرفة مفتوحة جديدة: {cat}"},
-  zh: {"notify.toggle": "🔔 有人开放公开房间时通知我", "notify.new": "新的开放房间：{cat}"},
-  ja: {"notify.toggle": "🔔 誰かが公開ルームを開いたら通知する", "notify.new": "新しい公開ルーム：{cat}"},
+  de: {"notify.toggle": "Melden, wenn jemand einen offenen Raum eröffnet", "notify.new": "Neuer offener Raum: {cat}", "notify.inapp": "In der Android-App kommt die Meldung nur, solange die App geöffnet ist. Meldungen auch bei geschlossener App gibt es über die Webseite bzw. die installierte Web-App.", "notify.ios": "Auf dem iPhone geht das nur, wenn du Quiz-Party zum Home-Bildschirm hinzugefügt hast und es von dort öffnest.", "notify.denied": "Meldungen sind für diese Seite blockiert – erlaube sie in den Einstellungen des Browsers.", "notify.fail": "Meldungen konnten nicht eingeschaltet werden.", "notify.on": "Meldungen eingeschaltet ✓", "notify.hint": "Du bekommst eine Meldung, auch wenn die Seite geschlossen ist – höchstens etwa einmal pro Minute."},
+  en: {"notify.toggle": "Notify me when someone opens a public room", "notify.new": "New open room: {cat}", "notify.inapp": "In the Android app you only get the notice while the app is open. For notifications when it's closed, use the website or the installed web app.", "notify.ios": "On iPhone this only works after adding Quiz-Party to the Home Screen and opening it from there.", "notify.denied": "Notifications are blocked for this site – allow them in your browser settings.", "notify.fail": "Notifications could not be turned on.", "notify.on": "Notifications on ✓", "notify.hint": "You'll be notified even when the page is closed – at most about once a minute."},
+  pl: {"notify.toggle": "Powiadom mnie, gdy ktoś otworzy publiczny pokój", "notify.new": "Nowy otwarty pokój: {cat}"},
+  ru: {"notify.toggle": "Сообщать, когда кто-то открывает публичную комнату", "notify.new": "Новая открытая комната: {cat}"},
+  es: {"notify.toggle": "Avisarme cuando alguien abra una sala pública", "notify.new": "Nueva sala abierta: {cat}"},
+  fr: {"notify.toggle": "Me prévenir quand quelqu'un ouvre une salle publique", "notify.new": "Nouvelle salle ouverte : {cat}"},
+  it: {"notify.toggle": "Avvisami quando qualcuno apre una stanza pubblica", "notify.new": "Nuova stanza aperta: {cat}"},
+  tr: {"notify.toggle": "Biri herkese açık oda açtığında bana haber ver", "notify.new": "Yeni açık oda: {cat}"},
+  ar: {"notify.toggle": "أعلمني عندما يفتح أحدهم غرفة عامة", "notify.new": "غرفة مفتوحة جديدة: {cat}"},
+  zh: {"notify.toggle": "有人开放公开房间时通知我", "notify.new": "新的开放房间：{cat}"},
+  ja: {"notify.toggle": "誰かが公開ルームを開いたら通知する", "notify.new": "新しい公開ルーム：{cat}"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
@@ -2882,7 +2887,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-22a";
+const APP_VERSION = "2026-12-22b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
