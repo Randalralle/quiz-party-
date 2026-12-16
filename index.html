@@ -250,6 +250,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <label class="l" for="gmodel">Modell</label>
         <select id="gmodel"><option value="">Automatisch (empfohlen)</option></select>
         <div id="keyMsg" class="hint" style="white-space:pre-line;user-select:text;-webkit-user-select:text"></div>
+        <div id="gemErr" class="hint hidden" style="white-space:pre-line;user-select:text;-webkit-user-select:text;color:var(--bad,#e5484d)"></div>
         <button class="btn small hidden" id="diagCopy">Bericht kopieren (für den Support)</button>
       </div>
       <div id="bankBox" class="hint">Es gibt rund 125 eingebaute Fragen (Geografie, Tiere, Wissenschaft, Geschichte, Sport, Film und Musik, Alltag, Sprache). Passt die Kategorie zu keiner davon, werden die Fragen gemischt. Die Fragen wiederholen sich erst, wenn alle einmal dran waren.</div>
@@ -1417,7 +1418,7 @@ function cleanQuestion(x) {
 }
 
 /* ============================================================ Gemini */
-const GEM = { downUntil: 0, why: "", skipNow: false, aborters: new Set(), model: "", noThink: {} };   // Gemini-Pause nach einem Totalausfall
+const GEM = { downUntil: 0, why: "", detail: "", skipNow: false, aborters: new Set(), model: "", noThink: {}, waitUntil: 0 };   // Gemini-Pause nach einem Totalausfall
 function gKey() { return String($("gkey").value || load("zq_key", "") || "").trim(); }
 const GAPI = "https://generativelanguage.googleapis.com/v1beta/models";
 // Alle Modelle des Schlüssels (einmal pro Sitzung abfragen)
@@ -1452,6 +1453,11 @@ function quotaInfo(data) {
 }
 // Nächster Tagesreset von Google (Mitternacht in Kalifornien ≈ 8:00 UTC)
 function nextQuotaReset() { const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d <= new Date()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
+function showGemErr() {
+  const el = $("gemErr"); if (!el) return;
+  el.textContent = GEM.detail ? "Letzter Gemini-Fehler beim Fragen-Erstellen (" + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + "):\n" + GEM.detail : "";
+  el.classList.toggle("hidden", !GEM.detail);
+}
 function geminiErr(status, data) {
   const msg = (data && data.error && data.error.message) || "";
   if (status === 400 && /api key/i.test(msg)) return "Der Schlüssel ist ungültig. Bitte genau kopieren (beginnt mit AIza).";
@@ -1496,7 +1502,8 @@ function markBad(model, err) {
   store("zq_badModels", b);
 }
 // Gesamt-Zeitbudget: Danach wird nicht weiter probiert – das Spiel nimmt dann die Offline-Daten.
-async function withModels(kind, fn, budgetMs) {
+async function withModels(kind, fn, budgetMs, opts) {
+  opts = opts || {};
   const key = gKey();
   if (!key) throw new Error("Kein Gemini-Schlüssel eingetragen");
   if (navigator.onLine === false) { const x = new Error("Handy ist offline"); x.fatal = true; x.offline = true; throw x; }
@@ -1513,17 +1520,28 @@ async function withModels(kind, fn, budgetMs) {
     const bad = badModels(), now = Date.now(), isBad = (m) => bad[m] && bad[m] > now;
     order = (mem && list.includes(mem) && !isBad(mem) ? [mem] : []).concat(list.filter(m => m !== mem && !isBad(m)), list.filter(m => isBad(m)));
     // Fest gewähltes Modell zuerst – klappt es nicht, werden trotzdem die anderen probiert
-    if (chosen) order = [chosen].concat(order.filter(m => m !== chosen));
-    order = order.slice(0, kind === "tts" ? 20 : 8);
+    if (chosen && !opts.helper) order = [chosen].concat(order.filter(m => m !== chosen));
+    // Antwort-Prüfung: kleine „lite“-Modelle zuerst – eigenes Kontingent, spart die Anfragen der großen Modelle für die Fragen
+    if (opts.helper) order = order.filter(m => /lite/.test(m) && !isBad(m)).concat(order.filter(m => !(/lite/.test(m) && !isBad(m))));
+    order = order.slice(0, kind === "tts" ? 20 : opts.helper ? 3 : 8);
   }
-  const errs = [], tries = lastTries[kind] = [];
-  for (const m of order) {
-    if (kind === "text" && GEM.skipNow) { errs.push("übersprungen"); break; }
-    if (kind === "text") GEM.model = m;
+  const errs = [], tries = opts.helper ? [] : (lastTries[kind] = []), waited = {};
+  for (let i = 0; i < order.length; i++) {
+    const m = order[i];
+    if (kind === "text" && GEM.skipNow && !opts.helper) { errs.push("übersprungen"); break; }
+    if (kind === "text" && !opts.helper) GEM.model = m;
     const left = deadline - Date.now();
     if (left < 2500) { errs.push("Zeit abgelaufen – weitere Modelle nicht mehr probiert"); break; }
-    try { const r = await fn(m, left); tries.push({ m, ok: true }); store(memKey, m); if (chosen && m !== chosen) toast(`Das gewählte Modell ${chosen} klappt gerade nicht – nehme ${m}.`); return r; }
+    try { const r = await fn(m, left); tries.push({ m, ok: true }); if (!opts.helper) store(memKey, m); if (chosen && m !== chosen && !opts.helper) toast(`Das gewählte Modell ${chosen} klappt gerade nicht – nehme ${m}.`); return r; }
     catch (e) {
+      // Nur das Minutenlimit erreicht (z. B. 5 Anfragen pro Minute im Gratis-Tarif)? Kurz warten und dasselbe Modell
+      // noch einmal fragen – statt auf Modelle auszuweichen, die im Gratis-Tarif gar nicht gehen.
+      const q = e.quota, wait = q && !q.perDay && q.limit !== 0 ? Math.ceil(q.retry || 20) + 1 : 0;
+      if (wait && wait <= 45 && !waited[m] && !opts.helper && deadline - Date.now() > (wait + 15) * 1000) {
+        waited[m] = true; GEM.waitUntil = Date.now() + wait * 1000;
+        while (Date.now() < GEM.waitUntil && !GEM.skipNow) await new Promise(r => setTimeout(r, 250));
+        GEM.waitUntil = 0; i--; continue;
+      }
       errs.push(m + ": " + e.message); tries.push({ m, ok: false, err: e.message });
       if (e.status) markBad(m, e);   // nur echte Absagen von Google (Kontingent, gesperrt, nicht gefunden)
       // Schlüssel ungültig oder gar kein Netz: sinnlos weiterzuprobieren.
@@ -1531,11 +1549,11 @@ async function withModels(kind, fn, budgetMs) {
       if (e.fatal && !e.timeout) break;
     }
   }
-  store(memKey, "");
+  // Das zuletzt erfolgreiche Modell NICHT vergessen: ein einzelner Fehlschlag (z. B. Minutenlimit) ist kein Grund
   const x = new Error(errs.length > 1 ? "Kein Modell hat funktioniert – " + errs.join(" | ") : (errs[0] || "unbekannter Fehler"));
   x.models = errs; x.fatal = errs.some(t => /Schlüssel|keine Verbindung|offline/i.test(t)); throw x;
 }
-async function gemini(prompt, system, timeoutMs, budgetMs) {
+async function gemini(prompt, system, timeoutMs, budgetMs, opts) {
   return withModels("text", async (model, left) => {
     const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 1 } };
     // Neue Modelle „denken“ lange nach – für Quizfragen unnötig. Flash-Modelle ohne langes Nachdenken (schneller);
@@ -1552,7 +1570,7 @@ async function gemini(prompt, system, timeoutMs, budgetMs) {
     const txt = ((((data.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || "").join("");
     if (!txt) { const x = new Error("leere Antwort"); x.next = true; throw x; }
     try { return JSON.parse(txt); } catch (e) { const m = txt.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); const x = new Error("Antwort war kein JSON"); x.next = true; throw x; }
-  }, budgetMs || timeoutMs * 2);
+  }, budgetMs || timeoutMs * 2, opts);
 }
 // Unterthemen einer Kategorie: einmal von Gemini holen, auf dem Handy merken und reihum verwenden.
 // So fragt Gemini nicht immer nach denselben „Klassikern“ einer Kategorie.
@@ -1563,7 +1581,7 @@ async function subtopics(category, budgetMs) {
   if (!e || !Array.isArray(e.list) || e.list.length < 12) {
     try {
       const d = await gemini(`Kategorie für ein Quiz: ${category}\nNenne 60 verschiedene, möglichst unterschiedliche und konkrete Unterthemen dieser Kategorie, zu denen man gute Quizfragen stellen kann – von bekannt bis ausgefallen, aus verschiedenen Ländern, Zeiten und Bereichen. Jedes Unterthema 1 bis 5 Wörter.\nAntworte nur als JSON: {"topics":["…"]}`,
-        "Du hilfst beim Planen eines abwechslungsreichen Quiz und antwortest nur mit validem JSON.", 20000, Math.min(30000, budgetMs || 30000));
+        "Du hilfst beim Planen eines abwechslungsreichen Quiz und antwortest nur mit validem JSON.", 25000, Math.min(40000, budgetMs || 40000), { helper: true });
       const list = Array.from(new Set((Array.isArray(d.topics) ? d.topics : []).map(t => String(t || "").replace(/[<>"]/g, "").trim().slice(0, 60)).filter(Boolean)));
       if (list.length < 12) return [];
       e = { list, used: {}, t: Date.now() };
@@ -1594,10 +1612,12 @@ async function geminiQuestions(count, cfg, already) {
   const FIELDS = ["Astronomie", "Botanik", "Meeresbiologie", "Insekten", "Vögel", "Erfindungen", "Architektur", "Malerei", "Klassische Musik", "Popmusik", "Kinofilme", "Zeichentrick", "Literatur", "Märchen und Sagen", "Mythologie", "Antike", "Mittelalter", "Entdeckungsreisen", "Deutsche Geschichte", "Weltgeschichte", "Flaggen", "Hauptstädte abseits Europas", "Flüsse und Seen", "Gebirge und Vulkane", "Inseln", "Wetter und Klima", "Chemie im Alltag", "Physik im Alltag", "Menschlicher Körper", "Medizin", "Ernährung", "Gewürze", "Getränke", "Backen und Kochen", "Sprichwörter", "Wortherkunft", "Fremdsprachen", "Mathematik und Zahlen", "Technik", "Computer und Internet", "Raumfahrt", "Autos und Verkehr", "Eisenbahn", "Schifffahrt", "Luftfahrt", "Olympische Spiele", "Fußball", "Wintersport", "Ballsportarten", "Brettspiele und Spielzeug", "Comics", "Mode", "Berufe", "Feiertage und Bräuche", "Religionen der Welt", "Wirtschaft und Geld", "Rekorde", "Edelsteine und Mineralien", "Dinosaurier", "Haustiere", "Bauernhof", "Wald", "Wüste", "Polargebiete", "Ozeane", "Opern und Musicals", "Fernsehserien", "Videospiele", "Fotografie", "Bildhauerei", "Philosophie", "Erfinderinnen und Forscherinnen", "Archäologie", "Pharaonen", "Römer", "Wikinger", "Ritter und Burgen", "Piraten", "Könige und Königinnen", "Amerikanische Geschichte", "Asiatische Kulturen", "Afrikanische Länder", "Südamerika", "Ozeanien", "Städte Deutschlands", "Österreich und Schweiz", "Dialekte", "Zeitungen und Medien", "Werbung und Marken", "Süßigkeiten", "Obst und Gemüse", "Käse und Brot", "Kaffee und Tee", "Kräuter und Heilpflanzen", "Pilze", "Blumen", "Bäume", "Reptilien", "Fische", "Säugetiere", "Haie und Wale", "Gesteine", "Erdbeben und Vulkane", "Sterne und Sternbilder", "Planeten", "Zeitmessung und Kalender", "Maße und Einheiten", "Rätsel und Logik", "Musikinstrumente", "Tanz", "Zirkus und Zauberei", "Kinderbücher", "Comics und Trickfilme", "Weltwunder", "Brücken und Türme", "Flughäfen und Flugzeuge", "Erfindungen im Haushalt", "Geld und Münzen", "Briefmarken und Post", "Kleidung und Stoffe", "Schmuck", "Sprachen der Welt", "Schrift und Alphabete", "Nobelpreise", "Rekordbauten", "Leichtathletik", "Radsport", "Tennis", "Wassersport", "Motorsport"];
   const broad = /allgemein|gemischt|alles|bunt|quer|mix/.test(cat) || !cat;
   const ANGLES = ["eher unbekannte Details", "Gegenstände und Werkzeuge", "Zahlen und Jahreszahlen", "Namen von Personen", "Wo etwas herkommt", "Wie etwas funktioniert", "Begriffe aus der Fachsprache", "Rekorde und Superlative", "Herkunft und Geschichte", "Zahlen und Mengen", "Orte und Länder", "Personen und Erfinder", "Alltag und Kurioses", "Namen und Begriffe", "Natur und Umwelt", "Ursprung von Wörtern", "berühmte Ereignisse", "Farben, Formen und Materialien", "Regeln und Besonderheiten", "Tiere und Pflanzen darin", "moderne Zeit", "früher und heute"];
-  const n = Math.min(14, count + 4);   // nicht zu viele auf einmal: geht schneller, Nachschub kommt während des Spiels
+  const n = Math.min(12, count + 2);   // nicht zu viele auf einmal: geht schneller, Nachschub kommt während des Spiels
   // Für jede Frage ein eigenes Thema und einen eigenen Blickwinkel vorgeben → viel mehr Abwechslung
   let topics = broad ? pickTopics(FIELDS, n, "*allgemein") : [];
-  if (!broad) { const subs = await subtopics(cfg.category, (deadline - Date.now()) * 0.4); if (subs.length) topics = pickTopics(subs, n, cat); }
+  // Unterthemen nur aus dem Speicher – keine Extra-Anfrage vor den Fragen (kostet Zeit und Kontingent).
+  // Geholt werden sie erst, nachdem die Fragen da sind (siehe generate), und dann beim nächsten Schwung genutzt.
+  if (!broad) { const e = (load("zq_subs", {}) || {})[cat]; if (e && Array.isArray(e.list) && e.list.length >= 12) topics = pickTopics(e.list, n, cat); }
   const angles = shuffle(ANGLES.concat(ANGLES)).slice(0, n);
   const plan = topics.length
     ? "Jede Frage bekommt ihr eigenes Thema und ihren eigenen Blickwinkel (halte dich genau an diesen Plan):\n" + topics.map((t, i) => `${i + 1}. ${t} – ${angles[i]}`).join("\n") + "\n"
@@ -1667,7 +1687,7 @@ async function judge(cur, cfg, value) {
       `Quizfrage: ${cur.question}\nRichtige Antwort: ${cur.answer}${cur.aliases.length ? " (auch gültig: " + cur.aliases.join(", ") + ")" : ""}\n` +
       `Antwort des Spielers (getippt, evtl. mit Tippfehlern): „${value}“\n` +
       'Ist die Antwort inhaltlich richtig (gleiche Sache; Tippfehler und andere Schreibweisen zählen als richtig, eine andere Sache ist falsch)? Antworte nur als JSON: {"correct":true}',
-      "Du bist ein fairer, genauer Quiz-Schiedsrichter. Antworte nur mit JSON.", 6000, 9000);
+      "Du bist ein fairer, genauer Quiz-Schiedsrichter. Antworte nur mit JSON.", 6000, 9000, { helper: true });
     return r && r.correct === true;
   } catch (e) { return false; }
 }
@@ -1822,8 +1842,18 @@ async function runDiagnose(key) {
     put("Fragen-Modelle: " + (tm.slice(0, 6).join(", ") || "keine"));
     try {
       await gemini('Antworte nur als JSON: {"ok":true}', "Antworte nur mit JSON.", 25000, 150000);
-      report("text"); put("✓ Fragen funktionieren mit " + load("zq_autoModel", "") + ".");
+      report("text"); put("✓ Gemini antwortet mit " + load("zq_autoModel", "") + ".");
       S.src = "gemini";
+      // Echter Probelauf wie im Spiel: 3 Quizfragen zur eingestellten Kategorie
+      put("Probelauf: 3 echte Quizfragen zu „" + (String($("cat").value || "").trim() || "Allgemeinwissen") + "“ …");
+      const t0 = Date.now();
+      try {
+        GEM.skipNow = false;
+        const qs = await geminiQuestions(3, { category: String($("cat").value || "").trim() || "Allgemeinwissen", difficulty: S.diff || "mittel" }, []);
+        const sec = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
+        if (qs.length) put(`✓ ${qs.length} Fragen in ${sec} s mit ${load("zq_autoModel", "")} – z. B. „${qs[0].question}“`);
+        else put(`✗ Gemini hat geantwortet, aber keine brauchbaren Fragen geliefert (${sec} s).`);
+      } catch (e) { report("text"); put("✗ Probelauf fehlgeschlagen: " + e.message); }
     } catch (e) { report("text"); put("✗ Fragen klappen mit keinem Modell."); }
     if (!aiVoiceOn()) { put("KI-Stimme ist ausgeschaltet – es wird nichts an Gemini geschickt (Handy-Stimme liest vor)."); return; }
     put("Stimmen-Modelle: " + (sm.join(", ") || "keine") + (load("zq_ttsChoice", "") ? " (fest gewählt: " + load("zq_ttsChoice", "") + ")" : " – probiere der Reihe nach …"));
@@ -2159,7 +2189,7 @@ function startGame() {
   const n = G.players.length;
   G.mode = n < 2 && c.mode !== "reihum" ? "reihum" : c.mode;
   G.total = G.mode === "reihum" ? c.rounds * n : G.mode === "duell" ? Math.max(1, n - 1) * c.rounds : c.rounds;
-  G.qNo = 0; G.questions = []; G.cur = null; G.reveal = null; G.winners = null; G.eliminated = []; G.duel = null; G.queue = []; G.genFails = 0; G.msg = ""; G.offlineNote = false;
+  G.qNo = 0; G.questions = []; G.cur = null; G.reveal = null; G.winners = null; G.eliminated = []; G.duel = null; G.queue = []; G.genFails = 0; G.msg = ""; G.offlineNote = false; G.subsAsked = false;
   if (GEM.downUntil && !/offline|keine Verbindung/i.test(GEM.why)) GEM.downUntil = 0;   // neues Spiel: Gemini wieder versuchen
   G.seq++; G.gen++;
   if (G.mode === "duell") {
@@ -2182,7 +2212,7 @@ function startGame() {
   let introDone = false, ready = false;
   const go = () => { if (H.G.seq === seq && introDone && ready) nextQuestion(); };
   speak(intro, () => { introDone = true; go(); }, H.voice);
-  generate(Math.min(G.total + 1, 6)).then(ok => {   // kleiner erster Schwung = schneller Start, der Rest kommt während des Spiels
+  generate(Math.min(G.total + 2, 8)).then(ok => {   // erster Schwung: genug für den Anfang, der Rest kommt während des Spiels (wenige Anfragen = schont das Gratis-Kontingent)
     if (H.G.seq !== seq) return;
     if (!ok) { G.phase = "lobby"; G.msg = ""; show("sLobby"); renderLobby(); broadcast(); toast("Es konnten keine Fragen erstellt werden."); return; }
     ready = true; prefetchNext(); go(); refill();
@@ -2203,20 +2233,32 @@ async function generate(count) {
     const tick = setInterval(() => {
       if (gen !== H.G.gen || H.G.phase !== "loading") return;
       const sec = Math.round((Date.now() - t0) / 1000);
-      H.G.msg = `Gemini denkt sich die Fragen aus … ${sec} s` + (GEM.model ? ` (${GEM.model})` : "") + (sec >= 20 ? " – dauert gerade länger. Mit „Ohne Gemini“ geht es sofort mit eingebauten Fragen weiter." : "");
+      const w = Math.ceil((GEM.waitUntil - Date.now()) / 1000);
+      H.G.msg = w > 0 ? `Gemini-Minutenlimit erreicht – noch ${w} s warten, dann frage ich ${GEM.model} nochmal …` :
+        `Gemini denkt sich die Fragen aus … ${sec} s` + (GEM.model ? ` (${GEM.model})` : "") + (sec >= 20 ? " – dauert gerade länger. Mit „Ohne Gemini“ geht es sofort mit eingebauten Fragen weiter." : "");
       broadcast();
     }, 5000);
-    try { got = await geminiQuestions(count, c, G.questions); if (got.length) { GEM.downUntil = 0; G.offlineNote = false; } else GEM.why = "leer"; }
+    try {
+      got = await geminiQuestions(count, c, G.questions);
+      if (got.length) {
+        GEM.downUntil = 0; G.offlineNote = false; GEM.detail = "";
+        // Unterthemen für eigene Kategorien erst jetzt (einmalig, im Hintergrund) holen → nächster Schwung abwechslungsreicher
+        const k = qNorm(c.category);
+        if (!/allgemein|gemischt|alles|bunt|quer|mix/.test(k) && !((load("zq_subs", {}) || {})[k] || {}).list && !G.subsAsked) { G.subsAsked = true; setTimeout(() => subtopics(c.category).catch(() => {}), 15000); }
+      } else { GEM.why = "leer"; GEM.detail = "Gemini hat geantwortet, aber keine brauchbaren Fragen geliefert."; }
+    }
     catch (e) {
       console.warn("Gemini:", e);
       G.genFails++;
       GEM.downUntil = Date.now() + 3 * 60000; GEM.why = GEM.skipNow ? "übersprungen" : String(e.message || e);
+      GEM.detail = GEM.skipNow ? "" : (e.models && e.models.length ? e.models : [String(e.message || e)]).slice(0, 4).join("\n");
+      showGemErr();
     } finally { clearInterval(tick); }
   }
   if (c.source === "gemini" && !got.length && !G.offlineNote && gen === G.gen) {
     G.offlineNote = true;
-    const why = /offline|keine Verbindung/i.test(GEM.why) ? "keine Internetverbindung" : /Kontingent|Gratis/i.test(GEM.why) ? "Tageskontingent aufgebraucht" : GEM.why === "leer" ? "keine brauchbaren Fragen geliefert" : GEM.why === "übersprungen" ? "von dir übersprungen" : /Zeit|Zeitüberschreitung|antwortet nicht/.test(GEM.why) ? "antwortet zu langsam" : "kein Modell hat geantwortet";
-    toast(`Gemini klappt gerade nicht (${why}) – es geht mit eingebauten Fragen weiter. In 3 Minuten probiere ich Gemini wieder.`, 10000);
+    const why = /offline|keine Verbindung/i.test(GEM.why) ? "keine Internetverbindung" : /Tageskontingent/i.test(GEM.why) ? "Tageskontingent aufgebraucht" : /Minutenlimit/i.test(GEM.why) ? "zu viele Anfragen pro Minute" : /Gratis|Kontingent/i.test(GEM.why) ? "Kontingent / Gratis-Tarif" : GEM.why === "leer" ? "keine brauchbaren Fragen geliefert" : GEM.why === "übersprungen" ? "von dir übersprungen" : /Zeit|Zeitüberschreitung|antwortet nicht/.test(GEM.why) ? "antwortet zu langsam" : "kein Modell hat geantwortet";
+    toast(`Gemini klappt gerade nicht (${why}) – es geht mit eingebauten Fragen weiter. In 3 Minuten probiere ich Gemini wieder.` + (GEM.detail ? "\n\nGenauer: " + GEM.detail.split("\n").slice(0, 3).join(" · ") : ""), 14000);
     if (G.phase === "loading") { G.msg = "Gemini klappt gerade nicht – nehme eingebaute Fragen …"; broadcast(); }
   }
   if (gen !== G.gen) return false;
@@ -2230,7 +2272,7 @@ function refill() {
   if (G.genBusy || (G.genFails > 3 && Date.now() < GEM.downUntil)) return;
   const need = (G.mode === "duell" ? G.total + 4 : G.total) - G.questions.length;
   if (need <= 0 && (G.mode !== "duell" || G.questions.length - G.qNo >= 2)) return;
-  generate(Math.max(2, Math.min(10, need > 0 ? need : 3)));
+  generate(Math.max(3, Math.min(12, need > 0 ? need : 4)));
 }
 function nextQuestion() {
   const G = H.G, c = H.cfg;
@@ -2739,7 +2781,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16l";
+const APP_VERSION = "2026-12-16m";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
