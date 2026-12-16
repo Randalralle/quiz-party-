@@ -8,6 +8,11 @@ window.QUIZ_CONFIG = {
   // Preis, wie er auf dem Knopf steht
   price: "3,99 €",
 
+  // Freiwillige Spende: dein PayPal.me-Link, z. B. "https://paypal.me/deinname" (leer = kein Spenden-Knopf).
+  // Die Spende schaltet in der App nichts frei.
+  donateUrl: "",
+  donateMin: "1 €",
+
   // Angaben für Impressum und Datenschutzerklärung (Pflicht, bevor du verkaufst)
   owner: {
     name: "",          // Vor- und Nachname (bzw. Firmenname)
