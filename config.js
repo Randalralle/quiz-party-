@@ -10,7 +10,7 @@ window.QUIZ_CONFIG = {
 
   // Freiwillige Spende: dein PayPal.me-Link, z. B. "https://paypal.me/deinname" (leer = kein Spenden-Knopf).
   // Die Spende schaltet in der App nichts frei.
-  donateUrl: "https://paypal.me/Ralli87",
+  donateUrl: "",
   donateMin: "1 €",
 
   // Angaben für Impressum und Datenschutzerklärung (Pflicht, bevor du verkaufst)
