@@ -608,6 +608,8 @@ $("bYes").onclick = () => { $("confirmBox").classList.add("hidden"); const c = c
 
 const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:global.stun.twilio.com:3478" }];
 // Öffentlicher Gratis-Relay als Notlösung (ohne Gewähr); ein eigener TURN-Zugang ist zuverlässiger
+// Eigener Weiterleitungs-Zugang bei Metered (Gratis-Kontingent). Bei Missbrauch: bei Metered neue Credential anlegen und hier tauschen.
+const METERED = [{ urls: ["turn:global.relay.metered.ca:80", "turn:global.relay.metered.ca:80?transport=tcp", "turn:global.relay.metered.ca:443", "turns:global.relay.metered.ca:443?transport=tcp"], username: "a8c296a703edbd1512ee4a88", credential: "YHD+8auF+ljjiYqP" }];
 const OPEN_RELAY = [{ urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" }];
 function turnSetting() { return String(params.get("turn") || (P && P.code ? "" : load("zq_turn", "")) || "").trim(); }
 let iceCache = null;
@@ -628,7 +630,7 @@ async function iceServers() {
       extra = [{ urls: u.trim(), username: (user || "").trim(), credential: (pass || "").trim() }];
     }
   } catch (e) { console.warn("TURN:", e); toast(tr("net.turnFail")); }
-  iceCache = STUN.concat(extra.length ? extra : OPEN_RELAY);
+  iceCache = STUN.slice(0, 2).concat(extra.length ? extra : METERED.concat(OPEN_RELAY));   // eigener Zugang zuerst, öffentlicher als Reserve
   return iceCache;
 }
 // Eigener Vermittlungs-Server (Cloudflare Worker, Code in signal/). Eigener Server im Setup oder ?peer= hat Vorrang.
@@ -2799,7 +2801,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-20b";
+const APP_VERSION = "2026-12-20c";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
