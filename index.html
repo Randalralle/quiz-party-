@@ -147,6 +147,17 @@ details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0
 .sc .p{font-family:"Archivo Black",sans-serif;font-size:18px}
 .sc.out .n{text-decoration:line-through;opacity:.5}
 .big{font-family:"Archivo Black",sans-serif;font-size:30px;line-height:1.1;text-align:center}
+#gPromo{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.ep{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:var(--soft)}
+.ep.pro{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 26%,var(--card)),var(--soft));border:2px solid var(--acc)}
+.eph{display:flex;align-items:center;gap:10px;font-size:16px}
+.eph i{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--sel);color:var(--selink);font-style:normal}
+.ep.pro .eph i{background:var(--acc);color:#0e1433;transform:rotate(-8deg);font-size:18px}
+.ep ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.ep li{display:flex;gap:8px}.ep li::before{content:"✓";color:var(--ok);font-weight:900}
+.ep a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.ep .row a.btn{background:var(--card);color:var(--cink);border:2px solid var(--line)}
+.eplink{text-align:center;color:var(--mut);font-size:13.5px}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:190px;margin-top:6px}
 .podium div{flex:1;max-width:120px;border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;color:#fff;font-weight:800;text-align:center;overflow:hidden}
 .podium b{font-family:"Archivo Black",sans-serif;font-size:26px}
@@ -461,12 +472,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div class="card hidden" id="gEnd">
       <div class="big" id="gEndTitle"></div>
       <div class="podium" id="gPodium"></div>
-      <div id="gPromo" class="hidden" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
-        <b id="gPromoTitle" data-i18n="promo.title">Selbst ein Quiz hosten?</b>
-        <div class="hint" id="gPromoTxt"></div>
-        <a class="btn go" id="gPromoBtn" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"></a>
-        <a class="hidden" id="gDonate" href="#" target="_blank" rel="noopener" style="text-align:center;color:inherit;font-size:14px"></a>
-      </div>
+      <div id="gPromo" class="hidden"></div>
     </div>
     <div class="card" id="gScoreCard">
       <h2 data-i18n="ui.t56">Punktestand</h2>
@@ -580,6 +586,19 @@ Object.entries({
   ar: {"lobby.selfTitle": "هل ستلعب أنت أيضًا؟", "lobby.selfBtn": "العب"},
   zh: {"lobby.selfTitle": "你也一起玩吗？", "lobby.selfBtn": "加入"},
   ja: {"lobby.selfTitle": "自分も参加する？", "lobby.selfBtn": "参加する"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"end.proTitle": "Hat's euch gefallen? Mit Pro geht noch mehr", "end.f1": "KI-Fragen zu jedem Thema – sogar über euch selbst", "end.f2": "Bis zu {q} Fragen und {p} Mitspieler", "end.f3": "Einmal zahlen, für immer – kein Abo, keine Werbung", "end.proMore": "Pro ansehen", "end.donTitle": "Spendier dem Entwickler einen Kaffee", "end.donTxt": "Quiz-Party wird von einem einzelnen Entwickler gemacht – ohne Werbung und ohne Datensammelei. Jede Spende hilft, dass es weitergeht.", "end.donOther": "Anderer Betrag", "end.proThanks": "Danke, dass du Pro nutzt!", "end.hostTitle": "Selbst ein Quiz hosten?", "end.hostTxt": "Kostenlos und ohne Anmeldung – die anderen spielen einfach auf ihrem Handy mit.", "end.hostBtn": "Eigenes Quiz starten"},
+  en: {"end.proTitle": "Enjoyed it? Get even more with Pro", "end.f1": "AI questions on any topic – even about yourselves", "end.f2": "Up to {q} questions and {p} players", "end.f3": "Pay once, keep forever – no subscription, no ads", "end.proMore": "See Pro", "end.donTitle": "Buy the developer a coffee", "end.donTxt": "Quiz-Party is made by a single developer – no ads, no data collection. Every donation helps keep it going.", "end.donOther": "Other amount", "end.proThanks": "Thanks for using Pro!", "end.hostTitle": "Host a quiz yourself?", "end.hostTxt": "Free, no sign-up – everyone else just plays on their own phone.", "end.hostBtn": "Start your own quiz"},
+  pl: {"end.proTitle": "Podobało się? Z Pro możesz więcej", "end.f1": "Pytania AI na każdy temat – nawet o was", "end.f2": "Do {q} pytań i {p} graczy", "end.f3": "Płacisz raz, na zawsze – bez abonamentu i reklam", "end.proMore": "Zobacz Pro", "end.donTitle": "Postaw twórcy kawę", "end.donTxt": "Quiz-Party tworzy jeden programista – bez reklam i zbierania danych. Każda wpłata pomaga.", "end.donOther": "Inna kwota", "end.proThanks": "Dzięki, że korzystasz z Pro!", "end.hostTitle": "Chcesz sam poprowadzić quiz?", "end.hostTxt": "Za darmo i bez rejestracji – inni grają na swoich telefonach.", "end.hostBtn": "Zacznij własny quiz"},
+  ru: {"end.proTitle": "Понравилось? С Pro ещё больше", "end.f1": "Вопросы ИИ на любую тему – даже о вас", "end.f2": "До {q} вопросов и {p} игроков", "end.f3": "Платишь один раз – навсегда, без подписки и рекламы", "end.proMore": "Подробнее о Pro", "end.donTitle": "Угости разработчика кофе", "end.donTxt": "Quiz-Party делает один разработчик – без рекламы и сбора данных. Каждое пожертвование помогает.", "end.donOther": "Другая сумма", "end.proThanks": "Спасибо, что пользуешься Pro!", "end.hostTitle": "Провести викторину самому?", "end.hostTxt": "Бесплатно и без регистрации – остальные играют на своих телефонах.", "end.hostBtn": "Начать свою викторину"},
+  es: {"end.proTitle": "¿Os ha gustado? Con Pro hay aún más", "end.f1": "Preguntas de IA sobre cualquier tema, incluso sobre vosotros", "end.f2": "Hasta {q} preguntas y {p} jugadores", "end.f3": "Pagas una vez, para siempre: sin suscripción ni anuncios", "end.proMore": "Ver Pro", "end.donTitle": "Invita un café al desarrollador", "end.donTxt": "Quiz-Party lo hace un solo desarrollador, sin anuncios ni recopilación de datos. Cada donación ayuda.", "end.donOther": "Otra cantidad", "end.proThanks": "¡Gracias por usar Pro!", "end.hostTitle": "¿Quieres organizar tu propio quiz?", "end.hostTxt": "Gratis y sin registro: los demás juegan en su móvil.", "end.hostBtn": "Crear mi propio quiz"},
+  fr: {"end.proTitle": "Ça vous a plu ? Encore plus avec Pro", "end.f1": "Questions IA sur n'importe quel sujet – même sur vous", "end.f2": "Jusqu'à {q} questions et {p} joueurs", "end.f3": "Un seul paiement, pour toujours – sans abonnement ni pub", "end.proMore": "Voir Pro", "end.donTitle": "Offre un café au développeur", "end.donTxt": "Quiz-Party est créé par un seul développeur – sans pub ni collecte de données. Chaque don aide.", "end.donOther": "Autre montant", "end.proThanks": "Merci d'utiliser Pro !", "end.hostTitle": "Animer ton propre quiz ?", "end.hostTxt": "Gratuit et sans inscription – les autres jouent sur leur téléphone.", "end.hostBtn": "Lancer mon quiz"},
+  it: {"end.proTitle": "Vi è piaciuto? Con Pro c'è di più", "end.f1": "Domande IA su qualsiasi tema – anche su di voi", "end.f2": "Fino a {q} domande e {p} giocatori", "end.f3": "Paghi una volta, per sempre – niente abbonamento né pubblicità", "end.proMore": "Scopri Pro", "end.donTitle": "Offri un caffè allo sviluppatore", "end.donTxt": "Quiz-Party è fatto da un solo sviluppatore – senza pubblicità né raccolta dati. Ogni donazione aiuta.", "end.donOther": "Altro importo", "end.proThanks": "Grazie per usare Pro!", "end.hostTitle": "Vuoi condurre un quiz tu?", "end.hostTxt": "Gratis e senza registrazione – gli altri giocano sul proprio telefono.", "end.hostBtn": "Avvia il tuo quiz"},
+  tr: {"end.proTitle": "Beğendiniz mi? Pro ile daha fazlası", "end.f1": "Her konuda yapay zekâ soruları – sizin hakkınızda bile", "end.f2": "{q} soruya ve {p} oyuncuya kadar", "end.f3": "Bir kez öde, sonsuza dek – abonelik ve reklam yok", "end.proMore": "Pro'ya göz at", "end.donTitle": "Geliştiriciye bir kahve ısmarla", "end.donTxt": "Quiz-Party'yi tek bir geliştirici yapıyor – reklamsız, veri toplamadan. Her bağış yardımcı olur.", "end.donOther": "Başka tutar", "end.proThanks": "Pro kullandığın için teşekkürler!", "end.hostTitle": "Kendin bir quiz mi düzenlemek istersin?", "end.hostTxt": "Ücretsiz ve kayıt olmadan – diğerleri kendi telefonlarında oynar.", "end.hostBtn": "Kendi quizini başlat"},
+  ar: {"end.proTitle": "هل أعجبكم؟ مع Pro تحصلون على المزيد", "end.f1": "أسئلة بالذكاء الاصطناعي في أي موضوع – حتى عنكم", "end.f2": "حتى {q} سؤالاً و{p} لاعبين", "end.f3": "ادفع مرة واحدة إلى الأبد – بلا اشتراك ولا إعلانات", "end.proMore": "تعرّف على Pro", "end.donTitle": "اشترِ للمطوّر فنجان قهوة", "end.donTxt": "يطوّر Quiz-Party مطوّر واحد – بلا إعلانات ولا جمع بيانات. كل تبرع يساعد.", "end.donOther": "مبلغ آخر", "end.proThanks": "شكرًا لاستخدامك Pro!", "end.hostTitle": "هل تريد استضافة مسابقة بنفسك؟", "end.hostTxt": "مجاني وبدون تسجيل – يلعب الآخرون على هواتفهم.", "end.hostBtn": "ابدأ مسابقتك"},
+  zh: {"end.proTitle": "玩得开心吗？Pro 版更精彩", "end.f1": "任何主题的 AI 题目——甚至关于你们自己", "end.f2": "最多 {q} 道题和 {p} 名玩家", "end.f3": "一次付费，永久使用——无订阅、无广告", "end.proMore": "了解 Pro", "end.donTitle": "请开发者喝杯咖啡", "end.donTxt": "Quiz-Party 由一位开发者独立制作——无广告、不收集数据。每份捐助都有帮助。", "end.donOther": "其他金额", "end.proThanks": "感谢使用 Pro！", "end.hostTitle": "想自己主持一场问答吗？", "end.hostTxt": "免费、无需注册——其他人用自己的手机参与。", "end.hostBtn": "开始我的问答"},
+  ja: {"end.proTitle": "楽しめましたか？Proならもっと", "end.f1": "どんなテーマでもAIが出題 – あなたたち自身についても", "end.f2": "最大{q}問・{p}人まで", "end.f3": "一度の購入でずっと使える – サブスクも広告もなし", "end.proMore": "Proを見る", "end.donTitle": "開発者にコーヒーをおごる", "end.donTxt": "Quiz-Partyは一人の開発者が作っています – 広告なし、データ収集なし。寄付が開発の支えになります。", "end.donOther": "別の金額", "end.proThanks": "Proのご利用ありがとうございます！", "end.hostTitle": "自分でクイズを開催する？", "end.hostTxt": "無料・登録不要 – ほかの人は自分のスマホで参加します。", "end.hostBtn": "自分のクイズを始める"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
@@ -2823,6 +2842,36 @@ function playerMsg(d) {
 
 /* ============================================================ Spielansicht (Host und Spieler) */
 let tickT = 0, deadline = 0, durMs = 0, curView = null;
+// ---------- Endbildschirm: Pro-Hinweis (Host mit Gratis-Version), Kaffee-Spende, „Selbst hosten“ (Mitspieler)
+const ICO = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+let endPromoKey = "";
+function endPromo(isHost) {
+  const box = $("gPromo"), du = donateUrl(), su = shopUrl();
+  const showPro = isHost && !PRO.ok && !STORE;
+  const showHost = !isHost && !STORE;
+  const key = [isHost, PRO.ok, LANG, du, su].join("|");
+  if (key === endPromoKey && !box.classList.contains("hidden")) return;   // nicht bei jedem Update neu aufbauen
+  endPromoKey = key;
+  let h = "";
+  if (showPro) {
+    const btn = su ? `<a class="btn blue" href="${esc(su)}" target="_blank" rel="noopener">${esc(tr("pro.buy") + (shopPrice() ? " – " + shopPrice() : ""))} ↗</a>`
+                   : `<a class="btn blue" href="pro.html" target="_blank" rel="noopener">${esc(tr("end.proMore"))} ↗</a>`;
+    h += `<div class="ep pro"><div class="eph"><i>★</i><b>${esc(tr("end.proTitle"))}</b></div>
+      <ul><li>${esc(tr("end.f1"))}</li><li>${esc(tr("end.f2", { q: 30, p: MAX_PLAYERS }))}</li><li>${esc(tr("end.f3"))}</li></ul>${btn}</div>`;
+  }
+  if (showHost) {
+    h += `<div class="ep"><div class="eph"><i>${ICO('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>')}</i><b>${esc(tr("end.hostTitle"))}</b></div>
+      <div class="hint">${esc(tr("end.hostTxt"))}</div><a class="btn go" href="${esc(WEB_URL)}" target="_blank" rel="noopener">${esc(tr("end.hostBtn"))} ↗</a></div>`;
+  }
+  if (du) {
+    const me = /^https:\/\/(www\.)?paypal\.me\/[^/?#]+\/?$/.test(du) ? du.replace(/\/$/, "") : "";
+    const amt = me ? [2, 5, 10].map(n => `<a class="btn small" href="${esc(me + "/" + n + "EUR")}" target="_blank" rel="noopener">${n} €</a>`).join("") : "";
+    h += `<div class="ep don"><div class="eph"><i>${ICO('<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>')}</i><b>${esc(tr(isHost && PRO.ok ? "end.proThanks" : "end.donTitle"))}</b></div>
+      <div class="hint">${esc(tr("end.donTxt"))}</div>${amt ? `<div class="row">${amt}</div><a class="eplink" href="${esc(du)}" target="_blank" rel="noopener">${esc(tr("end.donOther"))} ↗</a>` : `<a class="btn small" href="${esc(du)}" target="_blank" rel="noopener">♥ ${esc(tr("donate.btn"))} ↗</a>`}</div>`;
+  }
+  box.innerHTML = h;
+  box.classList.toggle("hidden", !h);
+}
 function renderGame(s, isHost) {
   curView = s;
   show("sGame");
@@ -2919,21 +2968,7 @@ function renderGame(s, isHost) {
     const cols = { 1: "#f5b301", 2: "#16a6b6", 3: "#ff7a2f" };
     $("gPodium").innerHTML = list.length > 1 ? top3.map((p) => { if (!p) return ""; const r = Math.min(3, place(p)); return `<div style="height:${hs[r]}px;background:${cols[r]}"><b>${place(p)}</b><span>${esc(p.name)}</span><span>${p.score} P.</span></div>`; }).join("") : "";
     $("gPodium").style.display = list.length > 1 ? "flex" : "none";
-    // Host: Kaufen nur, solange er kein Pro hat; Spenden-Link immer (wenn eingetragen)
-    const u = isHost && PRO.ok ? "" : shopUrl(), du = donateUrl();
-    $("gPromo").classList.toggle("hidden", !u && !du);
-    $("gPromoBtn").classList.toggle("hidden", !u);
-    $("gDonate").classList.toggle("hidden", !du);
-    {
-      $("gPromoTxt").textContent = u ? (isHost ? tr("pro.free", { q: FREE.questions, p: FREE.players, q2: 30, p2: MAX_PLAYERS }) : tr("promo.txt", { p: MAX_PLAYERS })) : tr("donate.txt", { min: String(CFG.donateMin || "1 €") });
-      if (u) { $("gPromoBtn").href = u; $("gPromoBtn").textContent = tr("pro.buy") + (shopPrice() ? " – " + shopPrice() : "") + " ↗"; }
-      $("gPromoTitle").textContent = u ? (isHost ? "Quiz-Party Pro" : tr("promo.title")) : tr("donate.title");
-      if (du) {
-        $("gDonate").href = du; $("gDonate").textContent = "♥ " + tr("donate.btn") + " ↗";
-        $("gDonate").className = u ? "" : "btn go";
-        $("gDonate").style.cssText = u ? "text-align:center;color:inherit;font-size:14px" : "display:flex;align-items:center;justify-content:center;text-decoration:none";
-      }
-    }
+    endPromo(isHost);
   }
   // Punktestand
   const max = Math.max(1, ...s.players.map(p => p.score));
@@ -2977,7 +3012,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-23b";
+const APP_VERSION = "2026-12-23c";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
