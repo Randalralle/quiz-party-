@@ -1,6 +1,6 @@
 // Quiz-Party: speichert die App auf dem Handy, damit sie wie eine App startet und auch offline öffnet
-const CACHE = "quiz-app-v4";
-const CORE = ["./", "index.html", "config.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
+const CACHE = "quiz-app-v5";
+const CORE = ["./", "index.html", "fragen.js", "config.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "peerjs.min.js", "qrcode.js", "mqtt.min.js",
   "impressum.html", "datenschutz.html", "pro.html", "legal.css", "legal.js",
   "richtig.mp3", "falsch.mp3", "flipclock.mp3", "ticktack.mp3", "jeopardy.mp3"];
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match("index.html").then(r => r || caches.match("./"))));
     return;
   }
-  if (same && (req.mode === "navigate" || /\/config\.js$/.test(url.pathname) || /\.html$/.test(url.pathname))) {
+  if (same && (req.mode === "navigate" || /\/(config|fragen)\.js$/.test(url.pathname) || /\.html$/.test(url.pathname))) {
     // andere Seiten (Impressum …) und config.js: auch zuerst aus dem Netz, jeweils unter eigenem Namen gespeichert
     e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); } return r; })
       .catch(() => caches.match(url.pathname).then(r => r || caches.match(req, { ignoreSearch: true }))));
