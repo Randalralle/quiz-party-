@@ -221,6 +221,8 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div class="row" style="align-items:center;justify-content:space-between"><h2 data-i18n="lobby.title" style="margin:0">Offene Räume</h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻">↻</button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="hint" id="lobbyEmpty" data-i18n="lobby.empty">Gerade ist kein öffentlicher Raum offen.</div>
+      <label class="switch" id="notifyRow"><span data-i18n="notify.toggle">🔔 Melden, wenn jemand einen offenen Raum eröffnet</span><input type="checkbox" id="notifyOn"></label>
+      <div class="hint" id="notifyHint"></div>
     </div>
     <div class="card" id="appCard" style="gap:10px">
       <h2 data-i18n="share.title">App installieren und weitergeben</h2>
@@ -494,6 +496,19 @@ Object.entries({
   ar: { "share.proOnly": "مشاركة التطبيق (الرابط ورمز QR) متاحة مع Quiz-Party Pro.", "setup.pub": "إظهار الغرفة للجميع", "setup.pubHint": "سيرى جميع مستخدمي Quiz-Party غرفتك في „الغرف المفتوحة“ على الصفحة الرئيسية ويمكنهم الانضمام.", "lobby.title": "الغرف المفتوحة", "lobby.empty": "لا توجد غرفة عامة مفتوحة حاليًا.", "lobby.join": "انضمام", "lobby.wait": "بانتظار اللاعبين", "lobby.run": "اللعبة جارية", "lobby.players": "{n}/{m} لاعبين", "home.logo": "إلى الصفحة الرئيسية", "home.leaveAsk": "العودة إلى الصفحة الرئيسية؟ ستغادر اللعبة الحالية.", "bank.translating": "جارٍ ترجمة الأسئلة …" },
   zh: { "share.proOnly": "分享应用（链接和二维码）需要 Quiz-Party Pro。", "setup.pub": "公开显示房间", "setup.pubHint": "所有 Quiz-Party 用户都会在首页的“开放房间”中看到你的房间并可以加入。", "lobby.title": "开放房间", "lobby.empty": "目前没有开放的公共房间。", "lobby.join": "加入", "lobby.wait": "等待玩家", "lobby.run": "游戏进行中", "lobby.players": "{n}/{m} 名玩家", "home.logo": "返回首页", "home.leaveAsk": "返回首页？你将离开当前游戏。", "bank.translating": "正在翻译题目 …" },
   ja: { "share.proOnly": "アプリの共有（リンクとQRコード）はQuiz-Party Proで利用できます。", "setup.pub": "ルームを公開する", "setup.pubHint": "すべてのQuiz-Partyユーザーがスタート画面の「公開ルーム」であなたのルームを見て参加できます。", "lobby.title": "公開ルーム", "lobby.empty": "現在公開中のルームはありません。", "lobby.join": "参加", "lobby.wait": "プレイヤー待ち", "lobby.run": "ゲーム中", "lobby.players": "{n}/{m}人", "home.logo": "スタートへ", "home.leaveAsk": "スタート画面に戻りますか？現在のゲームから退出します。", "bank.translating": "問題を翻訳中 …" }
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"notify.toggle": "🔔 Melden, wenn jemand einen offenen Raum eröffnet", "notify.new": "Neuer offener Raum: {cat}", "notify.inapp": "In der Android-App kommt die Meldung nur, solange die App geöffnet ist. Meldungen auch bei geschlossener App gibt es über die Webseite bzw. die installierte Web-App.", "notify.ios": "Auf dem iPhone geht das nur, wenn du Quiz-Party zum Home-Bildschirm hinzugefügt hast und es von dort öffnest.", "notify.denied": "Meldungen sind für diese Seite blockiert – erlaube sie in den Einstellungen des Browsers.", "notify.fail": "Meldungen konnten nicht eingeschaltet werden.", "notify.on": "Meldungen eingeschaltet ✓", "notify.hint": "Du bekommst eine Meldung, auch wenn die Seite geschlossen ist – höchstens etwa einmal pro Minute."},
+  en: {"notify.toggle": "🔔 Notify me when someone opens a public room", "notify.new": "New open room: {cat}", "notify.inapp": "In the Android app you only get the notice while the app is open. For notifications when it's closed, use the website or the installed web app.", "notify.ios": "On iPhone this only works after adding Quiz-Party to the Home Screen and opening it from there.", "notify.denied": "Notifications are blocked for this site – allow them in your browser settings.", "notify.fail": "Notifications could not be turned on.", "notify.on": "Notifications on ✓", "notify.hint": "You'll be notified even when the page is closed – at most about once a minute."},
+  pl: {"notify.toggle": "🔔 Powiadom mnie, gdy ktoś otworzy publiczny pokój", "notify.new": "Nowy otwarty pokój: {cat}"},
+  ru: {"notify.toggle": "🔔 Сообщать, когда кто-то открывает публичную комнату", "notify.new": "Новая открытая комната: {cat}"},
+  es: {"notify.toggle": "🔔 Avisarme cuando alguien abra una sala pública", "notify.new": "Nueva sala abierta: {cat}"},
+  fr: {"notify.toggle": "🔔 Me prévenir quand quelqu'un ouvre une salle publique", "notify.new": "Nouvelle salle ouverte : {cat}"},
+  it: {"notify.toggle": "🔔 Avvisami quando qualcuno apre una stanza pubblica", "notify.new": "Nuova stanza aperta: {cat}"},
+  tr: {"notify.toggle": "🔔 Biri herkese açık oda açtığında bana haber ver", "notify.new": "Yeni açık oda: {cat}"},
+  ar: {"notify.toggle": "🔔 أعلمني عندما يفتح أحدهم غرفة عامة", "notify.new": "غرفة مفتوحة جديدة: {cat}"},
+  zh: {"notify.toggle": "🔔 有人开放公开房间时通知我", "notify.new": "新的开放房间：{cat}"},
+  ja: {"notify.toggle": "🔔 誰かが公開ルームを開いたら通知する", "notify.new": "新しい公開ルーム：{cat}"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
@@ -2182,7 +2197,7 @@ function pubSend(force) {
     const peer = H.peer, sock = peer && peer.open && peer.socket;
     if (!sock || !H.G) return;
     const G = H.G, on = !!(H.cfg && H.cfg.pub);
-    const info = on ? { cat: String(H.cfg.category || "").slice(0, 40), lang: LANG, n: G.players.length, max: maxPlayers(), phase: G.phase === "lobby" ? "lobby" : "game" } : null;
+    const info = on ? { cat: String(H.cfg.category || "").slice(0, 40), lang: LANG, n: G.players.length, max: maxPlayers(), phase: G.phase === "lobby" ? "lobby" : "game", me: PUSH.ep || undefined } : null;
     const j = JSON.stringify(info);
     if (!force && j === pubLast) return;
     if (!on && !pubLast) return;
@@ -2867,7 +2882,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-21c";
+const APP_VERSION = "2026-12-22a";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -2904,7 +2919,7 @@ function applyI18n() {
   document.documentElement.dir = LANGS[LANG].rtl ? "rtl" : "ltr";
   $("appVer").textContent = tr("app.version", { v: APP_VERSION });
   if (typeof fillLangSel === "function" && $("langSel").options.length) fillLangSel();
-  if (typeof installRender === "function") try { installRender(); } catch (e) {}
+  if (typeof installRender === "function") try { installRender(); } catch (e) {}  try { notifyRender(); } catch (e) {}
 }
 function setLang(l, persist) {
   if (!LANGS[l]) return;
@@ -2985,6 +3000,7 @@ async function lobbyLoad() {
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
     const r = await fetch(signalBase() + "/rooms", { signal: ctl.signal, cache: "no-store" }); clearTimeout(to);
     const list = (await r.json()).rooms || [];
+    notifyCheck(list);
     $("lobbyCard").classList.remove("hidden");
     $("lobbyEmpty").classList.toggle("hidden", list.length > 0);
     $("lobbyList").innerHTML = list.slice(0, 20).map(x => {
@@ -3000,6 +3016,64 @@ async function lobbyLoad() {
   finally { LOBBY.busy = false; }
 }
 $("bLobbyRefresh").onclick = () => lobbyLoad();
+// ---------- Meldung bei neuen offenen Räumen (einstellbar)
+// Webseite/Web-App: echte Push-Meldung, auch wenn die Seite zu ist. Android-App: Hinweis, solange die App offen ist.
+const PUSH = { ep: "", seen: null };
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function pushCan() { return !NATIVE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (location.protocol === "https:" || params.has("sw")); }
+function pushPost(path, sub) { return fetch(signalBase() + "/push/" + path, { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint, lang: LANG }) }).then(r => { if (!r.ok) throw new Error("push " + r.status); }); }
+async function pushSub(ask) {
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error("sw")), 10000))]);
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    if (Notification.permission !== "granted" && !(ask && (await Notification.requestPermission()) === "granted")) return null;
+    const key = (await (await fetch(signalBase() + "/push/key", { cache: "no-store" })).json()).key;
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+  }
+  await pushPost("sub", sub);
+  PUSH.ep = sub.endpoint;
+  return sub;
+}
+function notifyRender() {
+  const on = !!load("zq_notify", false), h = $("notifyHint");
+  $("notifyOn").checked = on;
+  h.textContent = NATIVE ? tr("notify.inapp") : !pushCan() && IOS ? tr("notify.ios") : on && pushCan() ? tr("notify.hint") : "";
+  h.classList.toggle("hidden", !h.textContent);
+}
+$("notifyOn").onchange = async () => {
+  const on = $("notifyOn").checked;
+  store("zq_notify", on);
+  if (pushCan()) {
+    try {
+      if (on) {
+        if (Notification.permission === "denied") throw new Error("denied");
+        if (!(await pushSub(true))) throw new Error("denied");
+        toast(tr("notify.on"));
+      } else {
+        const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+        if (sub) { pushPost("unsub", sub).catch(() => {}); await sub.unsubscribe(); }
+        PUSH.ep = "";
+      }
+    } catch (e) {
+      console.warn("push", e); store("zq_notify", false);
+      toast(tr(String(e && e.message) === "denied" || Notification.permission === "denied" ? "notify.denied" : "notify.fail"));
+    }
+  }
+  notifyRender();
+};
+// Hinweis in der offenen App, wenn seit dem letzten Abruf ein neuer Raum dazugekommen ist
+function notifyCheck(list) {
+  const codes = list.filter(x => x.phase === "lobby").map(x => String(x.code));
+  const fresh = PUSH.seen ? list.filter(x => x.phase === "lobby" && x.n < x.max && !PUSH.seen.has(String(x.code))) : [];
+  PUSH.seen = new Set(codes);
+  const mine = H.peer && H.peer.id ? String(H.peer.id).replace(/^quizparty-zs-/, "") : "";
+  const r = fresh.find(x => String(x.code) !== mine);
+  if (!r || !load("zq_notify", false)) return;
+  if (pushCan() && PUSH.ep) return;   // kommt schon als Push-Meldung
+  toast(tr("notify.new", { cat: r.cat || tr("cat.general") })); try { sfx("join"); } catch (e) {}
+}
+notifyRender();
+if (load("zq_notify", false) && pushCan()) pushSub(false).catch(e => console.warn("push", e));   // Abo auffrischen
 setInterval(lobbyLoad, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) lobbyLoad(); });
 setTimeout(lobbyLoad, 1500);

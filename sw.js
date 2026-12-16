@@ -1,5 +1,5 @@
 // Quiz-Party: speichert die App auf dem Handy, damit sie wie eine App startet und auch offline öffnet
-const CACHE = "quiz-app-v13";
+const CACHE = "quiz-app-v14";
 const CORE = ["./", "index.html", "fragen.js", "config.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "peerjs.min.js", "qrcode.js", "mqtt.min.js",
   "impressum.html", "datenschutz.html", "pro.html", "legal.css", "legal.js",
@@ -43,4 +43,31 @@ self.addEventListener("fetch", (e) => {
     if (r.ok || r.type === "opaque") { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return r;
   })));
+});
+
+// ---------- Meldung „neuer offener Raum“ (nur wer sie in der App eingeschaltet hat)
+// Die Meldung selbst kommt ohne Inhalt; die Raumdaten holen wir hier frisch vom Vermittlungs-Server.
+const SIGNAL = "https://quiz-party-signal.mirafel87.workers.dev";
+const NT = {
+  de: { t: "Offener Raum bei Quiz-Party", b: (r) => `${r.cat || "Allgemeinwissen"} · ${r.n}/${r.max} Spieler – jetzt mitspielen!`, g: "Gerade wurde ein offener Raum eröffnet – schau rein!" },
+  en: { t: "Open room on Quiz-Party", b: (r) => `${r.cat || "General knowledge"} · ${r.n}/${r.max} players – join now!`, g: "Someone just opened a public room – take a look!" }
+};
+self.addEventListener("push", (e) => {
+  const L = NT[String(self.navigator.language || "en").slice(0, 2)] || NT.en;
+  e.waitUntil(fetch(SIGNAL + "/rooms", { cache: "no-store" }).then(r => r.json()).catch(() => ({})).then(d => {
+    const r = ((d && d.rooms) || []).find(x => x.phase === "lobby" && x.n < x.max);
+    return self.registration.showNotification(L.t, {
+      body: r ? L.b(r) : L.g, tag: "room", renotify: true, icon: "icon-192.png", badge: "icon-192.png",
+      data: { code: r ? String(r.code || "").replace(/[^A-Z0-9]/g, "") : "" }
+    });
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const code = (e.notification.data || {}).code, url = self.registration.scope + (code ? "?join=" + code : "");
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const w = list.find(c => c.url.startsWith(self.registration.scope));
+    if (w && !code) return w.focus();
+    return self.clients.openWindow(url);
+  }));
 });

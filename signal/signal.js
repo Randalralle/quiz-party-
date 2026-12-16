@@ -1,15 +1,20 @@
 // Quiz-Party Vermittlungs-Server (Cloudflare Worker + Durable Object)
 // Spricht das PeerJS-Server-Protokoll: Handys melden sich mit ihrer ID an, der Server reicht
 // die Verbindungsdaten (OFFER/ANSWER/CANDIDATE) zwischen ihnen weiter. Spieldaten laufen nicht hierüber.
-// Es wird nichts gespeichert. Herzschläge beantwortet Cloudflare selbst, ohne den Server zu wecken.
+// Gespeichert werden nur Tageszähler und – wer es einschaltet – die Push-Adresse des Browsers. Herzschläge beantwortet Cloudflare selbst, ohne den Server zu wecken.
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Cache-Control": "no-store" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 const RELAY = new Set(["OFFER", "ANSWER", "CANDIDATE", "LEAVE", "EXPIRE"]);
 const HOST_PREFIX = "quizparty-zs-";   // Raum-IDs der App (Host)
 // Statistik-Seite: nur mit Passwort (hier steht nur der SHA-256-Wert, nicht das Passwort)
 const STATS_HASH = "6ffb56a918ff671700ade7dc6facbe4caaffd8f44d6048fde15c297f48f00e55";
 const SITE = "https://quiz-party-47s.pages.dev/";
+// Push-Meldungen „neuer offener Raum“: nur an bekannte Push-Dienste der Browser
+const PUSH_OK = /^https:\/\/([a-z0-9.-]+\.)?(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)\//;
+const PUSH_GAP = 60 * 1000;   // höchstens eine Meldungsrunde pro Minute
+const PUSH_BATCH = 40;        // pro Durchlauf (Cloudflare-Grenze für ausgehende Anfragen)
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export default {
   async fetch(req, env) {
@@ -18,7 +23,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (p.endsWith("/peerjs/id")) return new Response(crypto.randomUUID(), { headers: { ...CORS, "Content-Type": "text/plain" } });
     if (p.endsWith("/peerjs/peers")) return new Response("[]", { headers: { ...CORS, "Content-Type": "application/json" } });
-    if (p === "/rooms" || p === "/stats") return env.HUB.get(env.HUB.idFromName("hub")).fetch(req);
+    if (p === "/rooms" || p === "/stats" || p.startsWith("/push/")) return env.HUB.get(env.HUB.idFromName("hub")).fetch(req);
     if (p.endsWith("/peerjs")) {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("WebSocket erwartet", { status: 426, headers: CORS });
       if (!ID_OK.test(u.searchParams.get("id") || "") || !(u.searchParams.get("token") || "")) return new Response("bad id", { status: 400, headers: CORS });
@@ -34,6 +39,9 @@ export class Hub {
   constructor(state) {
     this.state = state;
     this.sql = state.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS subs (ep TEXT PRIMARY KEY, lang TEXT, t INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pushq (ep TEXT PRIMARY KEY)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))");
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -52,6 +60,7 @@ export class Hub {
     const u = new URL(req.url);
     if (u.pathname === "/rooms") return new Response(JSON.stringify({ rooms: this.rooms().map(({ since, ...r }) => r) }), { headers: { ...CORS, "Content-Type": "application/json" } });
     if (u.pathname === "/stats") return this.stats(u);
+    if (u.pathname.startsWith("/push/")) return this.push(req, u);
     const id = u.searchParams.get("id"), token = String(u.searchParams.get("token") || "").slice(0, 64);
     const [client, server] = Object.values(new WebSocketPair());
     let taken = false, reconnect = false;
@@ -88,7 +97,7 @@ export class Hub {
     }
   }
   // Öffentlicher Raum: der Host meldet Eckdaten (Kategorie, Sprache, Spielerzahl, Phase) – nur wenn er es angehakt hat
-  room(ws, p) {
+  async room(ws, p) {
     const a = ws.deserializeAttachment() || {};
     if (!a.id || !a.id.startsWith(HOST_PREFIX)) return;
     const str = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").slice(0, n);
@@ -96,8 +105,68 @@ export class Hub {
     if (p && typeof p === "object") {
       if (!a.pub) this.count("public");
       a.pub = { cat: str(p.cat, 40), lang: str(p.lang, 5), n: num(p.n), max: num(p.max), phase: p.phase === "game" ? "game" : "lobby", since: (a.pub && a.pub.since) || Date.now() };
+      if (typeof p.me === "string") a.me = p.me.slice(0, 600);
+      if (!a.told && a.pub.phase === "lobby") { a.told = 1; ws.serializeAttachment(a); return this.announce(a.me || ""); }
     } else delete a.pub;
     ws.serializeAttachment(a);
+  }
+  // ---------- Push: Anmelden/Abmelden, Schlüssel, Versand ohne Inhalt (der Browser holt sich die Raumliste selbst)
+  kvGet(k) { const r = this.sql.exec("SELECT v FROM kv WHERE k = ?", k).toArray()[0]; return r ? r.v : null; }
+  kvSet(k, v) { this.sql.exec("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", k, String(v)); }
+  async vapid() {
+    if (this._vapid) return this._vapid;
+    let j = this.kvGet("vapid");
+    if (!j) {
+      const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      j = JSON.stringify({ priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) });
+      this.kvSet("vapid", j);
+    }
+    const o = JSON.parse(j);
+    this._vapid = { pub: o.pub, key: await crypto.subtle.importKey("jwk", o.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]) };
+    return this._vapid;
+  }
+  async push(req, u) {
+    const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...CORS, "Content-Type": "application/json" } });
+    if (u.pathname === "/push/key") return J({ key: (await this.vapid()).pub });
+    if (req.method !== "POST") return J({ error: "POST" }, 405);
+    let b; try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch (e) { return J({ error: "json" }, 400); }
+    const ep = String((b && b.endpoint) || "");
+    if (!PUSH_OK.test(ep) || ep.length > 600) return J({ error: "endpoint" }, 400);
+    if (u.pathname === "/push/sub") {
+      const n = this.sql.exec("SELECT COUNT(*) AS n FROM subs").toArray()[0].n;
+      if (n > 20000) return J({ error: "full" }, 503);
+      this.sql.exec("INSERT INTO subs (ep, lang, t) VALUES (?, ?, ?) ON CONFLICT (ep) DO UPDATE SET lang = excluded.lang, t = excluded.t", ep, String(b.lang || "").slice(0, 5), Date.now());
+      return J({ ok: true });
+    }
+    if (u.pathname === "/push/unsub") { this.sql.exec("DELETE FROM subs WHERE ep = ?", ep); this.sql.exec("DELETE FROM pushq WHERE ep = ?", ep); return J({ ok: true }); }
+    return J({ error: "?" }, 404);
+  }
+  async announce(me) {
+    const now = Date.now();
+    if (now - Number(this.kvGet("lastPush") || 0) < PUSH_GAP) return;
+    this.kvSet("lastPush", now);
+    this.sql.exec("DELETE FROM subs WHERE t < ?", now - 180 * 864e5);   // nach einem halben Jahr ohne Lebenszeichen vergessen
+    this.sql.exec("INSERT OR IGNORE INTO pushq (ep) SELECT ep FROM subs WHERE ep != ?", me);
+    if (this.sql.exec("SELECT 1 FROM pushq LIMIT 1").toArray().length && !(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 50);
+  }
+  async alarm() {
+    const batch = this.sql.exec("SELECT ep FROM pushq LIMIT ?", PUSH_BATCH).toArray().map(r => r.ep);
+    for (const ep of batch) this.sql.exec("DELETE FROM pushq WHERE ep = ?", ep);
+    if (batch.length) {
+      const v = await this.vapid(), jwt = {}, enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+      await Promise.all(batch.map(async (ep) => {
+        try {
+          const aud = new URL(ep).origin;
+          if (!jwt[aud]) {
+            const data = enc({ typ: "JWT", alg: "ES256" }) + "." + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE });
+            jwt[aud] = data + "." + b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, v.key, new TextEncoder().encode(data)));
+          }
+          const r = await fetch(ep, { method: "POST", headers: { TTL: "900", Urgency: "high", Topic: "room", Authorization: `vapid t=${jwt[aud]}, k=${v.pub}`, "Content-Length": "0" } });
+          if (r.status === 404 || r.status === 410) this.sql.exec("DELETE FROM subs WHERE ep = ?", ep);   // Abo gibt es nicht mehr
+        } catch (e) {}
+      }));
+    }
+    if (this.sql.exec("SELECT 1 FROM pushq LIMIT 1").toArray().length) await this.state.storage.setAlarm(Date.now() + 100);
   }
   async stats(u) {
     const k = u.searchParams.get("k") || "";
@@ -118,6 +187,7 @@ a.j{display:inline-block;background:#f5c518;color:#111;padding:6px 12px;border-r
 <h1>Quiz-Party Statistik</h1><div class="s">aktualisiert sich alle 30 Sekunden · ${esc(new Date().toISOString().slice(0, 16).replace("T", " "))} UTC</div>
 <h2>Gerade aktiv</h2><div class="k"><div class="b"><b>${hosts}</b>offene Räume</div><div class="b"><b>${players}</b>verbundene Mitspieler</div></div>
 <h2>Öffentliche Räume (${pub.length})</h2>${pub.length ? `<table><tr><th>Raum</th><th>Thema</th><th>Spieler</th><th></th></tr>${pub.map(r => `<tr><td>${esc(r.code)}<br><span class="s">${esc(r.lang)} · ${r.phase === "lobby" ? "wartet" : "läuft"}</span></td><td>${esc(r.cat)}</td><td>${r.n}/${r.max}</td><td><a class="j" href="${SITE}?join=${encodeURIComponent(r.code)}">Beitreten</a></td></tr>`).join("")}</table>` : `<div class="s">Gerade keiner.</div>`}
+<h2>Benachrichtigungen</h2><div class="k"><div class="b"><b>${this.sql.exec("SELECT COUNT(*) AS n FROM subs").toArray()[0].n}</b>Geräte mit Meldung bei neuen offenen Räumen</div></div>
 <h2>Summen</h2><div class="k"><div class="b"><b>${tot("rooms", 0)}</b>Räume heute<div class="s">${tot("joins", 0)} Mitspieler-Beitritte</div></div><div class="b"><b>${tot("rooms", 6)}</b>Räume 7 Tage<div class="s">${tot("joins", 6)} Beitritte</div></div>
 <div class="b"><b>${tot("rooms", 29)}</b>Räume 30 Tage<div class="s">${tot("joins", 29)} Beitritte</div></div><div class="b"><b>${tot("public", 29)}</b>öffentliche Räume 30 Tage</div></div>
 <h2>Pro Tag</h2><table><tr><th>Tag</th><th>Räume</th><th>Beitritte</th><th>öffentlich</th></tr>${Object.keys(days).sort().reverse().map(d => `<tr><td>${d}</td><td>${days[d].rooms || 0}</td><td>${days[d].joins || 0}</td><td>${days[d].public || 0}</td></tr>`).join("") || `<tr><td colspan="4">noch keine Daten</td></tr>`}</table>
