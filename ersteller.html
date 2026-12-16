@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Quiz-Party – Ersteller</title>
+<link rel="stylesheet" href="legal.css">
+<style>
+textarea,input{width:100%;box-sizing:border-box;font:14px ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit}
+button{font:700 16px system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:0;background:#ffd23f;color:#0e1433;margin:6px 0;width:100%}
+button.sec{background:rgba(127,127,127,.2);color:inherit}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#qr{background:#fff;padding:10px;border-radius:14px;width:220px;margin:10px auto}
+.ok{color:#16a34a;font-weight:700}.bad{color:#e5484d;font-weight:700}
+.list div{border-bottom:1px solid rgba(127,127,127,.25);padding:6px 0;font-size:14px}
+</style>
+</head>
+<body>
+<a class="back" href="./">← Zur App</a>
+<h1>Ersteller-Bereich</h1>
+<p class="small">Diese Seite ist nicht verlinkt. Ohne deinen privaten Schlüssel kann hier niemand etwas erzeugen. Der Schlüssel verlässt dein Handy nicht.</p>
+
+<h2>1. Privater Schlüssel</h2>
+<div id="keyNeed">
+  <p>Inhalt von <b>privater-schluessel.json</b> einfügen:</p>
+  <textarea id="priv" rows="4" placeholder='{"kty":"EC","crv":"P-256",...}'></textarea>
+  <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="remember" style="width:auto" checked> Auf diesem Handy merken</label>
+  <button id="bKey">Übernehmen</button>
+</div>
+<div id="keyHave" class="box" style="display:none"><span class="ok">✓ Schlüssel bereit</span> <button class="sec" id="bForget" style="width:auto;padding:6px 10px;margin-left:8px">Vergessen</button></div>
+
+<h2>2. Pro verschenken</h2>
+<p>Erzeugt einen neuen Lizenzschlüssel und einen Link. Wer den Link öffnet, hat Pro sofort freigeschaltet.</p>
+<input id="giftName" placeholder="Für wen? (nur für deine Liste, z. B. „Tante Eva“)">
+<button id="bGift">Geschenk-Link erzeugen</button>
+<div id="giftBox" class="box" style="display:none">
+  <div id="qr"></div>
+  <textarea id="giftLink" rows="3" readonly></textarea>
+  <div class="row"><button id="bShare">Teilen</button><button class="sec" id="bCopy">Kopieren</button></div>
+</div>
+<h3>Verschenkte Lizenzen</h3>
+<div class="list" id="giftList"></div>
+<p class="small">Wird ein Schlüssel weitergegeben, trag die Lizenznummer in <b>config.js</b> bei <b>revoked</b> ein.</p>
+
+<h2>3. Schlüssel für Digistore24</h2>
+<div class="row"><input id="n" type="number" value="100" min="1" max="5000"><button id="bBatch">Erzeugen</button></div>
+<textarea id="batch" rows="6" readonly></textarea>
+<button class="sec" id="bSave">Als Datei speichern</button>
+
+<h2>4. Schlüssel prüfen</h2>
+<input id="chk" placeholder="QP1-… oder Link einfügen">
+<button class="sec" id="bChk">Prüfen</button>
+<div id="chkRes"></div>
+
+<script src="qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const APP = location.origin + location.pathname.replace(/ersteller\.html$/, "");
+const b64u = b => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb = t => { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); };
+const hexId = id => { const h = Array.from(id, b => b.toString(16).padStart(2, "0")).join("").toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4, 8) + "-" + h.slice(8); };
+let JWK = null;
+try { JWK = JSON.parse(localStorage.getItem("qp_creator_key") || "null"); } catch (e) {}
+function keyUi() { $("keyNeed").style.display = JWK ? "none" : ""; $("keyHave").style.display = JWK ? "" : "none"; }
+$("bKey").onclick = async () => {
+  try {
+    const j = JSON.parse($("priv").value.trim());
+    await crypto.subtle.importKey("jwk", j, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    JWK = j; if ($("remember").checked) localStorage.setItem("qp_creator_key", JSON.stringify(j)); $("priv").value = ""; keyUi();
+  } catch (e) { alert("Das ist kein gültiger privater Schlüssel. Bitte den ganzen Inhalt der Datei einfügen."); }
+};
+$("bForget").onclick = () => { if (confirm("Schlüssel auf diesem Handy vergessen?")) { localStorage.removeItem("qp_creator_key"); JWK = null; keyUi(); } };
+async function makeKey() {
+  if (!JWK) { alert("Bitte zuerst den privaten Schlüssel einfügen (Schritt 1)."); throw new Error("no key"); }
+  const k = await crypto.subtle.importKey("jwk", JWK, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const id = crypto.getRandomValues(new Uint8Array(6));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, new Uint8Array([81, 80, 49, ...id])));
+  return { key: "QP1-" + b64u(new Uint8Array([...id, ...sig])), id: hexId(id) };
+}
+const gifts = () => { try { return JSON.parse(localStorage.getItem("qp_creator_gifts") || "[]"); } catch (e) { return []; } };
+function listUi() {
+  const g = gifts();
+  $("giftList").innerHTML = g.length ? g.slice().reverse().map(x => `<div><b>${x.name.replace(/[<>&]/g, "") || "–"}</b> · Lizenz ${x.id} · ${x.date}</div>`).join("") : '<div class="small">Noch keine.</div>';
+}
+$("bGift").onclick = async () => {
+  const r = await makeKey(), link = APP + "?pro=" + r.key;
+  const g = gifts(); g.push({ name: $("giftName").value.trim(), id: r.id, date: new Date().toLocaleDateString("de-DE") }); localStorage.setItem("qp_creator_gifts", JSON.stringify(g));
+  $("giftLink").value = link; $("giftBox").style.display = "";
+  const q = qrcode(0, "L"); q.addData(link); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 1, scalable: true });
+  listUi();
+};
+$("bShare").onclick = async () => {
+  const url = $("giftLink").value, text = "Ich schenke dir Quiz-Party Pro! Einfach den Link öffnen und die App zum Startbildschirm hinzufügen:";
+  if (navigator.share) { try { await navigator.share({ title: "Quiz-Party Pro", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  $("bCopy").click();
+};
+$("bCopy").onclick = async () => { try { await navigator.clipboard.writeText($("giftLink").value); $("bCopy").textContent = "Kopiert ✓"; setTimeout(() => $("bCopy").textContent = "Kopieren", 1500); } catch (e) { $("giftLink").select(); } };
+$("bBatch").onclick = async () => {
+  const n = Math.max(1, Math.min(5000, Number($("n").value) || 1)), out = [];
+  for (let i = 0; i < n; i++) out.push((await makeKey()).key);
+  $("batch").value = out.join("\n");
+};
+$("bSave").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("batch").value + "\n"], { type: "text/plain" }));
+  a.download = "lizenzschluessel-" + new Date().toISOString().slice(0, 10) + ".txt"; document.body.appendChild(a); a.click(); a.remove();
+};
+$("bChk").onclick = async () => {
+  const res = $("chkRes");
+  try {
+    if (!JWK) throw new Error();
+    const pub = await crypto.subtle.importKey("jwk", { kty: JWK.kty, crv: JWK.crv, x: JWK.x, y: JWK.y }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const m = decodeURIComponent($("chk").value).replace(/\s+/g, "").match(/QP1-([A-Za-z0-9_-]+)/), raw = unb(m[1]);
+    const id = raw.slice(0, 6), ok = raw.length === 70 && await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, raw.slice(6), new Uint8Array([81, 80, 49, ...id]));
+    res.innerHTML = ok ? `<span class="ok">✓ gültig – Lizenz ${hexId(id)}</span>` : '<span class="bad">✗ ungültig</span>';
+  } catch (e) { res.innerHTML = '<span class="bad">✗ ungültig (oder privater Schlüssel fehlt)</span>'; }
+};
+keyUi(); listUi();
+</script>
+</body>
+</html>
