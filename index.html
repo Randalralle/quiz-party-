@@ -472,6 +472,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div class="card hidden" id="gEnd">
       <div class="big" id="gEndTitle"></div>
       <div class="podium" id="gPodium"></div>
+      <button type="button" class="btn" id="bShareScore" style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;background:#25d366;color:#fff"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span data-i18n="score.share">Ergebnis teilen</span></button>
       <div id="gPromo" class="hidden"></div>
     </div>
     <div class="card" id="gScoreCard">
@@ -599,6 +600,19 @@ Object.entries({
   ar: {"end.proTitle": "هل أعجبكم؟ مع Pro تحصلون على المزيد", "end.f1": "أسئلة بالذكاء الاصطناعي في أي موضوع – حتى عنكم", "end.f2": "حتى {q} سؤالاً و{p} لاعبين", "end.f3": "ادفع مرة واحدة إلى الأبد – بلا اشتراك ولا إعلانات", "end.proMore": "تعرّف على Pro", "end.donTitle": "اشترِ للمطوّر فنجان قهوة", "end.donTxt": "يطوّر Quiz-Party مطوّر واحد – بلا إعلانات ولا جمع بيانات. كل تبرع يساعد.", "end.donOther": "مبلغ آخر", "end.proThanks": "شكرًا لاستخدامك Pro!", "end.hostTitle": "هل تريد استضافة مسابقة بنفسك؟", "end.hostTxt": "مجاني وبدون تسجيل – يلعب الآخرون على هواتفهم.", "end.hostBtn": "ابدأ مسابقتك"},
   zh: {"end.proTitle": "玩得开心吗？Pro 版更精彩", "end.f1": "任何主题的 AI 题目——甚至关于你们自己", "end.f2": "最多 {q} 道题和 {p} 名玩家", "end.f3": "一次付费，永久使用——无订阅、无广告", "end.proMore": "了解 Pro", "end.donTitle": "请开发者喝杯咖啡", "end.donTxt": "Quiz-Party 由一位开发者独立制作——无广告、不收集数据。每份捐助都有帮助。", "end.donOther": "其他金额", "end.proThanks": "感谢使用 Pro！", "end.hostTitle": "想自己主持一场问答吗？", "end.hostTxt": "免费、无需注册——其他人用自己的手机参与。", "end.hostBtn": "开始我的问答"},
   ja: {"end.proTitle": "楽しめましたか？Proならもっと", "end.f1": "どんなテーマでもAIが出題 – あなたたち自身についても", "end.f2": "最大{q}問・{p}人まで", "end.f3": "一度の購入でずっと使える – サブスクも広告もなし", "end.proMore": "Proを見る", "end.donTitle": "開発者にコーヒーをおごる", "end.donTxt": "Quiz-Partyは一人の開発者が作っています – 広告なし、データ収集なし。寄付が開発の支えになります。", "end.donOther": "別の金額", "end.proThanks": "Proのご利用ありがとうございます！", "end.hostTitle": "自分でクイズを開催する？", "end.hostTxt": "無料・登録不要 – ほかの人は自分のスマホで参加します。", "end.hostBtn": "自分のクイズを始める"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"score.share": "Ergebnis teilen", "score.text": "🏆 Unser Quiz-Party-Ergebnis – {cat}:", "score.cta": "Spiel mit:"},
+  en: {"score.share": "Share result", "score.text": "🏆 Our Quiz-Party result – {cat}:", "score.cta": "Play along:"},
+  pl: {"score.share": "Udostępnij wynik", "score.text": "🏆 Nasz wynik w Quiz-Party – {cat}:", "score.cta": "Zagraj z nami:"},
+  ru: {"score.share": "Поделиться результатом", "score.text": "🏆 Наш результат в Quiz-Party – {cat}:", "score.cta": "Играй с нами:"},
+  es: {"score.share": "Compartir resultado", "score.text": "🏆 Nuestro resultado en Quiz-Party – {cat}:", "score.cta": "Juega tú también:"},
+  fr: {"score.share": "Partager le résultat", "score.text": "🏆 Notre résultat Quiz-Party – {cat} :", "score.cta": "Joue aussi :"},
+  it: {"score.share": "Condividi il risultato", "score.text": "🏆 Il nostro risultato a Quiz-Party – {cat}:", "score.cta": "Gioca anche tu:"},
+  tr: {"score.share": "Sonucu paylaş", "score.text": "🏆 Quiz-Party sonucumuz – {cat}:", "score.cta": "Sen de oyna:"},
+  ar: {"score.share": "شارك النتيجة", "score.text": "🏆 نتيجتنا في Quiz-Party – {cat}:", "score.cta": "العب معنا:"},
+  zh: {"score.share": "分享结果", "score.text": "🏆 我们的 Quiz-Party 成绩 – {cat}：", "score.cta": "一起来玩："},
+  ja: {"score.share": "結果をシェア", "score.text": "🏆 Quiz-Partyの結果 – {cat}：", "score.cta": "一緒に遊ぼう："},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
@@ -2842,6 +2856,75 @@ function playerMsg(d) {
 
 /* ============================================================ Spielansicht (Host und Spieler) */
 let tickT = 0, deadline = 0, durMs = 0, curView = null;
+// ---------- Ergebnis teilen (Bild + Text, z. B. für WhatsApp)
+let END = null;
+function scoreText(s) {
+  const list = s.players.slice().sort((a, b) => b.score - a.score), medal = ["🥇", "🥈", "🥉"];
+  const place = (p) => 1 + list.filter(x => x.score > p.score).length;
+  return tr("score.text", { cat: s.cfg.category || tr("cat.general") }) + "\n" +
+    list.slice(0, 10).map(p => `${medal[place(p) - 1] || place(p) + "."} ${p.name} – ${p.score} P.`).join("\n") +
+    "\n\n" + tr("score.cta") + " " + WEB_URL;
+}
+async function scoreImage(s, me) {
+  const W = 1080, Hh = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = Hh;
+  const x = cv.getContext("2d"), F = '"Archivo Black", Archivo, system-ui, sans-serif', B = 'Archivo, system-ui, sans-serif';
+  try { await Promise.all([document.fonts.load('60px "Archivo Black"'), document.fonts.load("bold 40px Archivo")]); } catch (e) {}
+  const hue = getComputedStyle(document.documentElement).getPropertyValue("--hue").trim() || "#2b303b";
+  const g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, hue); g.addColorStop(1, "#07080d"); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+  // Logo
+  x.save(); x.translate(130, 140); x.rotate(-8 * Math.PI / 180); x.fillStyle = "#ffd23f"; rr(-46, -46, 92, 92, 24); x.fill();
+  x.fillStyle = "#0e1433"; x.font = "60px " + F; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 0, 4); x.restore();
+  x.fillStyle = "#fff"; x.font = "68px " + F; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText("Quiz-Party", 210, 144);
+  // Thema + Titel
+  const fit = (t, max, size, font, w) => { let z = size; do { x.font = (w || "") + z + "px " + font; z -= 2; } while (x.measureText(t).width > max && z > 20); };
+  const cat = s.cfg.category || tr("cat.general");
+  x.fillStyle = "rgba(255,255,255,.75)"; fit(cat, W - 160, 42, B, "bold "); x.fillText(cat, 80, 270);
+  // Titel: in bis zu 3 Zeilen umbrechen
+  const title = s.msg || tr("view.over"); let tz = 62, lines;
+  const wrap = (t) => { const out = []; let cur = ""; for (const w of t.split(/\s+/)) { const n = cur ? cur + " " + w : w; if (x.measureText(n).width > W - 160 && cur) { out.push(cur); cur = w; } else cur = n; } if (cur) out.push(cur); return out; };
+  do { x.font = tz + "px " + F; lines = wrap(title); tz -= 4; } while (lines.length > 3 && tz > 30);
+  x.fillStyle = "#fff"; const lh = tz * 1.25 + 5; lines.forEach((l, i) => x.fillText(l, 80, 345 + i * lh));
+  const textEnd = 345 + (lines.length - 1) * lh + 60;
+  // Rangliste
+  const list = s.players.slice().sort((a, b) => b.score - a.score).slice(0, 8);
+  const place = (p) => 1 + s.players.filter(q => q.score > p.score).length;
+  const cols = ["#f5b301", "#16a6b6", "#ff7a2f"], rowH = 100, gap = 18;
+  // Deko-Kärtchen A–D unten, wenn Platz ist; Rangliste mittig im freien Bereich
+  const listH = list.length * (rowH + gap) - gap, deco = list.length <= 5, areaEnd = Hh - (deco ? 440 : 200);
+  const top = Math.max(textEnd, textEnd + (areaEnd - textEnd - listH) / 2);
+  if (deco) [["A", "#ff5a5f", -7], ["B", "#16a6b6", 4], ["C", "#f5b301", -3], ["D", "#ff7a2f", 8]].forEach(([t, c, r], i) => {
+    x.save(); x.translate(250 + i * 195, Hh - 330 + (i % 2 ? -18 : 12)); x.rotate(r * Math.PI / 180);
+    x.fillStyle = "rgba(0,0,0,.25)"; rr(-80, -62, 160, 140, 26); x.fill(); x.fillStyle = c; rr(-80, -80, 160, 140, 26); x.fill();
+    x.fillStyle = "#fff"; x.font = "64px " + F; x.textAlign = "center"; x.fillText(t, 0, -8); x.restore();
+  });
+  list.forEach((p, i) => {
+    const y = top + i * (rowH + gap), pl = place(p);
+    x.fillStyle = p.id === me ? "rgba(255,210,63,.22)" : "rgba(255,255,255,.1)"; rr(80, y, W - 160, rowH, 26); x.fill();
+    if (p.id === me) { x.strokeStyle = "#ffd23f"; x.lineWidth = 5; x.stroke(); }
+    x.fillStyle = cols[pl - 1] || "rgba(255,255,255,.25)"; x.beginPath(); x.arc(150, y + rowH / 2, 34, 0, 7); x.fill();
+    x.fillStyle = "#fff"; x.font = "40px " + F; x.textAlign = "center"; x.fillText(String(pl), 150, y + rowH / 2 + 2);
+    x.textAlign = "left"; fit(p.name, W - 480, 44, B, "bold "); x.fillText(p.name, 210, y + rowH / 2 + 2);
+    x.textAlign = "right"; x.font = "46px " + F; x.fillText(p.score + " P.", W - 120, y + rowH / 2 + 2);
+  });
+  // Fuß
+  x.textAlign = "center"; x.fillStyle = "#ffd23f"; x.font = "40px " + F; x.fillText(tr("score.cta"), W / 2, Hh - 130);
+  x.fillStyle = "rgba(255,255,255,.85)"; x.font = "bold 36px " + B; x.fillText(WEB_URL.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, Hh - 76);
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+$("bShareScore").onclick = async () => {
+  if (!END) return;
+  const { s, me } = END, text = scoreText(s);
+  let file = null;
+  try { const blob = await scoreImage(s, me); if (blob) file = new File([blob], "quiz-party-ergebnis.png", { type: "image/png" }); } catch (e) { console.warn("score img", e); }
+  try {
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  // ohne Teilen-Funktion: Bild speichern (Computer) und WhatsApp mit dem Text öffnen
+  if (file && !NATIVE) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+};
 // ---------- Endbildschirm: Pro-Hinweis (Host mit Gratis-Version), Kaffee-Spende, „Selbst hosten“ (Mitspieler)
 const ICO = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 let endPromoKey = "";
@@ -2865,7 +2948,7 @@ function endPromo(isHost) {
   }
   if (du) {
     const me = /^https:\/\/(www\.)?paypal\.me\/[^/?#]+\/?$/.test(du) ? du.replace(/\/$/, "") : "";
-    const amt = me ? [2, 5, 10].map(n => `<a class="btn small" href="${esc(me + "/" + n + "EUR")}" target="_blank" rel="noopener">${n} €</a>`).join("") : "";
+    const amt = me ? [1, 2, 5].map(n => `<a class="btn small" href="${esc(me + "/" + n + "EUR")}" target="_blank" rel="noopener">${n} €</a>`).join("") : "";
     h += `<div class="ep don"><div class="eph"><i>${ICO('<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>')}</i><b>${esc(tr(isHost && PRO.ok ? "end.proThanks" : "end.donTitle"))}</b></div>
       <div class="hint">${esc(tr("end.donTxt"))}</div>${amt ? `<div class="row">${amt}</div><a class="eplink" href="${esc(du)}" target="_blank" rel="noopener">${esc(tr("end.donOther"))} ↗</a>` : `<a class="btn small" href="${esc(du)}" target="_blank" rel="noopener">♥ ${esc(tr("donate.btn"))} ↗</a>`}</div>`;
   }
@@ -2969,6 +3052,7 @@ function renderGame(s, isHost) {
     $("gPodium").innerHTML = list.length > 1 ? top3.map((p) => { if (!p) return ""; const r = Math.min(3, place(p)); return `<div style="height:${hs[r]}px;background:${cols[r]}"><b>${place(p)}</b><span>${esc(p.name)}</span><span>${p.score} P.</span></div>`; }).join("") : "";
     $("gPodium").style.display = list.length > 1 ? "flex" : "none";
     endPromo(isHost);
+    END = { s, me };
   }
   // Punktestand
   const max = Math.max(1, ...s.players.map(p => p.score));
@@ -3012,7 +3096,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-23d";
+const APP_VERSION = "2026-12-23e";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
