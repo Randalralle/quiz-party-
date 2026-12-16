@@ -1,0 +1,41 @@
+name: Cloudflare veröffentlichen
+# Vermittlungs-Server (signal/) und Webseite auf Cloudflare. Braucht die Secrets
+# CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: cloudflare
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: workers.dev-Adresse sicherstellen
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          cur=$(curl -s -H "$auth" "$api" | jq -r '.result.subdomain // empty')
+          if [ -z "$cur" ]; then
+            for s in quizparty quiz-party-app "quizparty-$RANDOM"; do
+              r=$(curl -s -X PUT -H "$auth" -H "Content-Type: application/json" --data "{\"subdomain\":\"$s\"}" "$api")
+              if echo "$r" | jq -e '.success' >/dev/null; then cur="$s"; break; fi
+              echo "$r" | jq -c '.errors'
+            done
+          fi
+          echo "workers.dev-Adresse: $cur.workers.dev"
+      - name: Vermittlungs-Server veröffentlichen
+        working-directory: signal
+        run: npx -y wrangler@4 deploy
+      - name: Webseite veröffentlichen
+        run: |
+          mkdir -p /tmp/site
+          rsync -a --exclude .git --exclude .github --exclude app --exclude signal ./ /tmp/site/
+          npx -y wrangler@4 pages project create quiz-party --production-branch main || true
+          npx -y wrangler@4 pages deploy /tmp/site --project-name quiz-party --branch main --commit-dirty=true
