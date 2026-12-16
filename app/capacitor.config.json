@@ -1,0 +1,10 @@
+{
+  "appId": "de.quizparty.app",
+  "appName": "Quiz-Party",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
