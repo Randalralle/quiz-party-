@@ -1,5 +1,5 @@
 // Quiz-Party: speichert die App auf dem Handy, damit sie wie eine App startet und auch offline öffnet
-const CACHE = "quiz-app-v10";
+const CACHE = "quiz-app-v11";
 const CORE = ["./", "index.html", "fragen.js", "config.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "peerjs.min.js", "qrcode.js", "mqtt.min.js",
   "impressum.html", "datenschutz.html", "pro.html", "legal.css", "legal.js",
@@ -28,13 +28,13 @@ self.addEventListener("fetch", (e) => {
   const isApp = same && /\/(index\.html)?$/.test(url.pathname);
   if (isApp) {
     // App-Seite: zuerst aus dem Netz (damit Updates sofort ankommen), offline aus dem Speicher
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); } return r; })
+    e.respondWith(fetch(req, { cache: "no-cache" }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); } return r; })
       .catch(() => caches.match("index.html").then(r => r || caches.match("./"))));
     return;
   }
   if (same && (req.mode === "navigate" || /\/(config|fragen)\.js$/.test(url.pathname) || /\.html$/.test(url.pathname))) {
     // andere Seiten (Impressum …) und config.js: auch zuerst aus dem Netz, jeweils unter eigenem Namen gespeichert
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); } return r; })
+    e.respondWith(fetch(req, { cache: "no-cache" }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); } return r; })
       .catch(() => caches.match(url.pathname).then(r => r || caches.match(req, { ignoreSearch: true }))));
     return;
   }
