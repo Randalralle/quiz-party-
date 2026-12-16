@@ -35,6 +35,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:
 .wrap{max-width:560px;margin:0 auto;padding:14px 16px 48px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{font-family:"Archivo Black",Archivo,sans-serif;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.logo{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px}
+.logo:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#0e1433;font-style:normal;font-size:18px;transform:rotate(-8deg)}
 .net{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:50%;background:#9aa6e6}.dot.on{background:#4ade80}.dot.off{background:var(--bad)}
@@ -145,7 +147,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><i>?</i>Quiz-Party</div>
+    <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party</div>
     <div class="hdr"><div class="net" id="net"></div>
       <button data-i18n-aria="ui.bDesign.aria" class="gear" id="bDesign" aria-label="Design und Töne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -157,6 +159,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div data-i18n="ui.t2" class="hint">Gilt nur für dieses Handy.</div>
     <label data-i18n="ui.lang" class="l" for="langSel2">Sprache</label>
     <select id="langSel2"></select>
+    <div class="hint hidden" id="langMore" data-i18n="lang.more">Weitere Sprachen erscheinen, sobald ein Gemini-Schlüssel eingetragen ist – dann werden die Fragen live übersetzt.</div>
     <label data-i18n="ui.t3" class="l">Darstellung</label>
     <div class="seg" id="dMode"></div>
     <label data-i18n="ui.t4" class="l">Farbe</label>
@@ -461,7 +464,26 @@ const LANGS = {
   ar: { n: "العربية", en: "Arabic", rtl: true }, zh: { n: "中文", en: "Simplified Chinese" }, ja: { n: "日本語", en: "Japanese" }
 };
 const I18N = window.QUIZ_I18N || {};   // Texte je Sprache (eigener Skriptblock oben)
-let LANG = (() => { const s = String(localStorage.getItem("zq_lang") || "").replace(/"/g, ""); if (LANGS[s]) return s; const n = String(navigator.language || "en").slice(0, 2).toLowerCase(); return LANGS[n] ? n : "en"; })();
+// Zusatztexte: Logo → Startseite, Sprachauswahl, Live-Übersetzung
+Object.entries({
+  de: { "home.logo": "Zur Startseite", "home.leaveAsk": "Zur Startseite? Das laufende Spiel wird dabei verlassen.", "lang.more": "Weitere Sprachen erscheinen, sobald ein Gemini-Schlüssel eingetragen ist – dann werden die Fragen live übersetzt.", "bank.translating": "Fragen werden übersetzt …" },
+  en: { "home.logo": "Back to start", "home.leaveAsk": "Go back to the start page? You will leave the current game.", "lang.more": "More languages appear once a Gemini key is entered – questions are then translated live.", "bank.translating": "Translating questions …" },
+  pl: { "home.logo": "Strona główna", "home.leaveAsk": "Wrócić na stronę główną? Opuścisz bieżącą grę.", "bank.translating": "Tłumaczenie pytań …" },
+  ru: { "home.logo": "На главную", "home.leaveAsk": "Вернуться на главную? Вы покинете текущую игру.", "bank.translating": "Перевод вопросов …" },
+  es: { "home.logo": "Al inicio", "home.leaveAsk": "¿Volver al inicio? Saldrás de la partida actual.", "bank.translating": "Traduciendo preguntas …" },
+  fr: { "home.logo": "Accueil", "home.leaveAsk": "Revenir à l'accueil ? Tu quitteras la partie en cours.", "bank.translating": "Traduction des questions …" },
+  it: { "home.logo": "Alla pagina iniziale", "home.leaveAsk": "Tornare alla pagina iniziale? Lascerai la partita in corso.", "bank.translating": "Traduzione delle domande …" },
+  tr: { "home.logo": "Ana sayfa", "home.leaveAsk": "Ana sayfaya dönülsün mü? Mevcut oyundan çıkacaksın.", "bank.translating": "Sorular çevriliyor …" },
+  ar: { "home.logo": "إلى الصفحة الرئيسية", "home.leaveAsk": "العودة إلى الصفحة الرئيسية؟ ستغادر اللعبة الحالية.", "bank.translating": "جارٍ ترجمة الأسئلة …" },
+  zh: { "home.logo": "返回首页", "home.leaveAsk": "返回首页？你将离开当前游戏。", "bank.translating": "正在翻译题目 …" },
+  ja: { "home.logo": "スタートへ", "home.leaveAsk": "スタート画面に戻りますか？現在のゲームから退出します。", "bank.translating": "問題を翻訳中 …" }
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
+// eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
+const CORE_LANGS = ["de", "en"];
+function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
+function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
+let LANG = (() => { const s = String(localStorage.getItem("zq_lang") || "").replace(/"/g, ""); if (langOk(s)) return s; const n = String(navigator.language || "en").slice(0, 2).toLowerCase(); return langOk(n) ? n : "en"; })();
 // Übersetzen: tr("schlüssel", { wert: … }) – fehlt ein Text, nimmt es Englisch, dann Deutsch
 function tr(k, v, lang) {
   const L = I18N[lang || LANG] || {};
@@ -719,6 +741,20 @@ $("dVol").onchange = () => { actx(); sfx("join"); };
 $("bTestSnd").onclick = async () => { actx(); await Promise.all([loadSnd("right"), loadSnd("wrong")]); sfx("right"); setTimeout(() => sfx("wrong"), 1600); };
 $("bTestVoice").onclick = () => { actx(); speak(tr("voice.sample"), null, true); };
 let designBack = null;
+// Logo antippen: zurück zur Startseite (im laufenden Raum/Spiel erst nachfragen, dann sauber neu laden)
+function goHome() {
+  if (!$("sDesign").classList.contains("hidden")) $("sDesign").classList.add("hidden");
+  const busy = (typeof H !== "undefined" && (H.peer || H.G)) || (typeof P !== "undefined" && (P.joined || P.conn));
+  if (busy) {
+    if (!confirm(tr("home.leaveAsk"))) return;
+    try { sessionStorage.removeItem("zq_joined"); } catch (e) {}
+    location.href = location.pathname;
+    return;
+  }
+  show("sHome");
+}
+$("logoHome").onclick = goHome;
+$("logoHome").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome(); } };
 $("bDesign").onclick = () => {
   const open = !$("sDesign").classList.contains("hidden");
   if (open) return $("bDesignDone").click();
@@ -1094,7 +1130,7 @@ async function keepAwake() {
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
 }
 
-if (params.has("debug")) window.__qp = { SND, TTS, get BANK() { return BANK; }, get CATS() { return cats(); }, get BANK_EN() { return BANK_EN; }, bankFor: (...a) => bankFor(...a), bankTake: (...a) => bankTake(...a), geminiQuestions: (...a) => geminiQuestions(...a), PIPER_VOICES, PIPER_DEFAULTS, voicesFor, piperVoice, piperSynth: (...a) => piperSynth(...a), piperUrl: (...a) => piperUrl(...a) };
+if (params.has("debug")) window.__qp = { SND, TTS, get BANK() { return BANK; }, get CATS() { return cats(); }, get BANK_EN() { return BANK_EN; }, bankFor: (...a) => bankFor(...a), bankTake: (...a) => bankTake(...a), geminiQuestions: (...a) => geminiQuestions(...a), translateQs: (...a) => translateQs(...a), PIPER_VOICES, PIPER_DEFAULTS, voicesFor, piperVoice, piperSynth: (...a) => piperSynth(...a), piperUrl: (...a) => piperUrl(...a) };
 $("audioBanner").onclick = () => { actx(); resumeAudio(); setTimeout(audioState, 300); };
 
 /* ============================================================ Eingebaute Fragen */
@@ -1145,6 +1181,26 @@ function bankTake(n, category, exclude, lang) {
   }
   store("zq_bankUsed", used.concat(pick.map(b => b[1])).slice(-1000));   // merkt sich alle schon gestellten Fragen
   return pick.map(b => cleanQuestion({ question: b[1], options: b[2], correct: 0, answer: b[2][0], aliases: b[3], info: b[4] })).filter(Boolean).map(q => Object.assign(q, { src: "bank", lang: bl }));
+}
+// Eingebaute (englische) Fragen live in die gewählte Sprache übersetzen – über Gemini mit dem Schlüssel dieses Handys.
+// Klappt das nicht, bleiben die Fragen englisch.
+function canTranslate(lang) { return !BANK_LANGS.includes(lang) && !!LANGS[lang] && hasGemKey() && Date.now() >= GEM.downUntil; }
+async function translateQs(qs, lang) {
+  if (!qs.length || !canTranslate(lang)) return null;
+  const items = qs.map(q => ({ q: q.question, o: q.options, a: q.aliases || [], i: q.info || "" }));
+  try {
+    const d = await gemini(`Translate these quiz questions from English into ${LANGS[lang].en}. Keep the order of the items and the order of the 4 options exactly as given. Translate q (question), every option in o, the alternative answers in a and the fun fact i. Names of people, bands, films and books: use the name that is common in ${LANGS[lang].en}. Do not add or remove anything.\nAnswer only as JSON: {"items":[{"q":"…","o":["…","…","…","…"],"a":["…"],"i":"…"}]}\n\n` + JSON.stringify({ items }),
+      "You are a careful translator of quiz questions.", 20000, 30000);
+    const out = (d && (d.items || questionList(d))) || [];
+    if (out.length !== qs.length) return null;
+    const res = qs.map((q, n) => {
+      const t = out[n] || {}, o = Array.isArray(t.o) ? t.o.map(x => String(x || "").trim()) : [];
+      if (!String(t.q || "").trim() || o.length !== 4 || o.some(x => !x) || new Set(o.map(qNorm)).size !== 4) return q;   // diese eine bleibt englisch
+      return Object.assign({}, q, { question: String(t.q).trim().slice(0, 300), options: o.map(x => x.slice(0, 80)), answer: o[q.correct],
+        aliases: Array.isArray(t.a) ? t.a.map(x => String(x || "").trim()).filter(Boolean).slice(0, 8) : [], info: String(t.i || "").trim().slice(0, 200), lang });
+    });
+    return res;
+  } catch (e) { console.warn("Übersetzung:", e); return null; }
 }
 // Gemini antwortet nicht immer genau im verlangten Format – die Fragenliste überall suchen
 function questionList(data) {
@@ -1676,7 +1732,7 @@ function fillModels(list) {
   $("gmodel").value = list.includes(cur) ? cur : "";
   store("zq_models", list);
 }
-$("gkey").oninput = () => { store("zq_key", $("gkey").value.trim()); };
+$("gkey").oninput = () => { store("zq_key", $("gkey").value.trim()); fillLangSel(); };
 // Schlüssel aus der Zwischenablage einfügen; geht das nicht (Browser fragt nicht/erlaubt nicht), Feld fokussieren
 $("bPasteKey").onclick = async () => {
   try { const t = String(await navigator.clipboard.readText() || "").replace(/\s+/g, ""); if (t) { $("gkey").value = t; store("zq_key", t); $("bTestKey").click(); return; } } catch (e) {}
@@ -2102,7 +2158,7 @@ function startGame() {
       const keys = Array.from(new Set(bankFor(c.category, LANG).map(b => bankKey(b[0]))));
       toast(tr("bank.fixedTopics", { cat: c.category, from: bankHasCat(c.category) && keys.length < 4 ? joinNames(keys.map(k => tr("cat." + k))) : tr("bank.allMixed") }), 10000);
     }
-    if (!BANK_LANGS.includes(LANG)) toast(tr("bank.english"), 8000);
+    if (!BANK_LANGS.includes(LANG) && !canTranslate(LANG)) toast(tr("bank.english"), 8000);
   }
   broadcast();
   const seq = G.seq;
@@ -2175,7 +2231,15 @@ async function generate(count, onFirst) {
     if (G.phase === "loading") { G.msg = tr("gem.takingBank"); broadcast(); }
   }
   if (gen !== G.gen) return false;
-  if (!got.length) { await BANK_LOAD; got = bankTake(count, c.category, G.questions.map(x => qNorm(x.question))); }
+  if (!got.length) {
+    await BANK_LOAD; got = bankTake(count, c.category, G.questions.map(x => qNorm(x.question)));
+    if (got.length && canTranslate(LANG)) {
+      if (G.phase === "loading") { G.msg = tr("bank.translating"); broadcast(); }
+      const t = await translateQs(got, LANG);
+      if (t) got = t;
+      else if (!G.transNote && gen === G.gen) { G.transNote = true; toast(tr("bank.english"), 8000); }
+    }
+  }
   G.genBusy = false;
   G.questions.push(...got.filter(x => !x.pushed));
   return got.length > 0;
@@ -2733,7 +2797,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-19a";
+const APP_VERSION = "2026-12-20a";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -2769,7 +2833,7 @@ function applyI18n() {
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANGS[LANG].rtl ? "rtl" : "ltr";
   $("appVer").textContent = tr("app.version", { v: APP_VERSION });
-  $("langSel").value = LANG; $("langSel2").value = LANG;
+  if (typeof fillLangSel === "function" && $("langSel").options.length) fillLangSel();
   if (typeof installRender === "function") try { installRender(); } catch (e) {}
 }
 function setLang(l, persist) {
@@ -2789,7 +2853,13 @@ function setLang(l, persist) {
   $("bVoice").textContent = tr(H.voice ? "ui.bVoice" : "game.voiceOn");
   renderDesign();
 }
-$("langSel").innerHTML = $("langSel2").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${esc(v.n)}</option>`).join("");
+function fillLangSel() {
+  const ls = Object.keys(LANGS).filter(k => langOk(k) || k === LANG);   // vom Host übernommene Sprache immer zeigen
+  $("langSel").innerHTML = $("langSel2").innerHTML = ls.map(k => `<option value="${k}">${esc(LANGS[k].n)}</option>`).join("");
+  $("langSel").value = LANG; $("langSel2").value = LANG;
+  $("langMore").classList.toggle("hidden", hasGemKey());
+}
+fillLangSel();
 $("langSel").onchange = () => setLang($("langSel").value, true);
 // Im Menü gewählt: gilt für dieses Handy, auch als Mitspieler (dann nicht mehr vom Host überschreiben)
 $("langSel2").onchange = () => { P.ownLang = true; setLang($("langSel2").value, true); };
