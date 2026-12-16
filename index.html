@@ -3232,14 +3232,15 @@ function renderGame(s, isHost) {
     const cols = { 1: "#f5b301", 2: "#16a6b6", 3: "#ff7a2f" };
     $("gPodium").innerHTML = list.length > 1 ? top3.map((p) => { if (!p) return ""; const r = Math.min(3, place(p)); return `<div style="height:${hs[r]}px;background:${cols[r]}"><b>${place(p)}</b><span>${esc(p.name)}</span><span>${p.score} P.</span></div>`; }).join("") : "";
     $("gPodium").style.display = list.length > 1 ? "flex" : "none";
-    const u = shopUrl(), du = donateUrl();
-    $("gPromo").classList.toggle("hidden", isHost || (!u && !du));
+    // Host: Kaufen nur, solange er kein Pro hat; Spenden-Link immer (wenn eingetragen)
+    const u = isHost && PRO.ok ? "" : shopUrl(), du = donateUrl();
+    $("gPromo").classList.toggle("hidden", !u && !du);
     $("gPromoBtn").classList.toggle("hidden", !u);
     $("gDonate").classList.toggle("hidden", !du);
-    if (!isHost) {
-      $("gPromoTxt").textContent = u ? tr("promo.txt", { p: MAX_PLAYERS }) : tr("donate.txt", { min: String(CFG.donateMin || "1 €") });
+    {
+      $("gPromoTxt").textContent = u ? (isHost ? tr("pro.free", { q: FREE.questions, p: FREE.players, q2: 30, p2: MAX_PLAYERS }) : tr("promo.txt", { p: MAX_PLAYERS })) : tr("donate.txt", { min: String(CFG.donateMin || "1 €") });
       if (u) { $("gPromoBtn").href = u; $("gPromoBtn").textContent = tr("pro.buy") + (shopPrice() ? " – " + shopPrice() : "") + " ↗"; }
-      $("gPromoTitle").textContent = tr(u ? "promo.title" : "donate.title");
+      $("gPromoTitle").textContent = u ? (isHost ? "Quiz-Party Pro" : tr("promo.title")) : tr("donate.title");
       if (du) {
         $("gDonate").href = du; $("gDonate").textContent = "♥ " + tr("donate.btn") + " ↗";
         $("gDonate").className = u ? "" : "btn go";
@@ -3289,7 +3290,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-18f";
+const APP_VERSION = "2026-12-18g";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
