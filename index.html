@@ -1396,17 +1396,31 @@ function bankTake(n, category, exclude) {
   store("zq_bankUsed", used.concat(pick.map(b => b[1])).slice(-1000));   // merkt sich alle schon gestellten Fragen
   return pick.map(b => cleanQuestion({ question: b[1], options: b[2], correct: 0, answer: b[2][0], aliases: b[3], info: b[4] })).filter(Boolean).map(q => Object.assign(q, { src: "bank" }));
 }
+// Gemini antwortet nicht immer genau im verlangten Format – die Fragenliste überall suchen
+function questionList(data) {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== "object") return [];
+  for (const k of ["questions", "fragen", "quiz", "items", "quizfragen"]) if (Array.isArray(data[k])) return data[k];
+  for (const v of Object.values(data)) { if (Array.isArray(v) && v.length && typeof v[0] === "object") return v; if (v && typeof v === "object" && !Array.isArray(v)) { const l = questionList(v); if (l.length) return l; } }
+  return data.question || data.frage ? [data] : [];
+}
 function cleanQuestion(x) {
   if (!x || typeof x !== "object") return null;
-  const question = String(x.question || "").trim();
-  const options = Array.isArray(x.options) ? x.options.map(o => String(o || "").trim()).filter(Boolean) : [];
-  let correct = Number(x.correct);
-  const answer = String(x.answer || options[correct] || "").trim();
+  const question = String(x.question || x.frage || "").trim();
+  let opts = x.options || x.antworten || x.choices || x.optionen;
+  if (opts && !Array.isArray(opts) && typeof opts === "object") opts = Object.values(opts);
+  const options = Array.isArray(opts) ? opts.map(o => String(o && typeof o === "object" ? (o.text || o.option || "") : o || "").replace(/^\s*[A-Da-d1-4][).:]\s+/, "").trim()).filter(Boolean) : [];
+  let correct = x.correct != null ? x.correct : x.correctIndex != null ? x.correctIndex : x.richtig;
+  if (typeof correct === "string" && /^[A-Da-d]$/.test(correct.trim())) correct = "abcd".indexOf(correct.trim().toLowerCase());
+  correct = Number(correct);
+  let answer = String(x.answer || x.antwort || x.correctAnswer || options[correct] || "").replace(/^\s*[A-Da-d][).:]\s+/, "").trim();
   if (!question || options.length !== 4 || !answer) return null;
   if (!(correct >= 0 && correct <= 3) || qNorm(options[correct]) !== qNorm(answer)) {
-    const idx = options.findIndex(o => qNorm(o) === qNorm(answer));
+    let idx = options.findIndex(o => qNorm(o) === qNorm(answer));
+    if (idx < 0) idx = options.findIndex(o => qNorm(o) && (qNorm(o).includes(qNorm(answer)) || qNorm(answer).includes(qNorm(o))));
+    if (idx < 0 && correct >= 0 && correct <= 3) idx = correct;   // Index angegeben, Antworttext nur leicht anders
     if (idx < 0) return null;
-    correct = idx;
+    correct = idx; answer = options[idx];
   }
   const right = options[correct];
   const mixed = shuffle(options);
@@ -1418,9 +1432,9 @@ function cleanQuestion(x) {
 }
 
 /* ============================================================ Gemini */
-const GEM = { downUntil: 0, why: "", detail: "", skipNow: false, aborters: new Set(), model: "", noThink: {}, waitUntil: 0 };   // Gemini-Pause nach einem Totalausfall
+const GEM = { downUntil: 0, why: "", detail: "", skipNow: false, aborters: new Set(), model: "", noThink: {}, thinkStep: {}, waitUntil: 0, streamed: 0 };   // Gemini-Pause nach einem Totalausfall
 function gKey() { return String($("gkey").value || load("zq_key", "") || "").trim(); }
-const GAPI = "https://generativelanguage.googleapis.com/v1beta/models";
+const GAPI = (params.has("debug") && params.get("gapi")) || "https://generativelanguage.googleapis.com/v1beta/models";   // gapi nur für Tests
 // Alle Modelle des Schlüssels (einmal pro Sitzung abfragen)
 let modelCache = null;
 async function allModels(key) {
@@ -1438,7 +1452,7 @@ async function allModels(key) {
 }
 function verNum(n) { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; }
 // Reihenfolge: stabile Flash-Modelle zuerst (haben am ehesten ein Gratis-Kontingent), Vorschau und Pro zuletzt
-function rank(n) { return verNum(n) * 10 + (/flash/.test(n) ? 8 : 0) - (/lite/.test(n) ? 2 : 0) - (/(preview|exp)/.test(n) ? 15 : 0) - (/pro/.test(n) ? 6 : 0) - (/-\d{3,}$/.test(n) ? 1 : 0); }
+function rank(n) { return verNum(n) * 10 + (/flash/.test(n) ? 8 : 0) - (/lite/.test(n) ? 2 : 0) - (/(preview|exp)/.test(n) ? 15 : 0) - (/pro/.test(n) ? 25 : 0) - (/-\d{3,}$/.test(n) ? 1 : 0) - (/(flash|pro)/.test(n) ? 0 : 80); }   // Pro (langsam) und Test-Modelle mit Codenamen (z. B. „gemini-4-hydrogen“) ans Ende
 function textModels(list) { return list.filter(n => /^gemini-/.test(n) && !/(image|tts|audio|live|embedding|vision|learnlm|robotics|computer|thinking)/.test(n)).sort((a, b) => rank(b) - rank(a)); }
 function ttsModels(list) { return list.filter(n => /^gemini-/.test(n) && /tts/.test(n)).sort((a, b) => rank(b) - rank(a)); }
 async function listModels(key) { return textModels(await allModels(key)); }
@@ -1485,6 +1499,93 @@ async function gcall(model, body, timeoutMs) {
     if (!res.ok) { const x = new Error(geminiErr(res.status, data)); x.status = res.status; if (res.status === 429) x.quota = quotaInfo(data); x.fatal = res.status === 400 && /api key/i.test(JSON.stringify(data)); x.next = !x.fatal; throw x; }
     return data;
   } finally { clearTimeout(t); GEM.aborters.delete(ctl); }
+}
+// Gestreamter Aufruf: Der Text kommt Stück für Stück. Abgebrochen wird nur, wenn Gemini gar nicht anfängt
+// oder mittendrin verstummt – solange es schreibt, wird gewartet (kein starres Zeitlimit mehr).
+async function gstream(model, body, o) {
+  const key = gKey(), ctl = new AbortController(); GEM.aborters.add(ctl);
+  let timer = null, why = "", text = "", finish = "", streamErr = null, rawAll = "";
+  const arm = (ms, w) => { clearTimeout(timer); timer = setTimeout(() => { why = w; ctl.abort(); }, ms); };
+  const hard = setTimeout(() => { why = "braucht zu lange"; ctl.abort(); }, o.maxMs || 150000);
+  const abortErr = (e) => { const x = new Error(GEM.skipNow ? "übersprungen" : e.name === "AbortError" ? "keine Antwort (" + (why || "Zeitüberschreitung") + ")" : "keine Verbindung (" + e.message + ")"); x.fatal = true; x.timeout = e.name === "AbortError"; return x; };
+  const handle = (ev) => {
+    const d0 = ev.split(/\r?\n/).filter(l => l.startsWith("data:")).map(l => l.slice(5).trim()).join("");
+    if (!d0) return;
+    let d; try { d = JSON.parse(d0); } catch (e) { return; }
+    if (d.error) { streamErr = d.error; return; }
+    const c = (d.candidates || [])[0] || {};
+    if (c.finishReason) finish = c.finishReason;
+    const t = ((c.content || {}).parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+    if (t) { text += t; if (o.onText) o.onText(text); }
+  };
+  arm(o.firstMs || 45000, "fängt nicht an zu schreiben");
+  try {
+    let res;
+    try { res = await fetch(`${GAPI}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) }); }
+    catch (e) { throw abortErr(e); }
+    if (!res.ok) { const data = await res.json().catch(() => ({})); const x = new Error(geminiErr(res.status, data)); x.status = res.status; if (res.status === 429) x.quota = quotaInfo(data); x.fatal = res.status === 400 && /api key/i.test(JSON.stringify(data)); x.next = !x.fatal; throw x; }
+    if (!res.body || !res.body.getReader) { let raw; try { raw = await res.text(); } catch (e) { throw abortErr(e); } rawAll = raw; raw.split(/\r?\n\r?\n/).forEach(handle); }
+    else {
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;) {
+        let ch; try { ch = await rd.read(); } catch (e) { if (text) break; throw abortErr(e); }   // mittendrin abgebrochen: Bisheriges behalten
+        if (ch.done) break;
+        arm(o.idleMs || 25000, "hört mittendrin auf zu schreiben");
+        const piece = dec.decode(ch.value, { stream: true }); buf += piece; if (rawAll.length < 200000) rawAll += piece;
+        const parts = buf.split(/\r?\n\r?\n/); buf = parts.pop(); parts.forEach(handle);
+      }
+      handle(buf);
+    }
+    // Kein Stream-Format (z. B. ganze Antwort auf einmal)? Dann als normale Antwort lesen
+    if (!text && /^\s*[\[{]/.test(rawAll)) { try { [].concat(JSON.parse(rawAll)).forEach(d => handle("data: " + JSON.stringify(d))); } catch (e) {} }
+    if (streamErr && !text) { const x = new Error(String(streamErr.message || "Fehler beim Schreiben").slice(0, 160)); x.status = streamErr.code || 500; x.next = true; throw x; }
+    return { text, finish };
+  } finally { clearTimeout(timer); clearTimeout(hard); GEM.aborters.delete(ctl); }
+}
+// Fertige {…}-Objekte mit einer Frage aus einem noch unvollständigen JSON-Text herausziehen
+function partialQuestions(text, seen, cb) {
+  let inStr = false, esc = false; const st = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") st.push(i);
+    else if (ch === "}") {
+      const s0 = st.pop(); if (s0 == null || seen.has(s0)) continue;
+      const sub = text.slice(s0, i + 1); if (!/"(question|frage)"\s*:/.test(sub)) continue;
+      try { const ob = JSON.parse(sub); if (ob && (ob.question || ob.frage)) { seen.add(s0); cb(ob); } } catch (e) {}
+    }
+  }
+}
+// Fragen per Stream: jede fertige Frage geht sofort an onObj – das Spiel kann nach der ersten Frage starten
+async function geminiStream(prompt, system, onObj) {
+  return withModels("text", async (model, left) => {
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 1 } };
+    // Möglichst wenig „Nachdenken“ (macht neue Modelle langsam); kennt ein Modell die Stufe nicht → nächste Stufe, zuletzt ohne
+    const ladder = /flash/.test(model) ? (/gemini-2\./.test(model) ? [{ thinkingBudget: 0 }] : [{ thinkingLevel: "minimal" }, { thinkingLevel: "low" }]) : [];
+    let step = GEM.thinkStep[model] || 0, n = 0, out;
+    const seen = new Set();
+    for (;;) {
+      if (ladder[step]) body.generationConfig.thinkingConfig = ladder[step]; else delete body.generationConfig.thinkingConfig;
+      try {
+        out = await gstream(model, body, { firstMs: Math.min(45000, Math.max(5000, left)), idleMs: 25000, maxMs: 150000,
+          onText: (t) => partialQuestions(t, seen, (ob) => { n++; onObj(ob); }) });
+        GEM.thinkStep[model] = step; break;
+      } catch (e) {
+        if (e.status === 400 && step < ladder.length && !n) { step++; continue; }
+        if (n) { out = { text: "", finish: "abgebrochen" }; break; }   // ein Teil ist schon da – das reicht erst einmal
+        throw e;
+      }
+    }
+    GEM.lastRaw = { model, finish: out.finish, text: (out.text || "").slice(0, 400) };
+    if (!n && out.text) {   // keine einzelnen Objekte erkannt → ganze Antwort auswerten
+      const t2 = out.text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+      let data = null; try { data = JSON.parse(t2); } catch (e) { const m = t2.match(/[\[{][\s\S]*[\]}]/); if (m) try { data = JSON.parse(m[0]); } catch (e2) {} }
+      questionList(data).forEach(ob => { n++; onObj(ob); });
+    }
+    if (!n) { const x = new Error(out.text ? "Antwort enthielt keine lesbaren Fragen" + (out.finish && out.finish !== "STOP" ? " (" + out.finish + ")" : "") : "leere Antwort" + (out.finish ? " (" + out.finish + ")" : "")); x.next = true; throw x; }
+    return n;
+  }, 160000);
 }
 // Probiert die Modelle der Reihe nach, merkt sich das erste, das klappt.
 // Automatisch: alle passenden Modelle (Fragen bis 8, Stimme alle). Modelle, die gerade nicht gingen,
@@ -1536,7 +1637,7 @@ async function withModels(kind, fn, budgetMs, opts) {
     catch (e) {
       // Nur das Minutenlimit erreicht (z. B. 5 Anfragen pro Minute im Gratis-Tarif)? Kurz warten und dasselbe Modell
       // noch einmal fragen – statt auf Modelle auszuweichen, die im Gratis-Tarif gar nicht gehen.
-      const q = e.quota, wait = q && !q.perDay && q.limit !== 0 ? Math.ceil(q.retry || 20) + 1 : 0;
+      const q = e.quota, wait = q && !q.perDay && q.limit !== 0 && (q.perMinute || q.retry) ? Math.ceil(q.retry || 20) + 1 : 0;
       if (wait && wait <= 45 && !waited[m] && !opts.helper && deadline - Date.now() > (wait + 15) * 1000) {
         waited[m] = true; GEM.waitUntil = Date.now() + wait * 1000;
         while (Date.now() < GEM.waitUntil && !GEM.skipNow) await new Promise(r => setTimeout(r, 250));
@@ -1567,9 +1668,15 @@ async function gemini(prompt, system, timeoutMs, budgetMs, opts) {
       GEM.noThink[model] = true; delete body.generationConfig.thinkingConfig;
       data = await gcall(model, body, Math.min(timeoutMs, Math.max(3000, left - 2000)));
     }
-    const txt = ((((data.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || "").join("");
-    if (!txt) { const x = new Error("leere Antwort"); x.next = true; throw x; }
-    try { return JSON.parse(txt); } catch (e) { const m = txt.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); const x = new Error("Antwort war kein JSON"); x.next = true; throw x; }
+    const cand = (data.candidates || [])[0] || {};
+    const txt = ((cand.content || {}).parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
+    GEM.lastRaw = { model, finish: cand.finishReason || (data.promptFeedback && data.promptFeedback.blockReason) || "", text: txt.slice(0, 400) };
+    if (!txt) { const x = new Error("leere Antwort" + (GEM.lastRaw.finish ? " (" + GEM.lastRaw.finish + ")" : "")); x.next = true; throw x; }
+    const t2 = txt.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    try { return JSON.parse(t2); } catch (e) {}
+    const m = t2.match(/[\[{][\s\S]*[\]}]/);
+    if (m) { try { return JSON.parse(m[0]); } catch (e) {} }
+    const x = new Error("Antwort war kein gültiges JSON" + (cand.finishReason && cand.finishReason !== "STOP" ? " (" + cand.finishReason + ")" : "")); x.next = true; throw x;
   }, budgetMs || timeoutMs * 2, opts);
 }
 // Unterthemen einer Kategorie: einmal von Gemini holen, auf dem Handy merken und reihum verwenden.
@@ -1601,8 +1708,7 @@ function pickTopics(list, n, key) {
   if (key) { pick.forEach(t => e.used[t] = (e.used[t] || 0) + 1); store("zq_subs", all); }
   return pick;
 }
-async function geminiQuestions(count, cfg, already) {
-  const deadline = Date.now() + 100000;   // höchstens 100 s für Unterthemen + Fragen, dann Offline-Fragen
+async function geminiQuestions(count, cfg, already, onQ) {
   const hist = load("zq_hist", []);
   const cat = qNorm(cfg.category);
   const same = (Array.isArray(hist) ? hist : []).filter(h => !h.c || qNorm(h.c) === cat);
@@ -1638,17 +1744,19 @@ async function geminiQuestions(count, cfg, already) {
     (avoid.length ? `Diese Fragen gab es schon, stelle sie nicht noch einmal (auch nicht umformuliert):\n${avoid.map(x => "- " + x).join("\n")}\n` : "") +
     (usedA.length ? `Diese Antworten kamen schon vor – wähle Fragen mit anderen Antworten: ${usedA.join(", ")}\n` : "") +
     'Antworte nur als JSON: {"questions":[{"question":"…","options":["…","…","…","…"],"correct":0,"answer":"…","aliases":["…"],"info":"…"}]}';
-  const data = await gemini(prompt, "Du bist ein sorgfältiger Quizmaster für ein Familien-Quiz auf dem Handy. Du erstellst korrekte, faire und abwechslungsreiche Fragen und antwortest ausschließlich mit validem JSON.", 60000, Math.max(5000, deadline - Date.now()));
-  const list = Array.isArray(data.questions) ? data.questions : [];
-  const valid = [];
-  list.map(cleanQuestion).filter(Boolean).forEach(x => {
-    const dup = [...already, ...valid].some(y => qNorm(y.question) === qNorm(x.question) || (qNorm(y.answer) === qNorm(x.answer) && sim(y.question, x.question) > 0.5));
-    if (!dup) valid.push(x);
-  });
-  // Schon einmal gestellt (auch umformuliert)? Dann nur nehmen, wenn sonst zu wenig übrig bleibt
-  const histAll = Array.isArray(hist) ? hist : [];
-  const fresh = valid.filter(x => !histAll.some(h => qNorm(h.q) === qNorm(x.question) || overlap(h.q, x.question) >= 0.6 || (h.a && qNorm(h.a) === qNorm(x.answer) && overlap(h.q, x.question) >= 0.3)));
-  return (fresh.length >= Math.min(count, valid.length) ? fresh : fresh.concat(valid.filter(x => !fresh.includes(x)))).slice(0, count);
+  // Jede Frage wird geprüft, sobald sie fertig geschrieben ist, und sofort weitergegeben (onQ) → das Spiel startet früher
+  const prev = already.slice(), histAll = Array.isArray(hist) ? hist : [], valid = [], stale = [];
+  const inHist = (x) => histAll.some(h => qNorm(h.q) === qNorm(x.question) || overlap(h.q, x.question) >= 0.6 || (h.a && qNorm(h.a) === qNorm(x.answer) && overlap(h.q, x.question) >= 0.3));
+  const take = (ob) => {
+    const x = cleanQuestion(ob); if (!x || valid.length >= count) return;
+    if ([...prev, ...valid, ...stale].some(y => qNorm(y.question) === qNorm(x.question) || (qNorm(y.answer) === qNorm(x.answer) && sim(y.question, x.question) > 0.5))) return;
+    if (inHist(x)) { stale.push(x); return; }   // schon einmal gestellt: nur, wenn sonst zu wenig übrig bleibt
+    valid.push(x); GEM.streamed = valid.length; if (onQ) onQ(x);
+  };
+  GEM.streamed = 0;
+  await geminiStream(prompt, "Du bist ein sorgfältiger Quizmaster für ein Familien-Quiz auf dem Handy. Du erstellst korrekte, faire und abwechslungsreiche Fragen und antwortest ausschließlich mit validem JSON.", take);
+  while (valid.length < count && stale.length) { const x = stale.shift(); valid.push(x); if (onQ) onQ(x); }
+  return valid;
 }
 // Wie ähnlich sind zwei Fragen? (Anteil gemeinsamer Inhaltswörter)
 const STOP = new Set(["welche", "welcher", "welches", "wie", "was", "wer", "wo", "wann", "heisst", "nennt", "man", "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "ist", "sind", "war", "wurde", "hat", "hatte", "von", "im", "in", "auf", "mit", "und", "oder", "zu", "für", "als", "am", "an", "aus", "bei", "nach", "es", "sich", "auch", "nicht", "zum", "zur"]);
@@ -1852,8 +1960,8 @@ async function runDiagnose(key) {
         const qs = await geminiQuestions(3, { category: String($("cat").value || "").trim() || "Allgemeinwissen", difficulty: S.diff || "mittel" }, []);
         const sec = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
         if (qs.length) put(`✓ ${qs.length} Fragen in ${sec} s mit ${load("zq_autoModel", "")} – z. B. „${qs[0].question}“`);
-        else put(`✗ Gemini hat geantwortet, aber keine brauchbaren Fragen geliefert (${sec} s).`);
-      } catch (e) { report("text"); put("✗ Probelauf fehlgeschlagen: " + e.message); }
+        else put(`✗ Gemini hat geantwortet, aber keine brauchbaren Fragen geliefert (${sec} s). Anfang der Antwort: ` + ((GEM.lastRaw || {}).text || "(leer)").slice(0, 250));
+      } catch (e) { report("text"); put("✗ Probelauf fehlgeschlagen: " + e.message + (/JSON|leere/.test(e.message) && GEM.lastRaw ? "\nAnfang der Antwort: " + (GEM.lastRaw.text || "(leer)").slice(0, 250) : "")); }
     } catch (e) { report("text"); put("✗ Fragen klappen mit keinem Modell."); }
     if (!aiVoiceOn()) { put("KI-Stimme ist ausgeschaltet – es wird nichts an Gemini geschickt (Handy-Stimme liest vor)."); return; }
     put("Stimmen-Modelle: " + (sm.join(", ") || "keine") + (load("zq_ttsChoice", "") ? " (fest gewählt: " + load("zq_ttsChoice", "") + ")" : " – probiere der Reihe nach …"));
@@ -2212,13 +2320,16 @@ function startGame() {
   let introDone = false, ready = false;
   const go = () => { if (H.G.seq === seq && introDone && ready) nextQuestion(); };
   speak(intro, () => { introDone = true; go(); }, H.voice);
-  generate(Math.min(G.total + 2, 8)).then(ok => {   // erster Schwung: genug für den Anfang, der Rest kommt während des Spiels (wenige Anfragen = schont das Gratis-Kontingent)
+  // Sobald die erste Frage fertig geschrieben ist, geht es los – der Rest kommt währenddessen
+  let started = false;
+  const first = () => { if (started || H.G.seq !== seq) return; started = true; ready = true; prefetchNext(); go(); };
+  generate(Math.min(G.total + 2, 10), first).then(ok => {
     if (H.G.seq !== seq) return;
-    if (!ok) { G.phase = "lobby"; G.msg = ""; show("sLobby"); renderLobby(); broadcast(); toast("Es konnten keine Fragen erstellt werden."); return; }
-    ready = true; prefetchNext(); go(); refill();
+    if (!ok && !started) { G.phase = "lobby"; G.msg = ""; show("sLobby"); renderLobby(); broadcast(); toast("Es konnten keine Fragen erstellt werden."); return; }
+    first(); refill();
   });
 }
-async function generate(count) {
+async function generate(count, onFirst) {
   const G = H.G, c = H.cfg;
   if (G.genBusy) return false;
   G.genBusy = true;
@@ -2235,23 +2346,30 @@ async function generate(count) {
       const sec = Math.round((Date.now() - t0) / 1000);
       const w = Math.ceil((GEM.waitUntil - Date.now()) / 1000);
       H.G.msg = w > 0 ? `Gemini-Minutenlimit erreicht – noch ${w} s warten, dann frage ich ${GEM.model} nochmal …` :
+        GEM.streamed ? `Gemini schreibt die Fragen … ${GEM.streamed} fertig` :
         `Gemini denkt sich die Fragen aus … ${sec} s` + (GEM.model ? ` (${GEM.model})` : "") + (sec >= 20 ? " – dauert gerade länger. Mit „Ohne Gemini“ geht es sofort mit eingebauten Fragen weiter." : "");
       broadcast();
     }, 5000);
     try {
-      got = await geminiQuestions(count, c, G.questions);
+      let firstDone = false;
+      got = await geminiQuestions(count, c, G.questions, (q) => {
+        if (gen !== H.G.gen) return;
+        H.G.questions.push(q); q.pushed = true;
+        if (!firstDone) { firstDone = true; if (onFirst) onFirst(); }
+      });
       if (got.length) {
         GEM.downUntil = 0; G.offlineNote = false; GEM.detail = "";
         // Unterthemen für eigene Kategorien erst jetzt (einmalig, im Hintergrund) holen → nächster Schwung abwechslungsreicher
         const k = qNorm(c.category);
         if (!/allgemein|gemischt|alles|bunt|quer|mix/.test(k) && !((load("zq_subs", {}) || {})[k] || {}).list && !G.subsAsked) { G.subsAsked = true; setTimeout(() => subtopics(c.category).catch(() => {}), 15000); }
-      } else { GEM.why = "leer"; GEM.detail = "Gemini hat geantwortet, aber keine brauchbaren Fragen geliefert."; }
+      } else { GEM.why = "leer"; GEM.detail = "Gemini (" + ((GEM.lastRaw || {}).model || "?") + ") hat geantwortet, aber keine brauchbaren Fragen geliefert. Anfang der Antwort: " + ((GEM.lastRaw || {}).text || "(leer)").slice(0, 250); showGemErr(); }
     }
     catch (e) {
       console.warn("Gemini:", e);
       G.genFails++;
       GEM.downUntil = Date.now() + 3 * 60000; GEM.why = GEM.skipNow ? "übersprungen" : String(e.message || e);
       GEM.detail = GEM.skipNow ? "" : (e.models && e.models.length ? e.models : [String(e.message || e)]).slice(0, 4).join("\n");
+      if (GEM.detail && /JSON|leere Antwort/.test(GEM.detail) && GEM.lastRaw) GEM.detail += "\nAnfang der Antwort (" + GEM.lastRaw.model + "): " + (GEM.lastRaw.text || "(leer)").slice(0, 250);
       showGemErr();
     } finally { clearInterval(tick); }
   }
@@ -2264,7 +2382,7 @@ async function generate(count) {
   if (gen !== G.gen) return false;
   if (!got.length) got = bankTake(count, c.category, G.questions.map(x => qNorm(x.question)));
   G.genBusy = false;
-  G.questions.push(...got);
+  G.questions.push(...got.filter(x => !x.pushed));
   return got.length > 0;
 }
 function refill() {
@@ -2781,7 +2899,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16m";
+const APP_VERSION = "2026-12-16o";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
