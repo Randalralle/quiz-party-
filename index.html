@@ -248,7 +248,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div class="card hidden" id="lobbyCard" style="gap:8px">
       <div class="row" style="align-items:center;justify-content:space-between"><h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></i><span data-i18n="lobby.title">Offene Räume</span></h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻">↻</button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
-      <div class="hint" id="lobbyEmpty" data-i18n="lobby.empty">Gerade ist kein öffentlicher Raum offen.</div>
+      <div class="hint" id="lobbyEmpty" data-i18n="rooms.empty">Gerade ist kein öffentlicher Raum offen.</div>
       <label class="switch" id="notifyRow"><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="w" d="M21 4.5c.9 1.2 1.4 2.6 1.5 4M3 4.5C2.1 5.7 1.6 7.1 1.5 8.5"/></svg></i><span data-i18n="notify.toggle">Melden, wenn jemand einen offenen Raum eröffnet</span></span><input type="checkbox" id="notifyOn"></label>
       <div class="hint" id="notifyHint"></div>
     </div>
@@ -414,6 +414,10 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div class="card">
       <h2 data-i18n="ui.lobbyCount" id="lobbyCount">Mitspieler</h2>
       <div class="plist" id="lobbyPlayers"></div>
+      <div id="selfBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)">
+        <b data-i18n="lobby.selfTitle">Selbst mitspielen?</b>
+        <div class="row"><input type="text" id="selfName" maxlength="20" data-i18n-ph="ui.hostName.ph" placeholder="Dein Name" autocomplete="nickname" style="flex:2 1 0"><button type="button" class="btn small blue" id="bSelfJoin" data-i18n="lobby.selfBtn">Mitspielen</button></div>
+      </div>
       <div class="hint" id="lobbyInfo"></div>
     </div>
     <button data-i18n="ui.bStart" class="btn go" id="bStart" disabled>Quiz starten</button>
@@ -525,18 +529,18 @@ const LANGS = {
 const I18N = window.QUIZ_I18N || {};   // Texte je Sprache (eigener Skriptblock oben)
 // Zusatztexte: Logo → Startseite, Sprachauswahl, Live-Übersetzung
 Object.entries({
-  de: { "share.proOnly": "Die App weitergeben (Link und QR-Code) ist mit Quiz-Party Pro möglich.", "setup.pub": "Raum öffentlich zeigen", "setup.pubHint": "Alle Quiz-Party-Nutzer sehen deinen Raum dann auf der Startseite unter „Offene Räume“ und können beitreten.", "lobby.title": "Offene Räume", "lobby.empty": "Gerade ist kein öffentlicher Raum offen. Eröffne selbst einen und hake „Raum öffentlich zeigen“ an.", "lobby.join": "Beitreten", "lobby.wait": "wartet auf Spieler", "lobby.run": "Spiel läuft", "lobby.players": "{n}/{m} Spieler",
+  de: { "share.proOnly": "Die App weitergeben (Link und QR-Code) ist mit Quiz-Party Pro möglich.", "setup.pub": "Raum öffentlich zeigen", "setup.pubHint": "Alle Quiz-Party-Nutzer sehen deinen Raum dann auf der Startseite unter „Offene Räume“ und können beitreten.", "lobby.title": "Offene Räume", "rooms.empty": "Gerade ist kein öffentlicher Raum offen. Eröffne selbst einen und hake „Raum öffentlich zeigen“ an.", "lobby.join": "Beitreten", "lobby.wait": "wartet auf Spieler", "lobby.run": "Spiel läuft", "lobby.players": "{n}/{m} Spieler",
         "home.logo": "Zur Startseite", "home.leaveAsk": "Zur Startseite? Das laufende Spiel wird dabei verlassen.", "lang.more": "Weitere Sprachen erscheinen, sobald ein Gemini-Schlüssel eingetragen ist – dann werden die Fragen live übersetzt.", "bank.translating": "Fragen werden übersetzt …" },
-  en: { "share.proOnly": "Sharing the app (link and QR code) is available with Quiz-Party Pro.", "setup.pub": "Show room publicly", "setup.pubHint": "All Quiz-Party users will see your room under “Open rooms” on the start page and can join.", "lobby.title": "Open rooms", "lobby.empty": "No public room is open right now. Open one yourself and tick “Show room publicly”.", "lobby.join": "Join", "lobby.wait": "waiting for players", "lobby.run": "game running", "lobby.players": "{n}/{m} players", "home.logo": "Back to start", "home.leaveAsk": "Go back to the start page? You will leave the current game.", "lang.more": "More languages appear once a Gemini key is entered – questions are then translated live.", "bank.translating": "Translating questions …" },
-  pl: { "share.proOnly": "Udostępnianie aplikacji (link i kod QR) jest dostępne w Quiz-Party Pro.", "setup.pub": "Pokaż pokój publicznie", "setup.pubHint": "Wszyscy użytkownicy Quiz-Party zobaczą Twój pokój na stronie startowej w „Otwartych pokojach” i będą mogli dołączyć.", "lobby.title": "Otwarte pokoje", "lobby.empty": "Obecnie żaden publiczny pokój nie jest otwarty.", "lobby.join": "Dołącz", "lobby.wait": "czeka na graczy", "lobby.run": "gra trwa", "lobby.players": "{n}/{m} graczy", "home.logo": "Strona główna", "home.leaveAsk": "Wrócić na stronę główną? Opuścisz bieżącą grę.", "bank.translating": "Tłumaczenie pytań …" },
-  ru: { "share.proOnly": "Поделиться приложением (ссылка и QR-код) можно в Quiz-Party Pro.", "setup.pub": "Показывать комнату публично", "setup.pubHint": "Все пользователи Quiz-Party увидят вашу комнату на главной странице в разделе «Открытые комнаты» и смогут присоединиться.", "lobby.title": "Открытые комнаты", "lobby.empty": "Сейчас нет открытых публичных комнат.", "lobby.join": "Войти", "lobby.wait": "ждёт игроков", "lobby.run": "идёт игра", "lobby.players": "{n}/{m} игроков", "home.logo": "На главную", "home.leaveAsk": "Вернуться на главную? Вы покинете текущую игру.", "bank.translating": "Перевод вопросов …" },
-  es: { "share.proOnly": "Compartir la app (enlace y código QR) está disponible con Quiz-Party Pro.", "setup.pub": "Mostrar sala públicamente", "setup.pubHint": "Todos los usuarios de Quiz-Party verán tu sala en «Salas abiertas» en la página de inicio y podrán unirse.", "lobby.title": "Salas abiertas", "lobby.empty": "Ahora mismo no hay ninguna sala pública abierta.", "lobby.join": "Unirse", "lobby.wait": "esperando jugadores", "lobby.run": "partida en curso", "lobby.players": "{n}/{m} jugadores", "home.logo": "Al inicio", "home.leaveAsk": "¿Volver al inicio? Saldrás de la partida actual.", "bank.translating": "Traduciendo preguntas …" },
-  fr: { "share.proOnly": "Partager l'appli (lien et QR code) est possible avec Quiz-Party Pro.", "setup.pub": "Afficher la salle publiquement", "setup.pubHint": "Tous les utilisateurs de Quiz-Party verront ta salle dans « Salles ouvertes » sur la page d'accueil et pourront la rejoindre.", "lobby.title": "Salles ouvertes", "lobby.empty": "Aucune salle publique n'est ouverte pour le moment.", "lobby.join": "Rejoindre", "lobby.wait": "attend des joueurs", "lobby.run": "partie en cours", "lobby.players": "{n}/{m} joueurs", "home.logo": "Accueil", "home.leaveAsk": "Revenir à l'accueil ? Tu quitteras la partie en cours.", "bank.translating": "Traduction des questions …" },
-  it: { "share.proOnly": "Condividere l'app (link e codice QR) è possibile con Quiz-Party Pro.", "setup.pub": "Mostra la stanza pubblicamente", "setup.pubHint": "Tutti gli utenti di Quiz-Party vedranno la tua stanza in «Stanze aperte» nella pagina iniziale e potranno entrare.", "lobby.title": "Stanze aperte", "lobby.empty": "Al momento non ci sono stanze pubbliche aperte.", "lobby.join": "Entra", "lobby.wait": "in attesa di giocatori", "lobby.run": "partita in corso", "lobby.players": "{n}/{m} giocatori", "home.logo": "Alla pagina iniziale", "home.leaveAsk": "Tornare alla pagina iniziale? Lascerai la partita in corso.", "bank.translating": "Traduzione delle domande …" },
-  tr: { "share.proOnly": "Uygulamayı paylaşmak (bağlantı ve QR kodu) Quiz-Party Pro ile mümkündür.", "setup.pub": "Odayı herkese açık göster", "setup.pubHint": "Tüm Quiz-Party kullanıcıları odanı ana sayfada „Açık odalar“ altında görür ve katılabilir.", "lobby.title": "Açık odalar", "lobby.empty": "Şu anda açık bir oda yok.", "lobby.join": "Katıl", "lobby.wait": "oyuncu bekliyor", "lobby.run": "oyun sürüyor", "lobby.players": "{n}/{m} oyuncu", "home.logo": "Ana sayfa", "home.leaveAsk": "Ana sayfaya dönülsün mü? Mevcut oyundan çıkacaksın.", "bank.translating": "Sorular çevriliyor …" },
-  ar: { "share.proOnly": "مشاركة التطبيق (الرابط ورمز QR) متاحة مع Quiz-Party Pro.", "setup.pub": "إظهار الغرفة للجميع", "setup.pubHint": "سيرى جميع مستخدمي Quiz-Party غرفتك في „الغرف المفتوحة“ على الصفحة الرئيسية ويمكنهم الانضمام.", "lobby.title": "الغرف المفتوحة", "lobby.empty": "لا توجد غرفة عامة مفتوحة حاليًا.", "lobby.join": "انضمام", "lobby.wait": "بانتظار اللاعبين", "lobby.run": "اللعبة جارية", "lobby.players": "{n}/{m} لاعبين", "home.logo": "إلى الصفحة الرئيسية", "home.leaveAsk": "العودة إلى الصفحة الرئيسية؟ ستغادر اللعبة الحالية.", "bank.translating": "جارٍ ترجمة الأسئلة …" },
-  zh: { "share.proOnly": "分享应用（链接和二维码）需要 Quiz-Party Pro。", "setup.pub": "公开显示房间", "setup.pubHint": "所有 Quiz-Party 用户都会在首页的“开放房间”中看到你的房间并可以加入。", "lobby.title": "开放房间", "lobby.empty": "目前没有开放的公共房间。", "lobby.join": "加入", "lobby.wait": "等待玩家", "lobby.run": "游戏进行中", "lobby.players": "{n}/{m} 名玩家", "home.logo": "返回首页", "home.leaveAsk": "返回首页？你将离开当前游戏。", "bank.translating": "正在翻译题目 …" },
-  ja: { "share.proOnly": "アプリの共有（リンクとQRコード）はQuiz-Party Proで利用できます。", "setup.pub": "ルームを公開する", "setup.pubHint": "すべてのQuiz-Partyユーザーがスタート画面の「公開ルーム」であなたのルームを見て参加できます。", "lobby.title": "公開ルーム", "lobby.empty": "現在公開中のルームはありません。", "lobby.join": "参加", "lobby.wait": "プレイヤー待ち", "lobby.run": "ゲーム中", "lobby.players": "{n}/{m}人", "home.logo": "スタートへ", "home.leaveAsk": "スタート画面に戻りますか？現在のゲームから退出します。", "bank.translating": "問題を翻訳中 …" }
+  en: { "share.proOnly": "Sharing the app (link and QR code) is available with Quiz-Party Pro.", "setup.pub": "Show room publicly", "setup.pubHint": "All Quiz-Party users will see your room under “Open rooms” on the start page and can join.", "lobby.title": "Open rooms", "rooms.empty": "No public room is open right now. Open one yourself and tick “Show room publicly”.", "lobby.join": "Join", "lobby.wait": "waiting for players", "lobby.run": "game running", "lobby.players": "{n}/{m} players", "home.logo": "Back to start", "home.leaveAsk": "Go back to the start page? You will leave the current game.", "lang.more": "More languages appear once a Gemini key is entered – questions are then translated live.", "bank.translating": "Translating questions …" },
+  pl: { "share.proOnly": "Udostępnianie aplikacji (link i kod QR) jest dostępne w Quiz-Party Pro.", "setup.pub": "Pokaż pokój publicznie", "setup.pubHint": "Wszyscy użytkownicy Quiz-Party zobaczą Twój pokój na stronie startowej w „Otwartych pokojach” i będą mogli dołączyć.", "lobby.title": "Otwarte pokoje", "rooms.empty": "Obecnie żaden publiczny pokój nie jest otwarty.", "lobby.join": "Dołącz", "lobby.wait": "czeka na graczy", "lobby.run": "gra trwa", "lobby.players": "{n}/{m} graczy", "home.logo": "Strona główna", "home.leaveAsk": "Wrócić na stronę główną? Opuścisz bieżącą grę.", "bank.translating": "Tłumaczenie pytań …" },
+  ru: { "share.proOnly": "Поделиться приложением (ссылка и QR-код) можно в Quiz-Party Pro.", "setup.pub": "Показывать комнату публично", "setup.pubHint": "Все пользователи Quiz-Party увидят вашу комнату на главной странице в разделе «Открытые комнаты» и смогут присоединиться.", "lobby.title": "Открытые комнаты", "rooms.empty": "Сейчас нет открытых публичных комнат.", "lobby.join": "Войти", "lobby.wait": "ждёт игроков", "lobby.run": "идёт игра", "lobby.players": "{n}/{m} игроков", "home.logo": "На главную", "home.leaveAsk": "Вернуться на главную? Вы покинете текущую игру.", "bank.translating": "Перевод вопросов …" },
+  es: { "share.proOnly": "Compartir la app (enlace y código QR) está disponible con Quiz-Party Pro.", "setup.pub": "Mostrar sala públicamente", "setup.pubHint": "Todos los usuarios de Quiz-Party verán tu sala en «Salas abiertas» en la página de inicio y podrán unirse.", "lobby.title": "Salas abiertas", "rooms.empty": "Ahora mismo no hay ninguna sala pública abierta.", "lobby.join": "Unirse", "lobby.wait": "esperando jugadores", "lobby.run": "partida en curso", "lobby.players": "{n}/{m} jugadores", "home.logo": "Al inicio", "home.leaveAsk": "¿Volver al inicio? Saldrás de la partida actual.", "bank.translating": "Traduciendo preguntas …" },
+  fr: { "share.proOnly": "Partager l'appli (lien et QR code) est possible avec Quiz-Party Pro.", "setup.pub": "Afficher la salle publiquement", "setup.pubHint": "Tous les utilisateurs de Quiz-Party verront ta salle dans « Salles ouvertes » sur la page d'accueil et pourront la rejoindre.", "lobby.title": "Salles ouvertes", "rooms.empty": "Aucune salle publique n'est ouverte pour le moment.", "lobby.join": "Rejoindre", "lobby.wait": "attend des joueurs", "lobby.run": "partie en cours", "lobby.players": "{n}/{m} joueurs", "home.logo": "Accueil", "home.leaveAsk": "Revenir à l'accueil ? Tu quitteras la partie en cours.", "bank.translating": "Traduction des questions …" },
+  it: { "share.proOnly": "Condividere l'app (link e codice QR) è possibile con Quiz-Party Pro.", "setup.pub": "Mostra la stanza pubblicamente", "setup.pubHint": "Tutti gli utenti di Quiz-Party vedranno la tua stanza in «Stanze aperte» nella pagina iniziale e potranno entrare.", "lobby.title": "Stanze aperte", "rooms.empty": "Al momento non ci sono stanze pubbliche aperte.", "lobby.join": "Entra", "lobby.wait": "in attesa di giocatori", "lobby.run": "partita in corso", "lobby.players": "{n}/{m} giocatori", "home.logo": "Alla pagina iniziale", "home.leaveAsk": "Tornare alla pagina iniziale? Lascerai la partita in corso.", "bank.translating": "Traduzione delle domande …" },
+  tr: { "share.proOnly": "Uygulamayı paylaşmak (bağlantı ve QR kodu) Quiz-Party Pro ile mümkündür.", "setup.pub": "Odayı herkese açık göster", "setup.pubHint": "Tüm Quiz-Party kullanıcıları odanı ana sayfada „Açık odalar“ altında görür ve katılabilir.", "lobby.title": "Açık odalar", "rooms.empty": "Şu anda açık bir oda yok.", "lobby.join": "Katıl", "lobby.wait": "oyuncu bekliyor", "lobby.run": "oyun sürüyor", "lobby.players": "{n}/{m} oyuncu", "home.logo": "Ana sayfa", "home.leaveAsk": "Ana sayfaya dönülsün mü? Mevcut oyundan çıkacaksın.", "bank.translating": "Sorular çevriliyor …" },
+  ar: { "share.proOnly": "مشاركة التطبيق (الرابط ورمز QR) متاحة مع Quiz-Party Pro.", "setup.pub": "إظهار الغرفة للجميع", "setup.pubHint": "سيرى جميع مستخدمي Quiz-Party غرفتك في „الغرف المفتوحة“ على الصفحة الرئيسية ويمكنهم الانضمام.", "lobby.title": "الغرف المفتوحة", "rooms.empty": "لا توجد غرفة عامة مفتوحة حاليًا.", "lobby.join": "انضمام", "lobby.wait": "بانتظار اللاعبين", "lobby.run": "اللعبة جارية", "lobby.players": "{n}/{m} لاعبين", "home.logo": "إلى الصفحة الرئيسية", "home.leaveAsk": "العودة إلى الصفحة الرئيسية؟ ستغادر اللعبة الحالية.", "bank.translating": "جارٍ ترجمة الأسئلة …" },
+  zh: { "share.proOnly": "分享应用（链接和二维码）需要 Quiz-Party Pro。", "setup.pub": "公开显示房间", "setup.pubHint": "所有 Quiz-Party 用户都会在首页的“开放房间”中看到你的房间并可以加入。", "lobby.title": "开放房间", "rooms.empty": "目前没有开放的公共房间。", "lobby.join": "加入", "lobby.wait": "等待玩家", "lobby.run": "游戏进行中", "lobby.players": "{n}/{m} 名玩家", "home.logo": "返回首页", "home.leaveAsk": "返回首页？你将离开当前游戏。", "bank.translating": "正在翻译题目 …" },
+  ja: { "share.proOnly": "アプリの共有（リンクとQRコード）はQuiz-Party Proで利用できます。", "setup.pub": "ルームを公開する", "setup.pubHint": "すべてのQuiz-Partyユーザーがスタート画面の「公開ルーム」であなたのルームを見て参加できます。", "lobby.title": "公開ルーム", "rooms.empty": "現在公開中のルームはありません。", "lobby.join": "参加", "lobby.wait": "プレイヤー待ち", "lobby.run": "ゲーム中", "lobby.players": "{n}/{m}人", "home.logo": "スタートへ", "home.leaveAsk": "スタート画面に戻りますか？現在のゲームから退出します。", "bank.translating": "問題を翻訳中 …" }
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 Object.entries({
   de: {"notify.toggle": "Melden, wenn jemand einen offenen Raum eröffnet", "notify.new": "Neuer offener Raum: {cat}", "notify.inapp": "In der Android-App kommt die Meldung nur, solange die App geöffnet ist. Meldungen auch bei geschlossener App gibt es über die Webseite bzw. die installierte Web-App.", "notify.ios": "Auf dem iPhone geht das nur, wenn du Quiz-Party zum Home-Bildschirm hinzugefügt hast und es von dort öffnest.", "notify.denied": "Meldungen sind für diese Seite blockiert – erlaube sie in den Einstellungen des Browsers.", "notify.fail": "Meldungen konnten nicht eingeschaltet werden.", "notify.on": "Meldungen eingeschaltet ✓", "notify.hint": "Du bekommst eine Meldung, auch wenn die Seite geschlossen ist – höchstens etwa einmal pro Minute."},
@@ -563,6 +567,19 @@ Object.entries({
   ar: {"tab.quiz": "المسابقة", "tab.questions": "الأسئلة", "tab.sound": "الصوت", "tab.room": "الغرفة"},
   zh: {"tab.quiz": "测验", "tab.questions": "题目", "tab.sound": "声音", "tab.room": "房间"},
   ja: {"tab.quiz": "クイズ", "tab.questions": "問題", "tab.sound": "サウンド", "tab.room": "ルーム"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"lobby.selfTitle": "Selbst mitspielen?", "lobby.selfBtn": "Mitspielen"},
+  en: {"lobby.selfTitle": "Play along yourself?", "lobby.selfBtn": "Join in"},
+  pl: {"lobby.selfTitle": "Grasz też sam?", "lobby.selfBtn": "Dołącz"},
+  ru: {"lobby.selfTitle": "Играть самому?", "lobby.selfBtn": "Играть"},
+  es: {"lobby.selfTitle": "¿Juegas tú también?", "lobby.selfBtn": "Jugar"},
+  fr: {"lobby.selfTitle": "Tu joues aussi ?", "lobby.selfBtn": "Jouer"},
+  it: {"lobby.selfTitle": "Giochi anche tu?", "lobby.selfBtn": "Gioca"},
+  tr: {"lobby.selfTitle": "Sen de oynuyor musun?", "lobby.selfBtn": "Katıl"},
+  ar: {"lobby.selfTitle": "هل ستلعب أنت أيضًا؟", "lobby.selfBtn": "العب"},
+  zh: {"lobby.selfTitle": "你也一起玩吗？", "lobby.selfBtn": "加入"},
+  ja: {"lobby.selfTitle": "自分も参加する？", "lobby.selfBtn": "参加する"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
@@ -2137,14 +2154,33 @@ function renderLobby() {
   else w.classList.add("hidden");
   const n = G.players.length;
   $("lobbyCount").textContent = n ? tr("lobby.players", { n }) : tr("ui.lobbyCount");
-  $("lobbyPlayers").innerHTML = n ? G.players.map((p, i) => `<span class="pl ${p.online ? "" : "offl"}">${avatar(p.name, i)}${esc(p.name)}${p.id === HOST_ID ? " (Host)" : `<button class="x" data-kick="${esc(p.id)}" aria-label="${esc(tr("lobby.kickAria", { name: p.name }))}">×</button>`}</span>`).join("") : `<span class="hint">${esc(tr("lobby.empty"))}</span>`;
+  $("lobbyPlayers").innerHTML = n ? G.players.map((p, i) => `<span class="pl ${p.online ? "" : "offl"}">${avatar(p.name, i)}${esc(p.name)}${p.id === HOST_ID ? ` (Host)<button class="x" data-kick="${HOST_ID}" aria-label="×">×</button>` : `<button class="x" data-kick="${esc(p.id)}" aria-label="${esc(tr("lobby.kickAria", { name: p.name }))}">×</button>`}</span>`).join("") : `<span class="hint">${esc(tr("lobby.empty"))}</span>`;
   const c = H.cfg;
   $("lobbyInfo").textContent = `${c.category} · ${DIFFS[c.difficulty]} · ${MODES[c.mode]} · ${c.type === "mc" ? "A–D" : tr("lobby.free")} · ` + tr(c.mode === "reihum" ? "lobby.nPerPlayer" : c.mode === "duell" ? "lobby.nPerDuel" : "lobby.nQuestions", { n: c.rounds }) + (n === 1 && c.mode !== "reihum" ? " · " + tr("lobby.soloTurns") : "");
   $("bStart").disabled = n < 1;
+  const sb = $("selfBox"), showSelf = !c.hostPlays && G.phase === "lobby";
+  if (showSelf && sb.classList.contains("hidden") && !$("selfName").value) $("selfName").value = c.hostName || (load("zq_cfg", {}) || {}).hostName || "";
+  sb.classList.toggle("hidden", !showSelf);
 }
+// Host spielt doch selbst mit (oder doch nicht) – direkt aus der Lobby, ohne zurück in die Einstellungen
+function setHostPlays(on, name) {
+  const c = H.cfg; c.hostPlays = on; if (on) c.hostName = name;
+  $("hostPlays").checked = on; if (on) $("hostName").value = name;
+  S.hostPlays = on; if (on) S.hostName = name;
+  store("zq_cfg", Object.assign(load("zq_cfg", {}) || {}, { hostPlays: on, hostName: c.hostName }));
+  syncHostPlayer(); renderLobby(); broadcast();
+}
+$("bSelfJoin").onclick = () => {
+  const name = String($("selfName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20);
+  if (!name) { toast(tr("setup.needName")); $("selfName").focus(); return; }
+  if (H.G.players.some(x => qNorm(x.name) === qNorm(name))) { toast(tr("join.nameTaken", { name })); return; }
+  setHostPlays(true, name);
+};
+$("selfName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bSelfJoin").click(); } };
 $("lobbyPlayers").onclick = (e) => {
   const b = e.target.closest("[data-kick]"); if (!b) return;
   const id = b.dataset.kick, G = H.G;
+  if (id === HOST_ID) { setHostPlays(false); return; }
   const p = G.players.find(x => x.id === id);
   ask(tr("lobby.kickAsk", { name: p ? p.name : tr("lobby.player") }), () => {
     G.players = G.players.filter(x => x.id !== id);
@@ -2941,7 +2977,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-23a";
+const APP_VERSION = "2026-12-23b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
