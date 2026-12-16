@@ -1,0 +1,30 @@
+// Funktionstest für den Vermittlungs-Server: node check.mjs <host> (z. B. 127.0.0.1:8787 oder …workers.dev)
+const host = process.argv[2] || "127.0.0.1:8787";
+const secure = !/^(127\.|localhost)/.test(host);
+const http = (secure ? "https://" : "http://") + host, ws = (secure ? "wss://" : "ws://") + host;
+const r = Math.random().toString(36).slice(2, 8);
+const fail = (m) => { console.error("FEHLER:", m); process.exit(1); };
+setTimeout(() => fail("Zeitüberschreitung"), 20000);
+const id = await (await fetch(http + "/peerjs/id")).text();
+if (!/^[0-9a-f-]{36}$/.test(id)) fail("ID-Abruf: " + id);
+const open = (pid, tok) => new Promise((res, rej) => {
+  const s = new WebSocket(`${ws}/peerjs?key=peerjs&id=${pid}&token=${tok}&version=1`);
+  s.msgs = []; s.onmessage = (e) => { const m = JSON.parse(e.data); s.msgs.push(m); if (m.type === "OPEN") res(s); if (m.type === "ID-TAKEN") res(s); };
+  s.onerror = () => rej(new Error("WebSocket " + pid));
+});
+const a = await open("chk-a-" + r, "t1"), b = await open("chk-b-" + r, "t2");
+if (a.msgs[0].type !== "OPEN" || b.msgs[0].type !== "OPEN") fail("kein OPEN");
+const got = new Promise(res => { b.onmessage = (e) => res(JSON.parse(e.data)); });
+a.send(JSON.stringify({ type: "OFFER", dst: "chk-b-" + r, payload: { x: 1 } }));
+const m = await got;
+if (m.type !== "OFFER" || m.src !== "chk-a-" + r || m.payload.x !== 1) fail("Weiterleitung: " + JSON.stringify(m));
+const exp = new Promise(res => { a.onmessage = (e) => res(JSON.parse(e.data)); });
+a.send(JSON.stringify({ type: "OFFER", dst: "chk-nobody-" + r, payload: {} }));
+if ((await exp).type !== "EXPIRE") fail("kein EXPIRE");
+const c = await open("chk-a-" + r, "fremd");
+if (c.msgs[0].type !== "ID-TAKEN") fail("ID-TAKEN fehlt");
+const hb = new Promise(res => { b.onmessage = (e) => res(e.data); });
+b.send('{"type":"HEARTBEAT"}');
+if ((await hb) !== '{"type":"HEARTBEAT"}') fail("Herzschlag");
+console.log("Vermittlungs-Server OK:", host);
+process.exit(0);

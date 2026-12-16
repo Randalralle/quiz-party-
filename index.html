@@ -631,8 +631,10 @@ async function iceServers() {
   iceCache = STUN.concat(extra.length ? extra : OPEN_RELAY);
   return iceCache;
 }
+// Eigener Vermittlungs-Server (Cloudflare Worker, Code in signal/). Eigener Server im Setup oder ?peer= hat Vorrang.
+const SIGNAL_HOST = "quiz-party-signal.mirafel87.workers.dev";
 function peerOptions(ice) {
-  const srv = String(params.get("peer") || load("zq_peer", "") || "").trim();
+  const srv = String(params.get("peer") || load("zq_peer", "") || "").trim() || SIGNAL_HOST;
   const o = { debug: 1, config: { iceServers: ice || STUN } };
   if (srv) {
     const m = srv.replace(/^\w+:\/\//, "").match(/^([^:/]+)(?::(\d+))?(\/.*)?$/);
@@ -2797,7 +2799,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-20a";
+const APP_VERSION = "2026-12-20b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {

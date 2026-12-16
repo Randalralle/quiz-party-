@@ -27,13 +27,13 @@
 </ul>
 
 <h2>3. Bereitstellung der App (Hosting)</h2>
-<p>Die App wird über GitHub Pages bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Zeitpunkt und abgerufene Datei, um die Seite auszuliefern und vor Missbrauch zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und funktionsfähigen Bereitstellung). Die Übermittlung in die USA erfolgt auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Datenschutzhinweise von GitHub: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">docs.github.com/site-policy</a>.</p>
+<p>Die App wird über Cloudflare Pages (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA) und GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA) bereitgestellt. Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Zeitpunkt und abgerufene Datei, um die Seite auszuliefern und vor Missbrauch zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und funktionsfähigen Bereitstellung). Die Übermittlung in die USA erfolgt auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Datenschutzhinweise von Cloudflare: <a href="https://www.cloudflare.com/privacypolicy/">cloudflare.com/privacypolicy</a>; von GitHub: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">docs.github.com/site-policy</a>.</p>
 
 <h2>4. Verbindung der Handys</h2>
 <p>Wenn ein Handy ein Spiel eröffnet oder einem Spiel beitritt, werden folgende Dienste genutzt. Dabei werden die IP-Adresse des Handys, eine zufällige Raum- bzw. Geräte-Kennung und technische Verbindungsdaten übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der gewünschten Funktion) bzw. lit. f DSGVO.</p>
 <table>
   <tr><th>Dienst</th><th>Zweck</th></tr>
-  <tr><td>PeerJS-Server (0.peerjs.com, PeerJS-Projekt)</td><td>Vermittlung des Verbindungsaufbaus zwischen den Handys</td></tr>
+  <tr><td>Eigener Vermittlungs-Server, betrieben auf Cloudflare Workers (Cloudflare, Inc.)</td><td>Vermittlung des Verbindungsaufbaus zwischen den Handys; es werden keine Daten gespeichert</td></tr>
   <tr><td>STUN-Server von Google (stun.l.google.com) und Twilio (global.stun.twilio.com)</td><td>Ermitteln, wie die Handys einander im Internet erreichen</td></tr>
   <tr><td>TURN-Server von Metered (openrelay.metered.ca)</td><td>Weiterleitung, falls keine direkte Verbindung möglich ist (z. B. im Mobilfunknetz)</td></tr>
   <tr><td>MQTT-Server von EMQ (broker.emqx.io) und HiveMQ (broker.hivemq.com)</td><td>Ausweich-Weiterleitung; die Spieldaten werden dabei Ende-zu-Ende verschlüsselt und sind für den Betreiber nicht lesbar</td></tr>
