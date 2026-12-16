@@ -49,6 +49,12 @@ label.l{font-size:13.5px;font-weight:700;color:var(--mut);margin-bottom:-6px}
 input[type=text],input[type=password],input[type=number],select{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--cink);font-size:16px}
 /* Auswahllisten: Android zeigt sie als eigenes (helles) Fenster – Schrift dort immer dunkel auf hell */
 select option,select optgroup{color:#0e1433;background:#fff}
+.pk{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.pk>div{background:var(--card);color:var(--cink);width:100%;max-width:520px;max-height:75vh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+.pk button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--cink);padding:15px 20px;font-size:17px}
+.pk button[aria-selected=true]{background:var(--sel);color:var(--selink);font-weight:700}
+.pk button[disabled]{opacity:.45}
+.pk b{display:block;padding:12px 20px 4px;color:var(--mut);font-size:13px;text-transform:uppercase}
 input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 0}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
@@ -583,6 +589,37 @@ const endS = (t) => { t = String(t || "").trim(); if (!t) return ""; if (/[.!?�
 const params = new URLSearchParams(location.search);
 // Android-App (Capacitor): eigener kleiner Server auf dem Handy für das Spiel ohne Internet
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// Android-App: eigene Auswahlliste statt des Android-Fensters (dort war die Schrift unsichtbar)
+if (NATIVE || params.has("pick")) (function () {
+  let open = 0;
+  function show(sel) {
+    if (open || sel.disabled) return; open = 1;
+    const ov = document.createElement("div"); ov.className = "pk";
+    const box = document.createElement("div"); ov.appendChild(box);
+    const close = () => { open = 0; ov.remove(); };
+    const add = (o) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = o.textContent;
+      b.setAttribute("aria-selected", String(o.selected)); if (o.disabled) b.disabled = true;
+      b.onclick = (e) => { e.stopPropagation(); const ch = sel.value !== o.value; sel.value = o.value; close();
+        if (ch) { sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); } };
+      box.appendChild(b);
+    };
+    for (const c of sel.children) {
+      if (c.tagName === "OPTGROUP") { const h = document.createElement("b"); h.textContent = c.label; box.appendChild(h); for (const o of c.children) add(o); }
+      else if (c.tagName === "OPTION" && !c.hidden) add(c);
+    }
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    document.body.appendChild(ov);
+    const cur = box.querySelector("[aria-selected=true]"); if (cur) cur.scrollIntoView({ block: "center" });
+  }
+  let ty = 0;
+  document.addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { capture: true, passive: true });
+  const grab = (e) => { const sel = e.target.closest && e.target.closest("select"); if (!sel) return;
+    if (e.type === "touchend" && Math.abs(e.changedTouches[0].clientY - ty) > 10) return;
+    e.preventDefault(); if (e.type !== "click") show(sel); };
+  ["touchend", "mousedown", "click"].forEach((t) => document.addEventListener(t, grab, { capture: true, passive: false }));
+  document.addEventListener("keydown", (e) => { if (e.target.tagName === "SELECT" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(e.target); } }, true);
+})();
 const LOCALJOIN = params.has("local") || (location.protocol === "http:" && /^87(8[7-9]|9\d)$/.test(location.port));   // Seite kommt vom Host-Handy (Spiel ohne Internet)
 const WEB_URL = String((window.QUIZ_CONFIG || {}).webUrl || "https://quiz-party-47s.pages.dev/").replace(/\/?$/, "/");
 const LS = {
@@ -2830,7 +2867,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-21b";
+const APP_VERSION = "2026-12-21c";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
