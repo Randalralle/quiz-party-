@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutzerklärung – Quiz-Party</title>
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<a class="back" href="./">← Zurück zur App</a>
+<h1>Datenschutzerklärung</h1>
+<p>Stand: Dezember 2026</p>
+
+<h2>1. Verantwortlicher</h2>
+<div class="box">
+  <span data-o="name"></span><br>
+  <span data-o="street"></span><br>
+  <span data-o="city"></span><br>
+  E-Mail: <span data-o="email"></span>
+</div>
+
+<h2>2. Das Wichtigste in Kürze</h2>
+<ul>
+  <li>Quiz-Party braucht kein Benutzerkonto. Es gibt keine Werbung, kein Tracking, keine Analyse-Werkzeuge und keine Cookies.</li>
+  <li>Einstellungen (z. B. Sprache, Farbe, Spielername, ein eigener Gemini-API-Schlüssel, ein Lizenzschlüssel) werden nur im Speicher des Browsers auf deinem Handy abgelegt.</li>
+  <li>Damit sich mehrere Handys verbinden können, werden technische Verbindungsdienste genutzt (siehe Abschnitt 4). Die Spieldaten fließen direkt zwischen den Handys oder verschlüsselt über einen Weiterleitungsserver.</li>
+</ul>
+
+<h2>3. Bereitstellung der App (Hosting)</h2>
+<p>Die App wird über GitHub Pages bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Zeitpunkt und abgerufene Datei, um die Seite auszuliefern und vor Missbrauch zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und funktionsfähigen Bereitstellung). Die Übermittlung in die USA erfolgt auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Datenschutzhinweise von GitHub: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">docs.github.com/site-policy</a>.</p>
+
+<h2>4. Verbindung der Handys</h2>
+<p>Wenn ein Handy ein Spiel eröffnet oder einem Spiel beitritt, werden folgende Dienste genutzt. Dabei werden die IP-Adresse des Handys, eine zufällige Raum- bzw. Geräte-Kennung und technische Verbindungsdaten übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der gewünschten Funktion) bzw. lit. f DSGVO.</p>
+<table>
+  <tr><th>Dienst</th><th>Zweck</th></tr>
+  <tr><td>PeerJS-Server (0.peerjs.com, PeerJS-Projekt)</td><td>Vermittlung des Verbindungsaufbaus zwischen den Handys</td></tr>
+  <tr><td>STUN-Server von Google (stun.l.google.com) und Twilio (global.stun.twilio.com)</td><td>Ermitteln, wie die Handys einander im Internet erreichen</td></tr>
+  <tr><td>TURN-Server von Metered (openrelay.metered.ca)</td><td>Weiterleitung, falls keine direkte Verbindung möglich ist (z. B. im Mobilfunknetz)</td></tr>
+  <tr><td>MQTT-Server von EMQ (broker.emqx.io) und HiveMQ (broker.hivemq.com)</td><td>Ausweich-Weiterleitung; die Spieldaten werden dabei Ende-zu-Ende verschlüsselt und sind für den Betreiber nicht lesbar</td></tr>
+</table>
+<p>Innerhalb eines Spiels sehen alle Mitspieler die eingegebenen Spielernamen, Antworten und Punkte. Diese Daten werden nicht auf einem Server gespeichert und sind nach dem Spiel nur noch auf den beteiligten Handys vorhanden, bis die Seite geschlossen wird.</p>
+
+<h2>5. KI-Fragen mit Google Gemini (optional)</h2>
+<p>Nutzt der Host die KI-Funktion, sendet sein Handy die gewählte Kategorie, Schwierigkeit, Sprache, bereits gestellte Fragen und bei freien Antworten die Antworten der Spieler zur Bewertung direkt an die Gemini-API von Google (Google Ireland Ltd., Gordon House, Barrow Street, Dublin 4, Irland). Dafür wird der eigene API-Schlüssel des Hosts verwendet; die Nutzung unterliegt den Bedingungen, die der Host mit Google vereinbart hat. Bitte gib in freien Antworten keine persönlichen Daten ein. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Hinweise von Google: <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>.</p>
+
+<h2>6. Offline-Stimmen</h2>
+<p>Die Vorlese-Stimmen werden beim ersten Mal von Hugging Face (Hugging Face, Inc., USA; huggingface.co) und die Sprach-Software über das Netzwerk jsDelivr (cdn.jsdelivr.net) heruntergeladen und danach auf dem Handy gespeichert. Dabei werden die IP-Adresse und technische Abrufdaten an diese Anbieter übertragen. Die Sprachausgabe selbst läuft vollständig auf dem Handy; vorgelesene Texte werden nicht übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+
+<h2>7. Kauf von Quiz-Party Pro</h2>
+<p>Der Kauf erfolgt über Digistore24 (Digistore24 GmbH, St.-Godehard-Straße 32, 31139 Hildesheim). Die für Kauf und Zahlung nötigen Daten werden von Digistore24 als eigenem Verantwortlichen verarbeitet; wir erhalten die zur Abwicklung nötigen Bestelldaten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und c DSGVO. Hinweise von Digistore24: Datenschutzerklärung auf <a href="https://www.digistore24.com">digistore24.com</a>. Die Prüfung des Lizenzschlüssels in der App erfolgt auf dem Handy und überträgt keine Daten.</p>
+
+<h2>8. Speicher auf dem Handy</h2>
+<p>Die App nutzt den lokalen Speicher des Browsers (Local Storage, Cache Storage, Service Worker), damit Einstellungen erhalten bleiben und die App auch offline startet. Diese Daten verlassen das Handy nicht. Du kannst sie jederzeit über die Browser-Einstellungen („Website-Daten löschen“) oder durch Löschen der App entfernen. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den gewünschten Dienst).</p>
+
+<h2>9. Kontakt per E-Mail</h2>
+<p>Wenn du uns schreibst, verarbeiten wir deine Angaben zur Bearbeitung der Anfrage (Art. 6 Abs. 1 lit. b bzw. f DSGVO) und löschen sie, wenn sie nicht mehr benötigt werden und keine gesetzlichen Aufbewahrungspflichten bestehen.</p>
+
+<h2>10. Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie Widerspruch gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. der Behörde deines Wohnorts oder unseres Sitzes.</p>
+
+<script src="config.js"></script>
+<script src="legal.js"></script>
+</body>
+</html>
