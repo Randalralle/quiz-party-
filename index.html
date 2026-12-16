@@ -217,7 +217,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     </div>
     <div id="fileWarn" class="err hidden"></div>
     <div class="legal"><a href="impressum.html" data-i18n="legal.imprint">Impressum</a> · <a href="datenschutz.html" data-i18n="legal.privacy">Datenschutz</a> · <a href="pro.html">Quiz-Party Pro</a></div>
-    <div id="appVer" style="text-align:center;font-size:12px;opacity:.6"></div>
+    <div id="appVer" style="text-align:center;font-size:12px;opacity:.6;padding:10px 0;user-select:none;-webkit-user-select:none"></div>
   </section>
 
   <!-- Einstellungen (Host) -->
@@ -3227,7 +3227,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-18b";
+const APP_VERSION = "2026-12-18c";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -3317,6 +3317,8 @@ $("bShowQr").onclick = () => {
   const box = $("appQrBox"), open = box.classList.toggle("hidden") === false;
   if (open && !$("appQr").innerHTML && typeof qrcode !== "undefined") { const q = qrcode(0, "M"); q.addData(appUrl()); q.make(); $("appQr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }
 };
+// Versteckter Zugang zum Ersteller-Bereich: 5× schnell auf die Versionsnummer tippen
+{ let n = 0, t = 0; $("appVer").addEventListener("click", () => { const now = Date.now(); n = now - t < 800 ? n + 1 : 1; t = now; if (n >= 5) location.href = "ersteller.html"; }); }
 $("bGiftCopy").onclick = async () => { const k = load("zq_pro", ""); try { await navigator.clipboard.writeText(k); toast(tr("gift.copied")); } catch (e) { prompt("Key", k); } };
 $("proActivate").onclick = () => proActivate($("proKey").value);
 $("proPaste").onclick = async () => { try { const t = String(await navigator.clipboard.readText() || "").trim(); if (t) { $("proKey").value = t; return proActivate(t); } } catch (e) {} $("proKey").focus(); toast(tr("ui.keyPasteHint")); };

@@ -23,7 +23,10 @@ button.sec{background:rgba(127,127,127,.2);color:inherit}
 
 <h2>1. Privater Schlüssel</h2>
 <div id="keyNeed">
-  <p>Inhalt von <b>privater-schluessel.json</b> einfügen:</p>
+  <p>Wähle die Datei <b>privater-schluessel.json</b> aus (z. B. aus „Dateien“ oder iCloud):</p>
+  <button id="bFile">Datei auswählen</button>
+  <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="display:none">
+  <p class="small">Oder den Inhalt der Datei hier einfügen:</p>
   <textarea id="priv" rows="4" placeholder='{"kty":"EC","crv":"P-256",...}'></textarea>
   <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="remember" style="width:auto" checked> Auf diesem Handy merken</label>
   <button id="bKey">Übernehmen</button>
@@ -70,6 +73,8 @@ $("bKey").onclick = async () => {
     JWK = j; if ($("remember").checked) localStorage.setItem("qp_creator_key", JSON.stringify(j)); $("priv").value = ""; keyUi();
   } catch (e) { alert("Das ist kein gültiger privater Schlüssel. Bitte den ganzen Inhalt der Datei einfügen."); }
 };
+$("bFile").onclick = () => $("fileIn").click();
+$("fileIn").onchange = async () => { const f = $("fileIn").files[0]; if (!f) return; $("priv").value = await f.text(); $("bKey").click(); $("fileIn").value = ""; };
 $("bForget").onclick = () => { if (confirm("Schlüssel auf diesem Handy vergessen?")) { localStorage.removeItem("qp_creator_key"); JWK = null; keyUi(); } };
 async function makeKey() {
   if (!JWK) { alert("Bitte zuerst den privaten Schlüssel einfügen (Schritt 1)."); throw new Error("no key"); }
