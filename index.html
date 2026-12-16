@@ -110,7 +110,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0
 .err:empty{display:none}
 .ok{background:var(--okbg);color:var(--okink);border-radius:12px;padding:10px 12px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0e1433;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:92vw;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
-.toast.show{opacity:1}
+.toast.show{opacity:1;pointer-events:auto}
+.toast{max-height:34vh;overflow:auto}
 .flash{animation:fl .5s ease}
 @keyframes fl{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
 .spin{width:40px;height:40px;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--selink);animation:sp 1s linear infinite;align-self:center}
@@ -402,6 +403,7 @@ function sim(a, b) { a = qNorm(a); b = qNorm(b); if (!a || !b) return 0; return 
 function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i % AVCOL.length]}">${esc(String(name || "?").charAt(0).toUpperCase())}</span>`; }
 
 let toastT = 0;
+$("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
 function show(id) { ["sHome", "sSetup", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
 function setNet(state, text) { $("net").innerHTML = state ? `<span class="dot ${state}"></span>${esc(text)}` : ""; }
@@ -1484,6 +1486,7 @@ function geminiErr(status, data) {
     return "Kontingent erreicht (" + msg.slice(0, 90) + ")";
   }
   if (status === 404) return "Modell nicht gefunden";
+  if (status === 503 || status === 500 || /high demand|overloaded|unavailable/i.test(msg)) return "gerade überlastet (bei Google)";
   return (msg || "HTTP " + status).slice(0, 160);
 }
 // Ein Aufruf an ein bestimmtes Modell; wirft Fehler mit .fatal (Schlüssel/Netz) oder .next (anderes Modell probieren)
@@ -1599,7 +1602,8 @@ function markBad(model, err) {
   // Minutenlimit: nur kurz zurückstellen; Tageskontingent: bis zum Reset; nicht freigegeben / nicht gefunden: 24 h; Rest: 1 h
   b[model] = q && q.limit !== 0 && !q.perDay && (q.perMinute || q.retry) ? now + Math.max(15, q.retry || 60) * 1000
     : q && q.perDay ? nextQuotaReset()
-    : /Gratis|nicht freigegeben|nicht gefunden/i.test(m) ? now + 24 * 3600000 : now + 3600000;
+    : /Gratis|nicht freigegeben|nicht gefunden/i.test(m) ? now + 24 * 3600000
+    : /überlastet/.test(m) ? now + 5 * 60000 : now + 3600000;   // Überlastung ist meist schnell vorbei
   store("zq_badModels", b);
 }
 // Gesamt-Zeitbudget: Danach wird nicht weiter probiert – das Spiel nimmt dann die Offline-Daten.
@@ -1638,7 +1642,15 @@ async function withModels(kind, fn, budgetMs, opts) {
       // Nur das Minutenlimit erreicht (z. B. 5 Anfragen pro Minute im Gratis-Tarif)? Kurz warten und dasselbe Modell
       // noch einmal fragen – statt auf Modelle auszuweichen, die im Gratis-Tarif gar nicht gehen.
       const q = e.quota, wait = q && !q.perDay && q.limit !== 0 && (q.perMinute || q.retry) ? Math.ceil(q.retry || 20) + 1 : 0;
+      // Google gerade überlastet (503): nach ein paar Sekunden dasselbe Modell noch einmal
+      const busy = (e.status === 503 || e.status === 500) && !opts.helper ? 4 : 0;
+      if (busy && !waited[m] && deadline - Date.now() > 20000) {
+        waited[m] = true; GEM.waitUntil = Date.now() + busy * 1000; GEM.waitWhy = "busy";
+        while (Date.now() < GEM.waitUntil && !GEM.skipNow) await new Promise(r => setTimeout(r, 250));
+        GEM.waitUntil = 0; i--; continue;
+      }
       if (wait && wait <= 45 && !waited[m] && !opts.helper && deadline - Date.now() > (wait + 15) * 1000) {
+        GEM.waitWhy = "minute";
         waited[m] = true; GEM.waitUntil = Date.now() + wait * 1000;
         while (Date.now() < GEM.waitUntil && !GEM.skipNow) await new Promise(r => setTimeout(r, 250));
         GEM.waitUntil = 0; i--; continue;
@@ -2345,7 +2357,7 @@ async function generate(count, onFirst) {
       if (gen !== H.G.gen || H.G.phase !== "loading") return;
       const sec = Math.round((Date.now() - t0) / 1000);
       const w = Math.ceil((GEM.waitUntil - Date.now()) / 1000);
-      H.G.msg = w > 0 ? `Gemini-Minutenlimit erreicht – noch ${w} s warten, dann frage ich ${GEM.model} nochmal …` :
+      H.G.msg = w > 0 ? (GEM.waitWhy === "busy" ? `${GEM.model} ist gerade überlastet – neuer Versuch in ${w} s …` : `Gemini-Minutenlimit erreicht – noch ${w} s warten, dann frage ich ${GEM.model} nochmal …`) :
         GEM.streamed ? `Gemini schreibt die Fragen … ${GEM.streamed} fertig` :
         `Gemini denkt sich die Fragen aus … ${sec} s` + (GEM.model ? ` (${GEM.model})` : "") + (sec >= 20 ? " – dauert gerade länger. Mit „Ohne Gemini“ geht es sofort mit eingebauten Fragen weiter." : "");
       broadcast();
@@ -2368,15 +2380,22 @@ async function generate(count, onFirst) {
       console.warn("Gemini:", e);
       G.genFails++;
       GEM.downUntil = Date.now() + 3 * 60000; GEM.why = GEM.skipNow ? "übersprungen" : String(e.message || e);
-      GEM.detail = GEM.skipNow ? "" : (e.models && e.models.length ? e.models : [String(e.message || e)]).slice(0, 4).join("\n");
+      GEM.detail = GEM.skipNow ? "" : (e.models && e.models.length ? e.models : [String(e.message || e)]).slice(0, 8).join("\n");
+      if (/Tageskontingent/.test(GEM.detail)) GEM.detail += "\n→ Im Gratis-Tarif erlaubt Google pro Modell nur rund 20 Anfragen am Tag. Die App weicht automatisch auf andere Modelle aus; sind alle aufgebraucht, kommen bis zum Reset eingebaute Fragen.";
+      if (/überlastet/.test(GEM.detail)) GEM.detail += "\n→ „Überlastet“ liegt an Google, nicht an der App – meist nach ein paar Minuten vorbei.";
       if (GEM.detail && /JSON|leere Antwort/.test(GEM.detail) && GEM.lastRaw) GEM.detail += "\nAnfang der Antwort (" + GEM.lastRaw.model + "): " + (GEM.lastRaw.text || "(leer)").slice(0, 250);
       showGemErr();
     } finally { clearInterval(tick); }
   }
   if (c.source === "gemini" && !got.length && !G.offlineNote && gen === G.gen) {
     G.offlineNote = true;
-    const why = /offline|keine Verbindung/i.test(GEM.why) ? "keine Internetverbindung" : /Tageskontingent/i.test(GEM.why) ? "Tageskontingent aufgebraucht" : /Minutenlimit/i.test(GEM.why) ? "zu viele Anfragen pro Minute" : /Gratis|Kontingent/i.test(GEM.why) ? "Kontingent / Gratis-Tarif" : GEM.why === "leer" ? "keine brauchbaren Fragen geliefert" : GEM.why === "übersprungen" ? "von dir übersprungen" : /Zeit|Zeitüberschreitung|antwortet nicht/.test(GEM.why) ? "antwortet zu langsam" : "kein Modell hat geantwortet";
-    toast(`Gemini klappt gerade nicht (${why}) – es geht mit eingebauten Fragen weiter. In 3 Minuten probiere ich Gemini wieder.` + (GEM.detail ? "\n\nGenauer: " + GEM.detail.split("\n").slice(0, 3).join(" · ") : ""), 14000);
+    const W = GEM.why, tags = [];
+    if (/Tageskontingent/.test(W)) tags.push("Tageslimit von Google erreicht");
+    if (/überlastet/.test(W)) tags.push("Google überlastet");
+    if (/Minutenlimit/.test(W)) tags.push("zu viele Anfragen pro Minute");
+    if (/nicht freigegeben/.test(W)) tags.push("Modelle im Gratis-Tarif gesperrt");
+    const why = /offline|keine Verbindung/i.test(W) ? "keine Internetverbindung" : tags.length ? tags.join(", ") : /Kontingent/i.test(W) ? "Kontingent erreicht" : GEM.why === "leer" ? "keine brauchbaren Fragen geliefert" : GEM.why === "übersprungen" ? "von dir übersprungen" : /Zeit|Zeitüberschreitung|antwortet nicht/.test(GEM.why) ? "antwortet zu langsam" : "kein Modell hat geantwortet";
+    toast(`Gemini klappt gerade nicht (${why}) – es geht mit eingebauten Fragen weiter. In 3 Minuten probiere ich Gemini wieder.` + (GEM.detail ? " Einzelheiten stehen in den Einstellungen unter dem Schlüssel." : "") + " (Antippen schließt)", 9000);
     if (G.phase === "loading") { G.msg = "Gemini klappt gerade nicht – nehme eingebaute Fragen …"; broadcast(); }
   }
   if (gen !== G.gen) return false;
@@ -2899,7 +2918,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-16o";
+const APP_VERSION = "2026-12-16p";
 $("appVer").textContent = "Version " + APP_VERSION;
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
