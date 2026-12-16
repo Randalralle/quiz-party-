@@ -33,11 +33,12 @@
 <p>Wenn ein Handy ein Spiel eröffnet oder einem Spiel beitritt, werden folgende Dienste genutzt. Dabei werden die IP-Adresse des Handys, eine zufällige Raum- bzw. Geräte-Kennung und technische Verbindungsdaten übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der gewünschten Funktion) bzw. lit. f DSGVO.</p>
 <table>
   <tr><th>Dienst</th><th>Zweck</th></tr>
-  <tr><td>Eigener Vermittlungs-Server, betrieben auf Cloudflare Workers (Cloudflare, Inc.)</td><td>Vermittlung des Verbindungsaufbaus zwischen den Handys; es werden keine Daten gespeichert</td></tr>
+  <tr><td>Eigener Vermittlungs-Server, betrieben auf Cloudflare Workers (Cloudflare, Inc.)</td><td>Vermittlung des Verbindungsaufbaus zwischen den Handys. Gespeichert werden nur anonyme Zählerstände pro Tag (Anzahl eröffneter Räume und Beitritte), keine IP-Adressen und keine Namen.</td></tr>
   <tr><td>STUN-Server von Google (stun.l.google.com) und Twilio (global.stun.twilio.com)</td><td>Ermitteln, wie die Handys einander im Internet erreichen</td></tr>
   <tr><td>TURN-Server von Metered (global.relay.metered.ca, openrelay.metered.ca; Metered Video Inc., Kanada)</td><td>Weiterleitung, falls keine direkte Verbindung möglich ist (z. B. im Mobilfunknetz)</td></tr>
   <tr><td>MQTT-Server von EMQ (broker.emqx.io) und HiveMQ (broker.hivemq.com)</td><td>Ausweich-Weiterleitung; die Spieldaten werden dabei Ende-zu-Ende verschlüsselt und sind für den Betreiber nicht lesbar</td></tr>
 </table>
+<p><b>Öffentliche Räume:</b> Nur wenn der Host beim Eröffnen „Raum öffentlich zeigen“ anhakt, werden Raumcode, gewähltes Thema, Sprache, Spielerzahl und ob das Spiel schon läuft an den Vermittlungs-Server gemeldet und anderen Nutzern auf der Startseite unter „Offene Räume“ angezeigt, damit sie beitreten können. Namen der Spieler werden dabei nicht übertragen. Der Eintrag verschwindet automatisch, sobald der Raum geschlossen wird. Rechtsgrundlage ist die Einwilligung des Hosts (Art. 6 Abs. 1 lit. a DSGVO), die er durch Abwählen jederzeit widerrufen kann.</p>
 <p>Innerhalb eines Spiels sehen alle Mitspieler die eingegebenen Spielernamen, Antworten und Punkte. Diese Daten werden nicht auf einem Server gespeichert und sind nach dem Spiel nur noch auf den beteiligten Handys vorhanden, bis die Seite geschlossen wird.</p>
 
 <h2>4a. Spiel ohne Internet (Android-App)</h2>
