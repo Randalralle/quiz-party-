@@ -17,4 +17,9 @@ const lib = (from, to, files) => {
 };
 lib("onnxruntime-web/dist", "lib/ort", ["ort.wasm.min.js", "ort-wasm-simd.wasm", "ort-wasm.wasm"]);
 lib("@diffusionstudio/piper-wasm/build", "lib/piper", ["piper_phonemize.js", "piper_phonemize.wasm", "piper_phonemize.data"]);
+// Play-Store-Variante: alles freigeschaltet, keine Kauf-/Spenden-Links (Google-Regeln)
+if (process.env.QP_STORE === "play") {
+  fs.appendFileSync(path.join(WWW, "config.js"), '\nwindow.QUIZ_CONFIG = Object.assign(window.QUIZ_CONFIG || {}, { store: "play" });\n');
+  console.log("Play-Store-Variante");
+}
 console.log("www bereit:", fs.readdirSync(WWW).join(" "));

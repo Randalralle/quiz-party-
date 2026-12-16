@@ -80,10 +80,25 @@ jobs:
           fi
           ls -la "$GITHUB_WORKSPACE/quiz-party.apk"
 
+      - name: Play-Store-Variante bauen (App Bundle, ohne PayPal-/Kauf-Links)
+        if: env.QP_KEYSTORE != ''
+        env:
+          QP_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          QP_STORE: play
+        run: |
+          cd app
+          node prepare-web.js
+          npx cap sync android
+          cd android
+          ./gradlew --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/quiz-party-play.aab"
+
       - uses: actions/upload-artifact@v4
         with:
           name: quiz-party-apk
-          path: quiz-party.apk
+          path: |
+            quiz-party.apk
+            quiz-party-play.aab
 
       - name: Als Download bereitstellen (Release "android-latest")
         env:
@@ -96,3 +111,4 @@ jobs:
             gh release create android-latest --title "Quiz-Party für Android" --notes "$NOTES" --latest
           fi
           gh release upload android-latest quiz-party.apk --clobber
+          if [ -f quiz-party-play.aab ]; then gh release upload android-latest quiz-party-play.aab --clobber; fi
