@@ -47,6 +47,8 @@ h2{font-size:18px;margin:0}
 .lead{font-size:17px;opacity:.92;margin:0}
 label.l{font-size:13.5px;font-weight:700;color:var(--mut);margin-bottom:-6px}
 input[type=text],input[type=password],input[type=number],select{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--cink);font-size:16px}
+/* Auswahllisten: Android zeigt sie als eigenes (helles) Fenster – Schrift dort immer dunkel auf hell */
+select option,select optgroup{color:#0e1433;background:#fff}
 input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 0}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
@@ -2828,7 +2830,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-21a";
+const APP_VERSION = "2026-12-21b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {

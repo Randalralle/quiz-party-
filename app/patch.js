@@ -69,4 +69,6 @@ edit(path.join(APP, "src/main/AndroidManifest.xml"), '<uses-permission android:n
 // 5) Startbild-Hintergrund auch für Android 12+
 const ST = path.join(RES, "values/styles.xml");
 edit(ST, '<item name="android:background">@drawable/splash</item>', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">@color/qp_bg</item>');
+// 6) Helles App-Design für Android-eigene Fenster (z. B. Auswahllisten): sonst kann helle Schrift auf hellem Grund landen
+{ const st = rd(ST); if (st.includes("Theme.AppCompat.DayNight.NoActionBar")) wr(ST, st.split("Theme.AppCompat.DayNight.NoActionBar").join("Theme.AppCompat.Light.NoActionBar")); }
 console.log("Android-Projekt angepasst, Version 1.0." + run);
