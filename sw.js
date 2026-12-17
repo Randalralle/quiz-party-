@@ -1,5 +1,5 @@
 // Quiz-Party: speichert die App auf dem Handy, damit sie wie eine App startet und auch offline öffnet
-const CACHE = "quiz-app-v36";
+const CACHE = "quiz-app-v37";
 const CORE = ["./", "index.html", "fragen.js", "config.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "peerjs.min.js", "qrcode.js", "mqtt.min.js",
   "impressum.html", "datenschutz.html", "pro.html", "legal.css", "legal.js",
@@ -52,15 +52,34 @@ const NT = {
   de: { t: "Offener Raum bei Quiz-Party", b: (r) => `${r.cat || "Allgemeinwissen"} · ${r.n}/${r.max} Spieler – jetzt mitspielen!`, g: "Gerade wurde ein offener Raum eröffnet – schau rein!" },
   en: { t: "Open room on Quiz-Party", b: (r) => `${r.cat || "General knowledge"} · ${r.n}/${r.max} players – join now!`, g: "Someone just opened a public room – take a look!" }
 };
+// Einladung von einem Quiz-Freund? Kennung und Geheimnis hat die App im Speicher „qp-meta“ hinterlegt.
+const IT = {
+  de: (n) => `${n} lädt dich zu Quiz-Party ein`, en: (n) => `${n} invites you to Quiz-Party`, pl: (n) => `${n} zaprasza cię do Quiz-Party`,
+  ru: (n) => `${n} приглашает тебя в Quiz-Party`, es: (n) => `${n} te invita a Quiz-Party`, fr: (n) => `${n} t'invite à Quiz-Party`,
+  it: (n) => `${n} ti invita a Quiz-Party`, tr: (n) => `${n} seni Quiz-Party'ye davet ediyor`
+};
+async function friendInvite() {
+  try {
+    const c = await caches.open("qp-meta"), r = await c.match("/__qp_friend");
+    if (!r) return null;
+    const m = await r.json();
+    const d = await (await fetch((m.signal || SIGNAL) + "/push/finbox", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec }) })).json();
+    return ((d && d.invites) || []).find(x => Date.now() - x.t < 10 * 60e3) || null;
+  } catch (e) { return null; }
+}
 self.addEventListener("push", (e) => {
-  const L = NT[String(self.navigator.language || "en").slice(0, 2)] || NT.en;
-  e.waitUntil(fetch(SIGNAL + "/rooms", { cache: "no-store" }).then(r => r.json()).catch(() => ({})).then(d => {
+  const lang = String(self.navigator.language || "en").slice(0, 2);
+  const L = NT[lang] || NT.en;
+  e.waitUntil(friendInvite().then(inv => inv ? self.registration.showNotification((IT[lang] || IT.en)(inv.name || "Quiz-Party"), {
+    body: inv.cat || "Quiz-Party", tag: "inv-" + inv.code, renotify: true, icon: "icon-192.png", badge: "icon-192.png",
+    data: { code: String(inv.code || "").replace(/[^A-Z0-9]/g, "") }
+  }) : fetch(SIGNAL + "/rooms", { cache: "no-store" }).then(r => r.json()).catch(() => ({})).then(d => {
     const r = ((d && d.rooms) || []).find(x => x.phase === "lobby" && x.n < x.max);
     return self.registration.showNotification(L.t, {
       body: r ? L.b(r) : L.g, tag: "room", renotify: true, icon: "icon-192.png", badge: "icon-192.png",
       data: { code: r ? String(r.code || "").replace(/[^A-Z0-9]/g, "") : "" }
     });
-  }));
+  })));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

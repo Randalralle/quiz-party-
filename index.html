@@ -342,6 +342,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 
   <!-- Start -->
   <section id="sHome" class="hero hidden">
+    <div class="card hidden" id="frInbox" style="gap:8px;border:2px solid var(--acc)"></div>
     <div id="giftCard" class="card hidden" style="gap:8px;border:2px solid var(--acc)">
       <b data-i18n="gift.title">Dir wurde Quiz-Party Pro geschenkt!</b>
       <div class="hint" data-i18n-html="gift.ios"></div>
@@ -380,6 +381,14 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <label class="switch" id="notifyRow"><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="w" d="M21 4.5c.9 1.2 1.4 2.6 1.5 4M3 4.5C2.1 5.7 1.6 7.1 1.5 8.5"/></svg></i><span data-i18n="notify.toggle">Melden, wenn jemand einen offenen Raum eröffnet</span></span><input type="checkbox" id="notifyOn"></label>
       <div class="hint" id="notifyHint"></div>
     </div>
+    <details class="card more" id="frCard">
+      <summary><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></i><span data-i18n="fr.title">Quiz-Freunde</span><span class="hint" id="frCount" style="margin-left:6px"></span></span></summary>
+      <label class="switch"><span data-i18n="fr.recv">Einladungen von Quiz-Freunden erhalten</span><input type="checkbox" id="frOnBox"></label>
+      <div class="hint" data-i18n="fr.hint"></div>
+      <button class="btn small hidden" id="bFrPush" type="button" data-i18n="fr.push">Mitteilungen erlauben</button>
+      <div class="hint hidden" id="frPushOk" data-i18n="fr.pushOn"></div>
+      <div id="frListBox" style="display:flex;flex-direction:column;gap:6px"></div>
+    </details>
     <details class="card more" id="appCard">
       <summary><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></i><span id="appCardTitle">App installieren und weitergeben</span></span></summary>
       <div class="hint" id="appInstTxt"></div>
@@ -595,6 +604,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div class="qr" id="qr"></div>
       <div data-i18n="ui.t52" class="hint" style="text-align:center">oder auf der Startseite den Raumcode eingeben</div>
       <div class="code" id="codeTxt"></div>
+      <button data-i18n="inv.share" class="btn small blue" id="bInvShare" type="button">Einladung teilen</button>
       <button data-i18n="ui.bCopy" class="btn small" id="bCopy">Link kopieren</button>
       <div id="lobbyWarn" class="err hidden"></div>
       <div id="lanInfo" class="hint hidden" style="text-align:center"></div>
@@ -607,6 +617,11 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <div class="row"><input type="text" id="selfName" maxlength="20" data-i18n-ph="ui.hostName.ph" placeholder="Dein Name" autocomplete="nickname" style="flex:2 1 0"><button type="button" class="btn small blue" id="bSelfJoin" data-i18n="lobby.selfBtn">Mitspielen</button></div>
       </div>
       <div class="hint" id="lobbyInfo"></div>
+    </div>
+    <div class="card hidden" id="frInvCard" style="gap:8px">
+      <h2 data-i18n="inv.title">Quiz-Freunde einladen</h2>
+      <div id="frInvList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button class="btn blue" id="bFrInv" type="button" data-i18n="inv.send">Einladung senden</button>
     </div>
     <button data-i18n="ui.bStart" class="btn go" id="bStart" disabled>Quiz starten</button>
     <button data-i18n="ui.bLobbySettings" class="btn ghost small" id="bLobbySettings">Einstellungen ändern</button>
@@ -860,6 +875,19 @@ Object.entries({
   ar: {"mode.switched": "أصبحتم الآن عدة لاعبين – من السؤال التالي: {mode}"},
   zh: {"mode.switched": "现在有多名玩家——从下一题开始：{mode}"},
   ja: {"mode.switched": "参加者が増えました。次の問題から：{mode}"}
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"fr.title": "Quiz-Freunde", "fr.recv": "Einladungen von Quiz-Freunden erhalten", "fr.hint": "Wer mit dir gespielt hat, wird automatisch dein Quiz-Freund. Ihr könnt euch dann gegenseitig in eure Räume einladen. Gespeichert wird nur eine anonyme Kennung und der Spielername – keine Telefonnummer.", "fr.none": "Noch keine Quiz-Freunde. Spiel eine Runde mit anderen – dann erscheinen sie hier.", "fr.push": "Mitteilungen erlauben – dann kommen Einladungen auch, wenn die App zu ist", "fr.pushOn": "Einladungen kommen auch als Mitteilung ✓", "fr.del": "Entfernen", "inv.share": "Einladung teilen (WhatsApp, SMS …)", "inv.shareText": "Spiel mit mir Quiz-Party! Thema: {cat}. Tipp auf den Link, dann bist du direkt in meinem Raum:", "inv.title": "Quiz-Freunde einladen", "inv.send": "Einladung senden", "inv.sent": "Einladung an {n} Quiz-Freund(e) geschickt", "inv.none": "Niemand erreicht – deine Freunde müssen Einladungen eingeschaltet haben.", "inv.pick": "Wähle mindestens einen Quiz-Freund aus.", "inv.fail": "Einladung konnte nicht gesendet werden – bitte gleich nochmal versuchen.", "inv.banner": "{name} lädt dich ein: {cat}", "inv.join": "Beitreten", "inv.inRoom": "schon im Raum"},
+  en: {"fr.title": "Quiz friends", "fr.recv": "Receive invitations from quiz friends", "fr.hint": "Anyone who has played with you automatically becomes your quiz friend. You can then invite each other to your rooms. Only an anonymous ID and the player name are stored – no phone number.", "fr.none": "No quiz friends yet. Play a round with others – then they'll appear here.", "fr.push": "Allow notifications – then invitations arrive even when the app is closed", "fr.pushOn": "Invitations also arrive as notifications ✓", "fr.del": "Remove", "inv.share": "Share invitation (WhatsApp, SMS …)", "inv.shareText": "Play Quiz-Party with me! Topic: {cat}. Tap the link to go straight to my room:", "inv.title": "Invite quiz friends", "inv.send": "Send invitation", "inv.sent": "Invitation sent to {n} quiz friend(s)", "inv.none": "Nobody reached – your friends need to have invitations switched on.", "inv.pick": "Select at least one quiz friend.", "inv.fail": "The invitation couldn't be sent – please try again in a moment.", "inv.banner": "{name} invites you: {cat}", "inv.join": "Join", "inv.inRoom": "already in the room"},
+  pl: {"fr.title": "Quizowi znajomi", "fr.recv": "Otrzymuj zaproszenia od quizowych znajomych", "fr.hint": "Każdy, kto z tobą grał, automatycznie zostaje twoim quizowym znajomym. Możecie się wtedy nawzajem zapraszać do swoich pokoi. Zapisywany jest tylko anonimowy identyfikator i nazwa gracza – bez numeru telefonu.", "fr.none": "Nie masz jeszcze quizowych znajomych. Zagraj rundę z innymi – wtedy pojawią się tutaj.", "fr.push": "Zezwól na powiadomienia – wtedy zaproszenia dotrą też, gdy aplikacja jest zamknięta", "fr.pushOn": "Zaproszenia przychodzą też jako powiadomienia ✓", "fr.del": "Usuń", "inv.share": "Udostępnij zaproszenie (WhatsApp, SMS …)", "inv.shareText": "Zagraj ze mną w Quiz-Party! Temat: {cat}. Kliknij link, a od razu trafisz do mojego pokoju:", "inv.title": "Zaproś quizowych znajomych", "inv.send": "Wyślij zaproszenie", "inv.sent": "Wysłano zaproszenie do {n} znajomych", "inv.none": "Nikt nie został powiadomiony – znajomi muszą mieć włączone zaproszenia.", "inv.pick": "Wybierz co najmniej jednego znajomego.", "inv.fail": "Nie udało się wysłać zaproszenia – spróbuj ponownie za chwilę.", "inv.banner": "{name} zaprasza cię: {cat}", "inv.join": "Dołącz", "inv.inRoom": "już w pokoju"},
+  ru: {"fr.title": "Друзья по квизу", "fr.recv": "Получать приглашения от друзей по квизу", "fr.hint": "Каждый, кто играл с тобой, автоматически становится твоим другом по квизу. Тогда вы сможете приглашать друг друга в свои комнаты. Сохраняется только анонимный идентификатор и имя игрока – без номера телефона.", "fr.none": "Пока нет друзей по квизу. Сыграй раунд с другими – тогда они появятся здесь.", "fr.push": "Разрешить уведомления – тогда приглашения придут, даже если приложение закрыто", "fr.pushOn": "Приглашения приходят и как уведомления ✓", "fr.del": "Удалить", "inv.share": "Поделиться приглашением (WhatsApp, SMS …)", "inv.shareText": "Сыграй со мной в Quiz-Party! Тема: {cat}. Нажми на ссылку – и ты сразу в моей комнате:", "inv.title": "Пригласить друзей по квизу", "inv.send": "Отправить приглашение", "inv.sent": "Приглашение отправлено друзьям: {n}", "inv.none": "Никто не получил – у друзей должны быть включены приглашения.", "inv.pick": "Выбери хотя бы одного друга.", "inv.fail": "Не удалось отправить приглашение – попробуй ещё раз чуть позже.", "inv.banner": "{name} приглашает тебя: {cat}", "inv.join": "Войти", "inv.inRoom": "уже в комнате"},
+  es: {"fr.title": "Amigos del quiz", "fr.recv": "Recibir invitaciones de amigos del quiz", "fr.hint": "Quien haya jugado contigo se convierte automáticamente en tu amigo del quiz. Así podéis invitaros a vuestras salas. Solo se guarda un identificador anónimo y el nombre de jugador, ningún número de teléfono.", "fr.none": "Aún no tienes amigos del quiz. Juega una ronda con otros y aparecerán aquí.", "fr.push": "Permitir notificaciones: así las invitaciones llegan aunque la app esté cerrada", "fr.pushOn": "Las invitaciones también llegan como notificación ✓", "fr.del": "Quitar", "inv.share": "Compartir invitación (WhatsApp, SMS …)", "inv.shareText": "¡Juega conmigo a Quiz-Party! Tema: {cat}. Toca el enlace y entrarás directamente en mi sala:", "inv.title": "Invitar a amigos del quiz", "inv.send": "Enviar invitación", "inv.sent": "Invitación enviada a {n} amigo(s)", "inv.none": "No ha llegado a nadie: tus amigos deben tener activadas las invitaciones.", "inv.pick": "Elige al menos un amigo del quiz.", "inv.fail": "No se pudo enviar la invitación; inténtalo de nuevo en un momento.", "inv.banner": "{name} te invita: {cat}", "inv.join": "Unirse", "inv.inRoom": "ya está en la sala"},
+  fr: {"fr.title": "Amis du quiz", "fr.recv": "Recevoir des invitations de mes amis du quiz", "fr.hint": "Toute personne ayant joué avec toi devient automatiquement ton ami du quiz. Vous pouvez alors vous inviter mutuellement dans vos salles. Seuls un identifiant anonyme et le nom de joueur sont enregistrés – aucun numéro de téléphone.", "fr.none": "Pas encore d'amis du quiz. Joue une partie avec d'autres – ils apparaîtront ici.", "fr.push": "Autoriser les notifications – les invitations arrivent même quand l'appli est fermée", "fr.pushOn": "Les invitations arrivent aussi en notification ✓", "fr.del": "Retirer", "inv.share": "Partager l'invitation (WhatsApp, SMS …)", "inv.shareText": "Joue à Quiz-Party avec moi ! Thème : {cat}. Touche le lien pour rejoindre directement ma salle :", "inv.title": "Inviter des amis du quiz", "inv.send": "Envoyer l'invitation", "inv.sent": "Invitation envoyée à {n} ami(s)", "inv.none": "Personne n'a été joint – tes amis doivent avoir activé les invitations.", "inv.pick": "Choisis au moins un ami du quiz.", "inv.fail": "L'invitation n'a pas pu être envoyée – réessaie dans un instant.", "inv.banner": "{name} t'invite : {cat}", "inv.join": "Rejoindre", "inv.inRoom": "déjà dans la salle"},
+  it: {"fr.title": "Amici del quiz", "fr.recv": "Ricevi inviti dagli amici del quiz", "fr.hint": "Chi ha giocato con te diventa automaticamente tuo amico del quiz. Potete così invitarvi a vicenda nelle vostre stanze. Viene salvato solo un ID anonimo e il nome del giocatore, nessun numero di telefono.", "fr.none": "Ancora nessun amico del quiz. Gioca una partita con altri e appariranno qui.", "fr.push": "Consenti le notifiche: così gli inviti arrivano anche ad app chiusa", "fr.pushOn": "Gli inviti arrivano anche come notifica ✓", "fr.del": "Rimuovi", "inv.share": "Condividi invito (WhatsApp, SMS …)", "inv.shareText": "Gioca a Quiz-Party con me! Tema: {cat}. Tocca il link per entrare subito nella mia stanza:", "inv.title": "Invita amici del quiz", "inv.send": "Invia invito", "inv.sent": "Invito inviato a {n} amico/i", "inv.none": "Nessuno raggiunto: i tuoi amici devono aver attivato gli inviti.", "inv.pick": "Scegli almeno un amico del quiz.", "inv.fail": "Impossibile inviare l'invito – riprova tra poco.", "inv.banner": "{name} ti invita: {cat}", "inv.join": "Entra", "inv.inRoom": "già nella stanza"},
+  tr: {"fr.title": "Quiz arkadaşları", "fr.recv": "Quiz arkadaşlarından davet al", "fr.hint": "Seninle oynayan herkes otomatik olarak quiz arkadaşın olur. Böylece birbirinizi odalarınıza davet edebilirsiniz. Yalnızca anonim bir kimlik ve oyuncu adı kaydedilir – telefon numarası yok.", "fr.none": "Henüz quiz arkadaşın yok. Başkalarıyla bir tur oyna – burada görünecekler.", "fr.push": "Bildirimlere izin ver – davetler uygulama kapalıyken de gelir", "fr.pushOn": "Davetler bildirim olarak da gelir ✓", "fr.del": "Kaldır", "inv.share": "Daveti paylaş (WhatsApp, SMS …)", "inv.shareText": "Benimle Quiz-Party oyna! Konu: {cat}. Bağlantıya dokun, doğrudan odama gel:", "inv.title": "Quiz arkadaşlarını davet et", "inv.send": "Davet gönder", "inv.sent": "{n} quiz arkadaşına davet gönderildi", "inv.none": "Kimseye ulaşılamadı – arkadaşlarının davetleri açık olmalı.", "inv.pick": "En az bir quiz arkadaşı seç.", "inv.fail": "Davet gönderilemedi – birazdan tekrar dene.", "inv.banner": "{name} seni davet ediyor: {cat}", "inv.join": "Katıl", "inv.inRoom": "zaten odada"},
+  ar: {"fr.title": "أصدقاء الاختبار", "fr.recv": "تلقي دعوات من أصدقاء الاختبار", "fr.hint": "كل من لعب معك يصبح تلقائيًا صديقك في الاختبار. يمكنكم بعدها دعوة بعضكم إلى غرفكم. لا يُحفظ سوى معرّف مجهول واسم اللاعب – دون رقم هاتف.", "fr.none": "لا يوجد أصدقاء بعد. العب جولة مع آخرين – وسيظهرون هنا.", "fr.push": "السماح بالإشعارات – لتصل الدعوات حتى عندما يكون التطبيق مغلقًا", "fr.pushOn": "تصل الدعوات أيضًا كإشعارات ✓", "fr.del": "إزالة", "inv.share": "مشاركة الدعوة (WhatsApp، SMS …)", "inv.shareText": "العب Quiz-Party معي! الموضوع: {cat}. اضغط على الرابط لتدخل غرفتي مباشرة:", "inv.title": "دعوة أصدقاء الاختبار", "inv.send": "إرسال الدعوة", "inv.sent": "أُرسلت الدعوة إلى {n} من الأصدقاء", "inv.none": "لم تصل الدعوة لأحد – يجب أن يفعّل أصدقاؤك الدعوات.", "inv.pick": "اختر صديقًا واحدًا على الأقل.", "inv.fail": "تعذّر إرسال الدعوة – حاول مرة أخرى بعد قليل.", "inv.banner": "{name} يدعوك: {cat}", "inv.join": "انضمام", "inv.inRoom": "موجود في الغرفة"},
+  zh: {"fr.title": "测验好友", "fr.recv": "接收测验好友的邀请", "fr.hint": "和你一起玩过的人会自动成为你的测验好友，之后你们可以互相邀请进入房间。只保存一个匿名标识和玩家名，不保存电话号码。", "fr.none": "还没有测验好友。和别人玩一局，他们就会出现在这里。", "fr.push": "允许通知——应用关闭时也能收到邀请", "fr.pushOn": "邀请也会以通知形式送达 ✓", "fr.del": "移除", "inv.share": "分享邀请（WhatsApp、短信……）", "inv.shareText": "来和我玩 Quiz-Party！主题：{cat}。点击链接直接进入我的房间：", "inv.title": "邀请测验好友", "inv.send": "发送邀请", "inv.sent": "已向 {n} 位好友发送邀请", "inv.none": "没有送达任何人——好友需要开启邀请。", "inv.pick": "请至少选择一位测验好友。", "inv.fail": "邀请发送失败——请稍后再试。", "inv.banner": "{name} 邀请你：{cat}", "inv.join": "加入", "inv.inRoom": "已在房间中"},
+  ja: {"fr.title": "クイズ仲間", "fr.recv": "クイズ仲間からの招待を受け取る", "fr.hint": "一緒に遊んだ人は自動的にクイズ仲間になり、お互いの部屋に招待できます。保存されるのは匿名IDとプレイヤー名だけで、電話番号は保存されません。", "fr.none": "まだクイズ仲間はいません。ほかの人と一度遊ぶとここに表示されます。", "fr.push": "通知を許可すると、アプリを閉じていても招待が届きます", "fr.pushOn": "招待は通知でも届きます ✓", "fr.del": "削除", "inv.share": "招待を共有（WhatsApp、SMS …）", "inv.shareText": "一緒にQuiz-Partyで遊ぼう！テーマ：{cat}。リンクをタップすると私の部屋に直接入れます：", "inv.title": "クイズ仲間を招待", "inv.send": "招待を送る", "inv.sent": "{n}人のクイズ仲間に招待を送りました", "inv.none": "誰にも届きませんでした。仲間が招待をオンにしている必要があります。", "inv.pick": "クイズ仲間を1人以上選んでください。", "inv.fail": "招待を送れませんでした。少ししてからもう一度お試しください。", "inv.banner": "{name}さんからの招待：{cat}", "inv.join": "参加する", "inv.inRoom": "すでに部屋にいます"}
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
@@ -2530,6 +2558,7 @@ function joinUrl() {
 function renderLobby() {
   const G = H.G;
   pubSend();
+  try { frInvRender(); } catch (e) {}
   $("codeTxt").textContent = H.code;
   const li = $("lanInfo"), noIp = H.local && !H.local.ip;
   li.classList.toggle("hidden", !H.local);
@@ -2615,10 +2644,12 @@ function hostMsg(conn, d) {
   if (d.t === "hello") {
     const pid = String(d.pid || "").slice(0, 40), name = String(d.name || "").replace(/[<>"']/g, "").trim().slice(0, 20);
     const plang = LANGS[d.lang] ? d.lang : "";
+    const pfid = /^[A-Za-z0-9_-]{16,40}$/.test(String(d.fid || "")) ? String(d.fid) : "";
+    if (pfid) frAdd([{ fid: pfid, n: name }]);
     if (!pid || !name) return conn.send({ t: "err", msg: tr("join.needName") });
     let p = G.players.find(x => x.id === pid);
     if (p) {   // Wiederverbindung
-      p.online = true; if (plang) p.lang = plang;
+      p.online = true; if (plang) p.lang = plang; if (pfid) p.fid = pfid;
       if (G.phase === "lobby" && qNorm(p.name) !== qNorm(name) && !G.players.some(x => x.id !== pid && qNorm(x.name) === qNorm(name))) p.name = name;
     } else {
       if (G.players.some(x => qNorm(x.name) === qNorm(name)) || (H.cfg.hostPlays && qNorm(H.cfg.hostName) === qNorm(name))) return conn.send({ t: "err", msg: tr("join.nameTaken", { name }) });
@@ -2627,13 +2658,13 @@ function hostMsg(conn, d) {
           if (!PRO.ok) { toast(tr("pro.hostFull", { name, n: FREE.players })); return conn.send({ t: "err", msg: tr("pro.joinFull", { n: FREE.players }) }); }
           return conn.send({ t: "err", msg: tr("join.full", { n: MAX_PLAYERS }) });
         }
-        G.players.push({ id: pid, name, score: 0, online: true, lang: plang });
+        G.players.push({ id: pid, name, score: 0, online: true, lang: plang, fid: pfid });
         if (H.cfg.sfx) sfx("join");
         toast(tr("join.joined", { name }));
       } else if (G.phase !== "end" && G.players.length < maxPlayers()) {
         // Spiel läuft schon: direkt mitspielen (mit 0 Punkten)
         G.spect = G.spect.filter(s => s.id !== pid);
-        G.players.push({ id: pid, name, score: 0, online: true, lang: plang });
+        G.players.push({ id: pid, name, score: 0, online: true, lang: plang, fid: pfid });
         trPrep(G.cur); trPrep(G.questions[G.qNo]);
         // Wer allein gestartet hat, spielt „Reihum“ – kommt jemand dazu, gilt ab der nächsten Frage die eingestellte Spielart
         if (G.mode !== H.cfg.mode && !(H.cfg.mode === "duell" && G.ev)) G.modeSwitch = true;
@@ -2648,7 +2679,7 @@ function hostMsg(conn, d) {
         toast(tr("join.joined", { name }));
       } else {
         if (G.phase !== "end" && !PRO.ok) toast(tr("pro.hostFull", { name, n: FREE.players }));
-        G.spect = G.spect.filter(s => s.id !== pid); G.spect.push({ id: pid, name, lang: plang });
+        G.spect = G.spect.filter(s => s.id !== pid); G.spect.push({ id: pid, name, lang: plang, fid: pfid });
       }
     }
     const old = H.conns.get(pid); if (old && old !== conn) { try { old.close(); } catch (e) {} }
@@ -2708,7 +2739,8 @@ function pub(forPid) {
     mine,
     reveal,
     duel: G.duel ? { a: name(G.duel.players[0]), b: name(G.duel.players[1]), ids: G.duel.players, sa: G.duel.scores[G.duel.players[0]] || 0, sb: G.duel.scores[G.duel.players[1]] || 0, asked: G.duel.asked } : null,
-    winners: G.winners, sound: G.lastSound, soundSeq: G.soundSeq || 0, theme: themeKey(), lang: LANG, qsrc: G.cur ? (G.cur.src || "ki") : ""
+    winners: G.winners, sound: G.lastSound, soundSeq: G.soundSeq || 0, theme: themeKey(), lang: LANG, qsrc: G.cur ? (G.cur.src || "ki") : "",
+    trOk: hasGemKey(), fr: frShare()
   };
 }
 // Öffentlicher Raum: Eckdaten beim Vermittlungs-Server melden (nur wenn der Host es angehakt hat)
@@ -2742,7 +2774,7 @@ function startGame() {
   actx(); keepAwake();
   if (!G.players.length) return;
   // Zuschauer aus dem letzten Spiel kommen jetzt mit dazu
-  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id) && G.players.length < maxPlayers()) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "" }); });
+  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id) && G.players.length < maxPlayers()) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "", fid: s.fid || "" }); });
   G.spect = [];
   G.players = G.players.filter(p => p.id === HOST_ID || p.online);
   if (!G.players.length) return;
@@ -3193,7 +3225,7 @@ $("bVoice").onclick = () => { H.voice = !H.voice; if (!H.voice) stopSpeak(); $("
 $("bStop").onclick = () => ask(tr("game.stopAsk"), () => { stopSpeak(); finish(); });
 $("bAgain").onclick = () => { stopSpeak(); startGame(); };
 $("bNewSetup").onclick = () => { stopSpeak(); const G = H.G; G.phase = "lobby"; G.cur = null; G.reveal = null; G.msg = ""; G.seq++; G.gen++;
-  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id)) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "" }); }); G.spect = [];
+  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id)) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "", fid: s.fid || "" }); }); G.spect = [];
   G.players.forEach(p => p.score = 0); broadcast(); initSetup(); show("sSetup"); };
 
 /* ============================================================ SPIELER */
@@ -3201,6 +3233,7 @@ const P = { peer: null, conn: null, code: "", pid: "", name: "", s: null, retry:
 function getPid() { let id = load("zq_pid", ""); if (!id || typeof id !== "string") { id = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); store("zq_pid", id); } return id; }
 function startJoin(code) {
   P.code = code; P.pid = getPid(); applyDesign();
+  if (!P.myLang) P.myLang = LANG;   // eigene Sprache merken (für übersetzte Fragen)
   $("joinCode").textContent = code;
   $("joinName").value = load("zq_name", "") || "";
   show("sJoin");
@@ -3239,11 +3272,11 @@ async function playerRelay() {
     c.on("connect", () => {
       if (!won) { won = c; clients.forEach(x => { if (x !== c) x.end(true); }); }
       if (won !== c) return;
-      c.subscribe(topic + "/down/" + P.pid, { qos: 1 }, () => { setNet("on", tr("net.connected") + " (Relay)"); pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); });
+      c.subscribe(topic + "/down/" + P.pid, { qos: 1 }, () => { setNet("on", tr("net.connected") + " (Relay)"); pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: P.myLang || LANG, fid: frOn() ? frMe().fid : "" }); });
     });
     c.on("close", () => { if (won === c && !P.kicked) setNet("off", tr("net.lost")); });
     c.on("error", () => {});
-    c.on("message", (t, msg) => { if (won === c) chain(rq, async () => { const d = await unseal(code, msg.toString()); if (d && d.t === "rehello") return pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); playerMsg(d); }); });
+    c.on("message", (t, msg) => { if (won === c) chain(rq, async () => { const d = await unseal(code, msg.toString()); if (d && d.t === "rehello") return pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: P.myLang || LANG, fid: frOn() ? frMe().fid : "" }); playerMsg(d); }); });
     return c;
   });
   clearInterval(P.ping);
@@ -3262,7 +3295,7 @@ function playerLocal() {
     close() { this.open = false; try { ws.close(); } catch (e) {} } };
   P.conn = pseudo;
   const to = setTimeout(() => { if (!pseudo.open && P.conn === pseudo) { pseudo.close(); } }, 7000);
-  ws.onopen = () => { clearTimeout(to); pseudo.open = true; P.retry = 0; setNet("on", tr("net.connected")); pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); };
+  ws.onopen = () => { clearTimeout(to); pseudo.open = true; P.retry = 0; setNet("on", tr("net.connected")); pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: P.myLang || LANG, fid: frOn() ? frMe().fid : "" }); };
   ws.onmessage = (e) => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } playerMsg(d); };
   ws.onclose = () => {
     clearTimeout(to);
@@ -3277,7 +3310,7 @@ function playerLocal() {
 async function playerConnect() {
   if (LOCALJOIN) return playerLocal();
   clearTimeout(P.retryT);
-  if (P.mode === "relay") { const w = P.conn; if (w && w.relay && w.open) { w.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); return; } }
+  if (P.mode === "relay") { const w = P.conn; if (w && w.relay && w.open) { w.send({ t: "hello", pid: P.pid, name: P.name, lang: P.myLang || LANG, fid: frOn() ? frMe().fid : "" }); return; } }
   if (typeof Peer === "undefined") return playerRelay();
   const ice = await iceServers();
   if (!P.peer || P.peer.destroyed) {
@@ -3302,7 +3335,7 @@ function openConn() {
   P.conn = conn;
   // Direkt klappt nicht schnell genug (typisch im Mobilfunk) -> Relay
   const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} playerRelay(); } }, P.joined ? 9000 : 7000);
-  conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", tr("net.connected")); conn.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); });
+  conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", tr("net.connected")); conn.send({ t: "hello", pid: P.pid, name: P.name, lang: P.myLang || LANG, fid: frOn() ? frMe().fid : "" }); });
   conn.on("data", playerMsg);
   conn.on("close", () => { if (P.conn === conn && !P.kicked) { setNet("off", tr("net.lost")); if (P.joined) scheduleRetry(); } });
   conn.on("error", () => { if (P.conn === conn) { if (P.joined) scheduleRetry(); else { clearTimeout(to); playerRelay(); } } });
@@ -3336,7 +3369,10 @@ function playerMsg(d) {
     P.s = d.s;
     const s = d.s;
     if (s.theme && s.theme !== hostTheme && validTheme(s.theme)) { hostTheme = s.theme; applyDesign(); if (!$("sDesign").classList.contains("hidden")) renderDesign(); }
-    if (s.lang && s.lang !== LANG && LANGS[s.lang] && !P.ownLang) setLang(s.lang, false);   // Mitspieler übernehmen die Sprache vom Host
+    // Mitspieler übernehmen die Sprache vom Host – außer der Host kann die Fragen per KI übersetzen, dann bleibt jeder bei seiner
+    if (s.trOk && P.myLang && LANG !== P.myLang && !P.ownLang) setLang(P.myLang, false);
+    else if (!s.trOk && s.lang && s.lang !== LANG && LANGS[s.lang] && !P.ownLang) setLang(s.lang, false);
+    if (Array.isArray(s.fr)) frAdd(s.fr);   // Quiz-Freunde aus dieser Runde merken
     if (lastSoundSeq >= 0 && s.soundSeq !== lastSoundSeq && s.sound) {
       if ($("sfxPlayer").checked) sfx(s.sound);
     }
@@ -3666,7 +3702,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24p";
+const APP_VERSION = "2026-12-24q";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -3735,7 +3771,7 @@ function fillLangSel() {
 fillLangSel();
 $("langSel").onchange = () => setLang($("langSel").value, true);
 // Im Menü gewählt: gilt für dieses Handy, auch als Mitspieler (dann nicht mehr vom Host überschreiben)
-$("langSel2").onchange = () => { P.ownLang = true; setLang($("langSel2").value, true); };
+$("langSel2").onchange = () => { P.ownLang = true; setLang($("langSel2").value, true); if (P.joined && P.conn && P.conn.open) try { P.conn.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG, fid: frOn() ? frMe().fid : "" }); } catch (e) {} };
 // ---------- Als App installieren (PWA)
 let installEvt = null;
 const standalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
@@ -3795,6 +3831,7 @@ async function lobbyLoad() {
     const r = await fetch(signalBase() + "/rooms", { signal: ctl.signal, cache: "no-store" }); clearTimeout(to);
     const list = (await r.json()).rooms || [];
     notifyCheck(list);
+    frInboxLoad();
     $("lobbyCard").classList.remove("hidden");
     $("lobbyEmpty").classList.toggle("hidden", list.length > 0);
     $("lobbyList").innerHTML = list.slice(0, 20).map(x => {
@@ -3973,7 +4010,7 @@ const PUSH = { ep: "", seen: null };
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function pushCan() { return !NATIVE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (location.protocol === "https:" || params.has("sw")); }
 function pushPost(path, sub) { return fetch(signalBase() + "/push/" + path, { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint, lang: LANG }) }).then(r => { if (!r.ok) throw new Error("push " + r.status); }); }
-async function pushSub(ask) {
+async function pushGet(ask) {
   const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error("sw")), 10000))]);
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
@@ -3981,6 +4018,11 @@ async function pushSub(ask) {
     const key = (await (await fetch(signalBase() + "/push/key", { cache: "no-store" })).json()).key;
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
   }
+  return sub;
+}
+async function pushSub(ask) {
+  const sub = await pushGet(ask);
+  if (!sub) return null;
   await pushPost("sub", sub);
   PUSH.ep = sub.endpoint;
   return sub;
@@ -4002,7 +4044,7 @@ $("notifyOn").onchange = async () => {
         toast(tr("notify.on"));
       } else {
         const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-        if (sub) { pushPost("unsub", sub).catch(() => {}); await sub.unsubscribe(); }
+        if (sub) { pushPost("unsub", sub).catch(() => {}); if (!(frOn() && frList().length)) await sub.unsubscribe(); }   // Einladungen brauchen das Abo weiter
         PUSH.ep = "";
       }
     } catch (e) {
@@ -4025,6 +4067,128 @@ function notifyCheck(list) {
 }
 notifyRender();
 if (load("zq_notify", false) && pushCan()) pushSub(false).catch(e => console.warn("push", e));   // Abo auffrischen
+// ---------- Quiz-Freunde: Einladungen in Räume
+// Wer zusammen gespielt hat, speichert sich gegenseitig (nur anonyme Kennung + Spielername). Der Vermittlungs-Server stellt
+// eine Einladung nur zu, wenn der Empfänger den Absender selbst als Freund gespeichert hat.
+function frRand(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, x => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[x & 63]).join(""); }
+function frMe() { let m = load("zq_fme", null); if (!m || !m.fid || !m.sec) { m = { fid: frRand(22), sec: frRand(32) }; store("zq_fme", m); } return m; }
+function frOn() { return load("zq_frOn", true) !== false && lobbyOk(); }
+function frList() { const o = load("zq_friends", []); return Array.isArray(o) ? o : []; }
+function frMyName() { return String((H.cfg && H.cfg.hostName) || P.name || load("zq_name", "") || "").trim().slice(0, 20); }
+// was der Host an alle Mitspieler schickt: wer in dieser Runde dabei ist (mit Kennung)
+function frShare() {
+  const G = H.G; if (!G) return [];
+  const out = G.players.concat(G.spect).filter(p => p.fid).map(p => ({ fid: p.fid, n: p.name }));
+  if (frOn()) out.push({ fid: frMe().fid, n: (H.cfg && H.cfg.hostName) || "Host" });
+  return out.slice(0, 40);
+}
+function frAdd(list) {
+  if (!frOn() || !Array.isArray(list)) return;
+  const me = frMe().fid, l = frList(); let changed = false;
+  list.forEach(x => {
+    const fid = String(x && x.fid || ""), n = String(x && x.n || "").replace(/[<>"']/g, "").trim().slice(0, 20);
+    if (!/^[A-Za-z0-9_-]{16,40}$/.test(fid) || fid === me || !n) return;
+    const f = l.find(y => y.fid === fid);
+    if (!f) { l.push({ fid, n, t: Date.now() }); changed = true; }
+    else if (f.n !== n || Date.now() - (f.t || 0) > 3600e3) { f.n = n; f.t = Date.now(); changed = f.n !== n || changed; }
+  });
+  l.sort((a, b) => (b.t || 0) - (a.t || 0));
+  store("zq_friends", l.slice(0, 200));
+  if (changed) { frSync(); frRender(); }
+}
+let frSyncT = null;
+function frSync(now) {
+  clearTimeout(frSyncT);
+  return new Promise(res => { frSyncT = setTimeout(async () => {
+    try {
+      if (!frOn()) return res(false);
+      const m = frMe(); let ep = "";
+      if (pushCan() && Notification.permission === "granted") { try { const sub = await pushGet(false); if (sub) ep = sub.endpoint; } catch (e) {} }
+      const r = await fetch(signalBase() + "/push/freg", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, name: frMyName(), endpoint: ep, allow: frList().map(f => f.fid) }) });
+      if (!r.ok) throw new Error("freg " + r.status);
+      store("zq_freg", 1);
+      // Der Service Worker braucht Kennung und Geheimnis, um Einladungen abzuholen, wenn die App zu ist
+      if ("caches" in window) caches.open("qp-meta").then(c => c.put("/__qp_friend", new Response(JSON.stringify({ fid: m.fid, sec: m.sec, signal: signalBase() })))).catch(() => {});
+      res(true);
+    } catch (e) { console.warn("Quiz-Freunde:", e); res(false); }
+  }, now ? 0 : 1500); });
+}
+function frRender() {
+  const on = frOn(), l = frList();
+  $("frCard").classList.toggle("hidden", !lobbyOk());
+  $("frOnBox").checked = on;
+  $("frCount").textContent = l.length ? "(" + l.length + ")" : "";
+  const canPush = on && pushCan(), granted = canPush && Notification.permission === "granted";
+  $("bFrPush").classList.toggle("hidden", !canPush || granted || Notification.permission === "denied");
+  $("frPushOk").classList.toggle("hidden", !granted);
+  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => `<div class="row" style="align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(127,127,127,.12)"><b style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.n)}</b><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}" style="flex:0 0 auto;width:auto;padding:6px 12px">${esc(tr("fr.del"))}</button></div>`).join("")
+    : `<div class="hint">${esc(tr("fr.none"))}</div>`;
+  $("frListBox").querySelectorAll("[data-frdel]").forEach(b => b.onclick = () => { store("zq_friends", frList().filter(f => f.fid !== b.dataset.frdel)); frSync(true); frRender(); });
+}
+$("frOnBox").onchange = async () => {
+  const on = $("frOnBox").checked;
+  store("zq_frOn", on);
+  if (on) { if (frList().length) frSync(true); }
+  else if (load("zq_freg", 0)) { const m = frMe(); fetch(signalBase() + "/push/fdel", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec }) }).catch(() => {}); store("zq_freg", 0); }
+  frRender(); frInboxRender([]);
+};
+$("bFrPush").onclick = async () => {
+  try { if (!(await pushGet(true))) throw new Error("denied"); await frSync(true); toast(tr("fr.pushOn")); }
+  catch (e) { toast(tr(Notification.permission === "denied" ? "notify.denied" : "notify.fail")); }
+  frRender();
+};
+// Einladungen abholen (Startseite) und als Karte zeigen
+async function frInboxLoad() {
+  if (!frOn() || !load("zq_freg", 0) || $("sHome").classList.contains("hidden")) return;
+  try {
+    const m = frMe();
+    const r = await fetch(signalBase() + "/push/finbox", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec }) });
+    if (r.status === 404) { store("zq_freg", 0); return frSync(true); }   // Server kennt das Gerät nicht mehr: neu anmelden
+    const d = await r.json();
+    frInboxRender(d.invites || []);
+  } catch (e) {}
+}
+function frInboxRender(list) {
+  const gone = load("zq_frGone", []), box = $("frInbox");
+  const inv = (list || []).filter(x => !gone.includes(x.code + ":" + x.t)).slice(0, 3);
+  box.classList.toggle("hidden", !inv.length);
+  box.innerHTML = inv.map(x => `<div class="row" style="align-items:center;gap:6px;flex-wrap:nowrap"><span style="font-size:22px;flex:0 0 auto" aria-hidden="true">📨</span><b style="flex:1 1 auto;min-width:0">${esc(tr("inv.banner", { name: x.name || "?", cat: x.cat || tr("cat.general") }))}</b>
+    <button class="btn small blue" type="button" data-injoin="${esc(x.code)}" style="flex:0 0 auto;width:auto;padding:8px 14px">${esc(tr("inv.join"))}</button>
+    <button class="btn small ghost" type="button" data-ingone="${esc(x.code + ":" + x.t)}" aria-label="×" style="flex:0 0 auto;width:auto;padding:8px 10px;color:inherit;background:transparent;font-size:20px">×</button></div>`).join("");
+  box.querySelectorAll("[data-injoin]").forEach(b => b.onclick = () => { $("homeCode").value = b.dataset.injoin; $("bHomeJoin").click(); });
+  box.querySelectorAll("[data-ingone]").forEach(b => b.onclick = () => { store("zq_frGone", load("zq_frGone", []).concat(b.dataset.ingone).slice(-50)); frInboxRender(list); });
+}
+// Lobby: Freunde auswählen und einladen
+function frInvRender() {
+  const card = $("frInvCard"), l = frOn() && !H.local ? frList() : [];
+  card.classList.toggle("hidden", !l.length);
+  if (!l.length) return;
+  const inRoom = new Set((H.G ? H.G.players.concat(H.G.spect) : []).map(p => p.fid).filter(Boolean));
+  const was = new Set([...$("frInvList").querySelectorAll("input:checked")].map(i => i.value));
+  $("frInvList").innerHTML = l.slice(0, 30).map(f => `<label class="switch" style="padding:6px 10px;border-radius:12px;background:rgba(127,127,127,.12)"><span>${esc(f.n)}${inRoom.has(f.fid) ? ` <span class="hint">· ${esc(tr("inv.inRoom"))}</span>` : ""}</span><input type="checkbox" value="${esc(f.fid)}" ${inRoom.has(f.fid) ? "disabled" : was.has(f.fid) ? "checked" : ""}></label>`).join("");
+}
+$("bFrInv").onclick = async () => {
+  const to = [...$("frInvList").querySelectorAll("input:checked")].map(i => i.value);
+  if (!to.length) return toast(tr("inv.pick"));
+  const b = $("bFrInv"); b.disabled = true;
+  try {
+    if (!(await frSync(true))) throw new Error("reg");
+    const m = frMe();
+    const r = await fetch(signalBase() + "/push/finv", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, name: frMyName(), to, code: H.code, cat: String((H.cfg && H.cfg.category) || "").slice(0, 40) }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok && r.status !== 429) throw new Error("finv " + r.status);
+    toast(d.sent ? tr("inv.sent", { n: d.sent }) : tr("inv.none"), 5000);
+    if (d.sent) $("frInvList").querySelectorAll("input:checked").forEach(i => { i.checked = false; });
+  } catch (e) { console.warn("Einladung:", e); toast(tr("inv.fail")); }
+  finally { b.disabled = false; }
+};
+$("bInvShare").onclick = async () => {
+  const url = joinUrl(), text = tr("inv.shareText", { cat: String((H.cfg && H.cfg.category) || tr("cat.general")) });
+  if (navigator.share) { try { await navigator.share({ title: "Quiz-Party", text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text + " " + url); toast(tr("lobby.copied")); } catch (e) { prompt("Link", url); }
+};
+frRender();
+if (frOn() && load("zq_freg", 0)) frSync();   // Anmeldung (und Push-Adresse) auffrischen
 setInterval(lobbyLoad, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) lobbyLoad(); });
 setTimeout(lobbyLoad, 1500);

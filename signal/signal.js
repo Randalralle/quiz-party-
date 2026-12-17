@@ -1,7 +1,7 @@
 // Quiz-Party Vermittlungs-Server (Cloudflare Worker + Durable Object)
 // Spricht das PeerJS-Server-Protokoll: Handys melden sich mit ihrer ID an, der Server reicht
 // die Verbindungsdaten (OFFER/ANSWER/CANDIDATE) zwischen ihnen weiter. Spieldaten laufen nicht hierüber.
-// Gespeichert werden nur Tageszähler und – wer es einschaltet – die Push-Adresse des Browsers. Herzschläge beantwortet Cloudflare selbst, ohne den Server zu wecken.
+// Gespeichert werden nur Tageszähler und – wer es einschaltet – die Push-Adresse des Browsers sowie für Quiz-Freunde eine anonyme Geräte-ID mit Spielername. Herzschläge beantwortet Cloudflare selbst, ohne den Server zu wecken.
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
@@ -43,6 +43,10 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS subs (ep TEXT PRIMARY KEY, lang TEXT, t INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pushq (ep TEXT PRIMARY KEY)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)");
+    // Quiz-Freunde: anonyme Geräte-ID + Geheimnis (nur als Hash), optional Push-Adresse; wer wen einladen darf; offene Einladungen
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fr (fid TEXT PRIMARY KEY, sec TEXT NOT NULL, ep TEXT, name TEXT, t INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fallow (owner TEXT NOT NULL, other TEXT NOT NULL, PRIMARY KEY (owner, other))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS finbox (fid TEXT NOT NULL, code TEXT NOT NULL, name TEXT, cat TEXT, t INTEGER, PRIMARY KEY (fid, code))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))");
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -132,7 +136,8 @@ export class Hub {
     const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...CORS, "Content-Type": "application/json" } });
     if (u.pathname === "/push/key") return J({ key: (await this.vapid()).pub });
     if (req.method !== "POST") return J({ error: "POST" }, 405);
-    let b; try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch (e) { return J({ error: "json" }, 400); }
+    let b; try { b = JSON.parse((await req.text()).slice(0, 12000)); } catch (e) { return J({ error: "json" }, 400); }
+    if (u.pathname.startsWith("/push/f")) return this.friends(u.pathname, b || {}, J);
     const ep = String((b && b.endpoint) || "");
     if (!PUSH_OK.test(ep) || ep.length > 600) return J({ error: "endpoint" }, 400);
     if (u.pathname === "/push/sub") {
@@ -143,6 +148,80 @@ export class Hub {
     }
     if (u.pathname === "/push/unsub") { this.sql.exec("DELETE FROM subs WHERE ep = ?", ep); this.sql.exec("DELETE FROM pushq WHERE ep = ?", ep); return J({ ok: true }); }
     return J({ error: "?" }, 404);
+  }
+  // ---------- Quiz-Freunde: Einladungen in offene Räume
+  // Jedes Gerät hat eine zufällige ID und ein Geheimnis. Einladen darf A nur B, wenn B A als Freund gespeichert hat
+  // (B hat dann mit A gespielt). Gespeichert werden keine Telefonnummern, nur die anonyme ID, der Spielername und ggf. die Push-Adresse.
+  async friends(path, b, J) {
+    const FID = /^[A-Za-z0-9_-]{16,40}$/;
+    const fid = String(b.fid || ""), sec = String(b.sec || "");
+    if (!FID.test(fid) || sec.length < 20 || sec.length > 80) return J({ error: "id" }, 400);
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sec))), x => x.toString(16).padStart(2, "0")).join("");
+    const row = this.sql.exec("SELECT sec, name FROM fr WHERE fid = ?", fid).toArray()[0];
+    if (row && row.sec !== h) return J({ error: "auth" }, 403);
+    const now = Date.now(), str = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").trim().slice(0, n);
+    if (path === "/push/freg") {
+      if (!row && this.sql.exec("SELECT COUNT(*) AS n FROM fr").toArray()[0].n > 50000) return J({ error: "full" }, 503);
+      const ep = String(b.endpoint || "");
+      const epOk = PUSH_OK.test(ep) && ep.length <= 600 ? ep : null;
+      this.sql.exec("INSERT INTO fr (fid, sec, ep, name, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT (fid) DO UPDATE SET ep = excluded.ep, name = excluded.name, t = excluded.t", fid, h, epOk, str(b.name, 20), now);
+      if (Array.isArray(b.allow)) {
+        this.sql.exec("DELETE FROM fallow WHERE owner = ?", fid);
+        for (const o of b.allow.slice(0, 300)) if (FID.test(String(o)) && o !== fid) this.sql.exec("INSERT OR IGNORE INTO fallow (owner, other) VALUES (?, ?)", fid, String(o));
+      }
+      if (Math.random() < 0.02) {   // ab und zu aufräumen: Einladungen nach 1 Stunde, Geräte nach einem Jahr ohne Lebenszeichen
+        this.sql.exec("DELETE FROM finbox WHERE t < ?", now - 3600e3);
+        const old = this.sql.exec("SELECT fid FROM fr WHERE t < ?", now - 180 * 864e5).toArray().map(r => r.fid);
+        for (const o of old) { this.sql.exec("DELETE FROM fr WHERE fid = ?", o); this.sql.exec("DELETE FROM fallow WHERE owner = ? OR other = ?", o, o); this.sql.exec("DELETE FROM finbox WHERE fid = ?", o); }
+      }
+      return J({ ok: true });
+    }
+    if (!row) return J({ error: "unknown" }, 404);
+    if (path === "/push/fdel") {
+      this.sql.exec("DELETE FROM fr WHERE fid = ?", fid); this.sql.exec("DELETE FROM fallow WHERE owner = ? OR other = ?", fid, fid); this.sql.exec("DELETE FROM finbox WHERE fid = ?", fid);
+      return J({ ok: true });
+    }
+    if (path === "/push/finbox") {
+      const list = this.sql.exec("SELECT code, name, cat, t FROM finbox WHERE fid = ? AND t > ? ORDER BY t DESC LIMIT 10", fid, now - 30 * 60e3).toArray();
+      return J({ invites: list });
+    }
+    if (path === "/push/finv") {
+      const code = String(b.code || "").replace(/[^A-Z0-9]/g, "").slice(0, 8);
+      if (code.length < 4 || !Array.isArray(b.to)) return J({ error: "bad" }, 400);
+      // Schutz vor Missbrauch: höchstens 60 Empfänger pro Stunde und Gerät
+      const rk = "rl:" + fid, rl = JSON.parse(this.kvGet(rk) || "[]").filter(x => x > now - 3600e3);
+      const to = [...new Set(b.to.map(String))].filter(x => FID.test(x) && x !== fid).slice(0, Math.min(40, Math.max(0, 60 - rl.length)));
+      if (!to.length) return J({ error: "limit" }, 429);
+      const name = str(b.name, 20) || row.name || "", cat = str(b.cat, 40), eps = [];
+      let sent = 0;
+      for (const x of to) {
+        if (!this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", x, fid).toArray().length) continue;   // hat mich nicht als Freund
+        const r = this.sql.exec("SELECT ep FROM fr WHERE fid = ?", x).toArray()[0];
+        if (!r) continue;
+        this.sql.exec("INSERT INTO finbox (fid, code, name, cat, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT (fid, code) DO UPDATE SET name = excluded.name, cat = excluded.cat, t = excluded.t", x, code, name, cat, now);
+        rl.push(now); sent++;
+        if (r.ep) eps.push(r.ep);
+      }
+      this.kvSet(rk, JSON.stringify(rl));
+      if (eps.length) await this.sendPush(eps, "invite");
+      return J({ ok: true, sent });
+    }
+    return J({ error: "?" }, 404);
+  }
+  // Push ohne Inhalt an die angegebenen Adressen (der Browser holt die Details selbst ab)
+  async sendPush(eps, topic) {
+    const v = await this.vapid(), jwt = {}, enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+    await Promise.all(eps.map(async (ep) => {
+      try {
+        const aud = new URL(ep).origin;
+        if (!jwt[aud]) {
+          const data = enc({ typ: "JWT", alg: "ES256" }) + "." + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE });
+          jwt[aud] = data + "." + b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, v.key, new TextEncoder().encode(data)));
+        }
+        const r = await fetch(ep, { method: "POST", headers: { TTL: "900", Urgency: "high", Topic: topic, Authorization: `vapid t=${jwt[aud]}, k=${v.pub}`, "Content-Length": "0" } });
+        if (r.status === 404 || r.status === 410) { this.sql.exec("DELETE FROM subs WHERE ep = ?", ep); this.sql.exec("UPDATE fr SET ep = NULL WHERE ep = ?", ep); }   // Abo gibt es nicht mehr
+      } catch (e) {}
+    }));
   }
   async announce(me) {
     const now = Date.now();
@@ -155,20 +234,7 @@ export class Hub {
   async alarm() {
     const batch = this.sql.exec("SELECT ep FROM pushq LIMIT ?", PUSH_BATCH).toArray().map(r => r.ep);
     for (const ep of batch) this.sql.exec("DELETE FROM pushq WHERE ep = ?", ep);
-    if (batch.length) {
-      const v = await this.vapid(), jwt = {}, enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
-      await Promise.all(batch.map(async (ep) => {
-        try {
-          const aud = new URL(ep).origin;
-          if (!jwt[aud]) {
-            const data = enc({ typ: "JWT", alg: "ES256" }) + "." + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE });
-            jwt[aud] = data + "." + b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, v.key, new TextEncoder().encode(data)));
-          }
-          const r = await fetch(ep, { method: "POST", headers: { TTL: "900", Urgency: "high", Topic: "room", Authorization: `vapid t=${jwt[aud]}, k=${v.pub}`, "Content-Length": "0" } });
-          if (r.status === 404 || r.status === 410) this.sql.exec("DELETE FROM subs WHERE ep = ?", ep);   // Abo gibt es nicht mehr
-        } catch (e) {}
-      }));
-    }
+    if (batch.length) await this.sendPush(batch, "room");
     if (this.sql.exec("SELECT 1 FROM pushq LIMIT 1").toArray().length) await this.state.storage.setAlarm(Date.now() + 100);
   }
   async stats(u) {
