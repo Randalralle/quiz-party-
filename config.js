@@ -16,8 +16,8 @@ window.QUIZ_CONFIG = {
   // Angaben für Impressum und Datenschutzerklärung (Pflicht, bevor du verkaufst)
   owner: {
     name: "Masternak", // Vor- und Nachname (bzw. Firmenname)
-    street: "",        // Straße und Hausnummer (ladungsfähige Anschrift, kein Postfach)
-    city: "04838 Jesewitz", // Postleitzahl und Ort
+    street: "Poststraße", // Straße und Hausnummer (ladungsfähige Anschrift, kein Postfach)
+    city: "Jesewitz", // Postleitzahl und Ort
     country: "Deutschland",
     email: "quizpartykeyuser@gmail.com", // E-Mail-Adresse für Anfragen
     phone: "",         // Telefonnummer (oder leer lassen, wenn du ein Kontaktformular hast)
