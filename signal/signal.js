@@ -6,6 +6,7 @@
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 const RELAY = new Set(["OFFER", "ANSWER", "CANDIDATE", "LEAVE", "EXPIRE"]);
+const ROOM_TTL = 3 * 60 * 1000;   // so lange bleibt ein öffentlicher Raum ohne neue Meldung sichtbar
 const HOST_PREFIX = "quizparty-zs-";   // Raum-IDs der App (Host)
 // Statistik-Seite: nur mit Passwort (hier steht nur der SHA-256-Wert, nicht das Passwort)
 const STATS_HASH = "6ffb56a918ff671700ade7dc6facbe4caaffd8f44d6048fde15c297f48f00e55";
@@ -52,13 +53,15 @@ export class Hub {
     const out = [];
     for (const w of this.state.getWebSockets()) {
       const a = w.deserializeAttachment() || {};
-      if (a.pub && a.id && a.id.startsWith(HOST_PREFIX)) out.push(Object.assign({ code: a.id.slice(HOST_PREFIX.length) }, a.pub));
+      if (!a.pub || !a.id || !a.id.startsWith(HOST_PREFIX)) continue;
+      if (Date.now() - (a.pub.seen || a.pub.since || 0) > ROOM_TTL) continue;   // Host meldet sich nicht mehr (Handy schläft, Verbindung hängt)
+      out.push(Object.assign({ code: a.id.slice(HOST_PREFIX.length) }, a.pub));
     }
     return out.sort((x, y) => (x.phase === "lobby" ? 0 : 1) - (y.phase === "lobby" ? 0 : 1) || y.since - x.since);
   }
   async fetch(req) {
     const u = new URL(req.url);
-    if (u.pathname === "/rooms") return new Response(JSON.stringify({ rooms: this.rooms().map(({ since, ...r }) => r) }), { headers: { ...CORS, "Content-Type": "application/json" } });
+    if (u.pathname === "/rooms") return new Response(JSON.stringify({ rooms: this.rooms().map(({ since, seen, ...r }) => r) }), { headers: { ...CORS, "Content-Type": "application/json" } });
     if (u.pathname === "/stats") return this.stats(u);
     if (u.pathname.startsWith("/push/")) return this.push(req, u);
     const id = u.searchParams.get("id"), token = String(u.searchParams.get("token") || "").slice(0, 64);
@@ -104,7 +107,7 @@ export class Hub {
     const num = (v) => Math.max(0, Math.min(99, Number(v) || 0));
     if (p && typeof p === "object") {
       if (!a.pub) this.count("public");
-      a.pub = { cat: str(p.cat, 40), lang: str(p.lang, 5), n: num(p.n), max: num(p.max), phase: p.phase === "game" ? "game" : "lobby", since: (a.pub && a.pub.since) || Date.now() };
+      a.pub = { cat: str(p.cat, 40), lang: str(p.lang, 5), n: num(p.n), max: num(p.max), phase: p.phase === "game" ? "game" : "lobby", since: (a.pub && a.pub.since) || Date.now(), seen: Date.now() };
       if (typeof p.me === "string") a.me = p.me.slice(0, 600);
       if (!a.told && a.pub.phase === "lobby") { a.told = 1; ws.serializeAttachment(a); return this.announce(a.me || ""); }
     } else delete a.pub;

@@ -36,6 +36,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{font-family:"Archivo Black",Archivo,sans-serif;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
 .logo{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px}
+.logo{position:relative}.logo .lback{position:absolute;left:38px;right:0;top:100%;margin-top:-2px;display:none;justify-content:center;color:var(--acc);opacity:.9;pointer-events:none}
+.logo.away .lback{display:flex}.logo.away{padding-bottom:8px}
+#bLobbyRefresh .rf{display:inline-block}#bLobbyRefresh.spin .rf{animation:lspin .7s linear infinite}@keyframes lspin{to{transform:rotate(360deg)}}
 .logo:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#0e1433;font-style:normal;font-size:18px;transform:rotate(-8deg)}
 .net{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
@@ -222,7 +225,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 <body>
 <div class="wrap">
   <header>
-    <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party</div>
+    <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party<span class="lback" aria-hidden="true"><svg viewBox="0 0 40 14" width="40" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M37 2v4.5a3 3 0 0 1-3 3H5"/><path d="M10 4.5 5 9.5l5 4.5"/></svg></span></div>
     <div class="hdr"><div class="net" id="net"></div>
       <label class="lpill" id="langPill" aria-label="Language"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSel"></select></label>
       <button data-i18n-aria="ui.bDesign.aria" class="gear" id="bDesign" aria-label="Design und Töne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -285,7 +288,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0"><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
     </div>
     <div class="card hidden" id="lobbyCard" style="gap:8px">
-      <div class="row" style="align-items:center;justify-content:space-between"><h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></i><span data-i18n="lobby.title">Offene Räume</span></h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻">↻</button></div>
+      <div class="row" style="align-items:center;justify-content:space-between"><h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></i><span data-i18n="lobby.title">Offene Räume</span></h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻"><span class="rf">↻</span></button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="hint" id="lobbyEmpty" data-i18n="rooms.empty">Gerade ist kein öffentlicher Raum offen.</div>
       <label class="switch" id="notifyRow"><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path class="w" d="M21 4.5c.9 1.2 1.4 2.6 1.5 4M3 4.5C2.1 5.7 1.6 7.1 1.5 8.5"/></svg></i><span data-i18n="notify.toggle">Melden, wenn jemand einen offenen Raum eröffnet</span></span><input type="checkbox" id="notifyOn"></label>
@@ -899,7 +902,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -2513,7 +2516,7 @@ function pubSend(force) {
   try {
     const peer = H.peer, sock = peer && peer.open && peer.socket;
     if (!sock || !H.G) return;
-    const G = H.G, on = !!(H.cfg && H.cfg.pub);
+    const G = H.G, on = !!(H.cfg && H.cfg.pub) && G.phase !== "end";   // beendete Spiele nicht mehr anzeigen
     const info = on ? { cat: String(H.cfg.category || "").slice(0, 40), lang: LANG, n: G.players.length, max: maxPlayers(), phase: G.phase === "lobby" ? "lobby" : "game", me: PUSH.ep || undefined } : null;
     const j = JSON.stringify(info);
     if (!force && j === pubLast) return;
@@ -2522,6 +2525,8 @@ function pubSend(force) {
     sock.send({ type: "ROOM", payload: info });
   } catch (e) {}
 }
+// Herzschlag: der Server zeigt nur Räume, die sich in den letzten Minuten gemeldet haben (hängende Einträge verschwinden)
+setInterval(() => { if (pubLast) pubSend(true); }, 60000);
 function broadcast() {
   const G = H.G; if (!G) return;
   pubSend();
@@ -3438,7 +3443,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24f";
+const APP_VERSION = "2026-12-24g";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -3577,7 +3582,12 @@ async function lobbyLoad() {
   } catch (e) { /* offline: Liste einfach nicht zeigen */ }
   finally { LOBBY.busy = false; }
 }
-$("bLobbyRefresh").onclick = () => lobbyLoad();
+$("bLobbyRefresh").onclick = async () => {
+  const b = $("bLobbyRefresh"); if (b.classList.contains("spin")) return;
+  b.classList.add("spin"); const t0 = Date.now();
+  await lobbyLoad();
+  setTimeout(() => b.classList.remove("spin"), Math.max(0, 700 - (Date.now() - t0)));
+};
 // ---------- Eigene Quizze: selbst schreiben (alle) oder per KI aus Stichpunkten, Text oder Foto (Pro)
 const OWN = { edit: null, aiMode: "facts", photo: null };
 function ownAll() { const l = load("zq_own", []); return Array.isArray(l) ? l : []; }
