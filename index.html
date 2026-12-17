@@ -86,7 +86,7 @@ details.card:not([open]){gap:0}
 .icbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--sel);color:var(--selink);transition:transform .15s,filter .15s}
 .icbtn:hover{filter:brightness(1.12);transform:scale(1.05)}.icbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .linkbtn{all:unset;cursor:pointer;align-self:flex-start;font-weight:700;font-size:14px;color:var(--selink);text-decoration:underline;text-underline-offset:3px}
-.flash{outline:3px solid var(--acc);outline-offset:4px;border-radius:12px;transition:outline-color .6s}
+.spot{outline:3px solid var(--acc);outline-offset:4px;border-radius:12px;transition:outline-color .6s}
 .frbody .btn.ghost{color:var(--cink);border-color:rgba(127,127,127,.45);background:transparent}
 #frListBox .fr .frchat{position:relative;background:var(--sel);color:var(--selink);border:0}
 #frListBox .fr .frchat svg{vertical-align:-3px;margin-inline-end:4px}
@@ -3840,7 +3840,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25a";
+const APP_VERSION = "2026-12-25b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -3861,7 +3861,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) upda
 setInterval(() => { if (!document.hidden) updateCheck(); }, 10 * 60 * 1000);
 $("bHost").onclick = () => { actx(); initSetup(); show("sSetup"); };
 // Welt-Symbol / Hinweis: direkt zu „Raum öffentlich zeigen“
-function flash(el) { if (!el) return; el.classList.add("flash"); el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => el.classList.remove("flash"), 2600); }
+function flash(el) { if (!el) return; el.classList.add("spot"); el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => el.classList.remove("spot"), 2600); }
 function pubGo() {
   $("bHost").click(); setTab("room");
   const cb = $("pubRoom"); if (!cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
