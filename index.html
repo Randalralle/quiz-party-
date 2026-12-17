@@ -1665,6 +1665,38 @@ async function translateQs(qs, lang) {
     return res;
   } catch (e) { console.warn("Übersetzung:", e); return null; }
 }
+// Mitspieler mit einer anderen Sprache: Die KI des Hosts übersetzt jede Frage für sie (nur mit Gemini-Schlüssel auf dem Host).
+// Die Übersetzung hängt an der Frage (q.tr[sprache]); richtige Antworten in der anderen Sprache zählen bei Freitext mit.
+function trPrep(q) {
+  const G = H.G;
+  if (!q || !G || !hasGemKey() || Date.now() < GEM.downUntil) return;
+  const from = q.lang || LANG;
+  q.tr = q.tr || {}; q.trBusy = q.trBusy || {}; q.aliases = q.aliases || [];
+  const langs = [...new Set(G.players.concat(G.spect).map(p => p.lang).filter(l => l && LANGS[l] && l !== from))];
+  langs.filter(l => !q.tr[l] && !q.trBusy[l]).forEach(l => {
+    q.trBusy[l] = true;
+    translateOne(q, from, l).then(t => {
+      if (!t) { setTimeout(() => { q.trBusy[l] = false; }, 30000); return; }   // später nochmal versuchen
+      q.tr[l] = t;
+      [t.answer, ...t.aliases].forEach(x => { if (x && !q.aliases.some(y => qNorm(y) === qNorm(x))) q.aliases.push(x); });
+      if (H.G && H.G.cur && H.G.cur.tr === q.tr) broadcast();
+    });
+  });
+}
+async function translateOne(q, from, to) {
+  const hasO = Array.isArray(q.options) && q.options.length === 4;
+  const item = { q: q.question, o: hasO ? q.options : [], ans: q.answer || "", a: q.aliases || [], i: q.info || "" };
+  try {
+    const d = await gemini(`Translate this quiz question from ${LANGS[from] ? LANGS[from].en : "English"} into ${LANGS[to].en}. Keep the order of the options exactly as given. Translate q (question), every option in o, the answer ans, the alternative answers in a and the fun fact i. Names of people, bands, films and books: use the name that is common in ${LANGS[to].en}. Do not add or remove anything.\nAnswer only as JSON: {"q":"…","o":["…","…","…","…"],"ans":"…","a":["…"],"i":"…"}\n\n` + JSON.stringify(item),
+      "You are a careful translator of quiz questions.", 8000, 12000, { helper: true });
+    const t = (d && (d.q ? d : (d.items || questionList(d))[0])) || {};
+    const o = Array.isArray(t.o) ? t.o.map(x => String(x || "").trim().slice(0, 80)) : [];
+    if (!String(t.q || "").trim()) return null;
+    if (hasO && (o.length !== 4 || o.some(x => !x) || new Set(o.map(qNorm)).size !== 4)) return null;
+    return { question: String(t.q).trim().slice(0, 300), options: hasO ? o : null, answer: hasO ? o[q.correct] : String(t.ans || "").trim().slice(0, 80),
+      aliases: Array.isArray(t.a) ? t.a.map(x => String(x || "").trim()).filter(Boolean).slice(0, 8) : [], info: String(t.i || "").trim().slice(0, 200) };
+  } catch (e) { console.warn("Übersetzung für Mitspieler:", e); return null; }
+}
 // Gemini antwortet nicht immer genau im verlangten Format – die Fragenliste überall suchen
 function questionList(data) {
   if (Array.isArray(data)) return data;
@@ -2582,10 +2614,11 @@ function hostMsg(conn, d) {
   const G = H.G; if (!G || !d || typeof d !== "object") return;
   if (d.t === "hello") {
     const pid = String(d.pid || "").slice(0, 40), name = String(d.name || "").replace(/[<>"']/g, "").trim().slice(0, 20);
+    const plang = LANGS[d.lang] ? d.lang : "";
     if (!pid || !name) return conn.send({ t: "err", msg: tr("join.needName") });
     let p = G.players.find(x => x.id === pid);
     if (p) {   // Wiederverbindung
-      p.online = true;
+      p.online = true; if (plang) p.lang = plang;
       if (G.phase === "lobby" && qNorm(p.name) !== qNorm(name) && !G.players.some(x => x.id !== pid && qNorm(x.name) === qNorm(name))) p.name = name;
     } else {
       if (G.players.some(x => qNorm(x.name) === qNorm(name)) || (H.cfg.hostPlays && qNorm(H.cfg.hostName) === qNorm(name))) return conn.send({ t: "err", msg: tr("join.nameTaken", { name }) });
@@ -2594,13 +2627,14 @@ function hostMsg(conn, d) {
           if (!PRO.ok) { toast(tr("pro.hostFull", { name, n: FREE.players })); return conn.send({ t: "err", msg: tr("pro.joinFull", { n: FREE.players }) }); }
           return conn.send({ t: "err", msg: tr("join.full", { n: MAX_PLAYERS }) });
         }
-        G.players.push({ id: pid, name, score: 0, online: true });
+        G.players.push({ id: pid, name, score: 0, online: true, lang: plang });
         if (H.cfg.sfx) sfx("join");
         toast(tr("join.joined", { name }));
       } else if (G.phase !== "end" && G.players.length < maxPlayers()) {
         // Spiel läuft schon: direkt mitspielen (mit 0 Punkten)
         G.spect = G.spect.filter(s => s.id !== pid);
-        G.players.push({ id: pid, name, score: 0, online: true });
+        G.players.push({ id: pid, name, score: 0, online: true, lang: plang });
+        trPrep(G.cur); trPrep(G.questions[G.qNo]);
         // Wer allein gestartet hat, spielt „Reihum“ – kommt jemand dazu, gilt ab der nächsten Frage die eingestellte Spielart
         if (G.mode !== H.cfg.mode && !(H.cfg.mode === "duell" && G.ev)) G.modeSwitch = true;
         if (!G.modeSwitch) {
@@ -2614,7 +2648,7 @@ function hostMsg(conn, d) {
         toast(tr("join.joined", { name }));
       } else {
         if (G.phase !== "end" && !PRO.ok) toast(tr("pro.hostFull", { name, n: FREE.players }));
-        G.spect = G.spect.filter(s => s.id !== pid); G.spect.push({ id: pid, name });
+        G.spect = G.spect.filter(s => s.id !== pid); G.spect.push({ id: pid, name, lang: plang });
       }
     }
     const old = H.conns.get(pid); if (old && old !== conn) { try { old.close(); } catch (e) {} }
@@ -2640,10 +2674,23 @@ function pub(forPid) {
   const name = (id) => (G.players.find(p => p.id === id) || {}).name || "?";
   const cur = G.cur;
   const showRes = G.phase === "reveal" || G.phase === "end";
+  // Sprache dieses Mitspielers: übersetzte Frage, falls die KI sie schon geliefert hat
+  const who = forPid ? (G.players.find(p => p.id === forPid) || G.spect.find(p => p.id === forPid)) : null;
+  const pLang = who && who.lang && who.lang !== LANG ? who.lang : "";   // für Texte des Hosts (z. B. „Richtig: Anna“)
+  const qLang = who && who.lang && cur && who.lang !== (cur.lang || LANG) ? who.lang : "";
+  const tq = qLang && cur.tr ? cur.tr[qLang] : null;
   let mine = null;
   if (cur && forPid && cur.answers[forPid]) {
     const a = cur.answers[forPid];
-    mine = { text: a.text, value: a.value, correct: (showRes || c.mode !== "alle") ? a.correct : null, pending: !!a.pending };
+    mine = { text: tq && tq.options && c.type === "mc" ? `${LETTERS[a.value]}: ${tq.options[a.value]}` : a.text, value: a.value, correct: (showRes || c.mode !== "alle") ? a.correct : null, pending: !!a.pending };
+  }
+  let reveal = G.reveal;
+  if (reveal && pLang) {
+    reveal = Object.assign({}, reveal);
+    if (reveal.hk) reveal.head = tr(reveal.hk[0], reveal.hk[1], pLang);
+    if (tq && cur && reveal.qid === cur.id) { reveal.right = c.type === "mc" && tq.options ? `${LETTERS[cur.correct]}: ${tq.options[cur.correct]}` : (tq.answer || reveal.right); reveal.info = tq.info || reveal.info;
+      if (c.type === "mc" && tq.options && reveal.results) { const rs = {}; Object.entries(reveal.results).forEach(([id, r]) => { const a = cur.answers[id]; rs[id] = a && a.value >= 0 && a.value <= 3 ? Object.assign({}, r, { text: `${LETTERS[a.value]}: ${tq.options[a.value]}` }) : r; }); reveal.results = rs; }
+    }
   }
   return {
     phase: G.phase, code: H.code, you: forPid, spectator: !!G.spect.find(s => s.id === forPid),
@@ -2652,14 +2699,14 @@ function pub(forPid) {
     players: G.players.map(p => ({ id: p.id, name: p.name, score: p.score, online: p.id === HOST_ID ? true : !!p.online, out: G.eliminated.includes(p.id) })),
     qNo: G.qNo, total: G.total, msg: G.msg,
     cur: cur ? {
-      id: cur.id, question: cur.question, options: c.type === "mc" ? cur.options : null,
+      id: cur.id, question: tq ? tq.question : cur.question, options: c.type === "mc" ? (tq && tq.options ? tq.options : cur.options) : null, translated: !!tq,
       forPlayer: cur.forPlayer ? name(cur.forPlayer) : "", eligible: cur.eligible, locked: cur.locked,
       answered: Object.keys(cur.answers).filter(k => !cur.answers[k].pending || c.mode === "alle"),
       left: cur.endsAt ? Math.max(0, cur.endsAt - Date.now()) : null, dur: cur.dur || 0, running: !!cur.running,
       correct: showRes ? cur.correct : null
     } : null,
     mine,
-    reveal: G.reveal,
+    reveal,
     duel: G.duel ? { a: name(G.duel.players[0]), b: name(G.duel.players[1]), ids: G.duel.players, sa: G.duel.scores[G.duel.players[0]] || 0, sb: G.duel.scores[G.duel.players[1]] || 0, asked: G.duel.asked } : null,
     winners: G.winners, sound: G.lastSound, soundSeq: G.soundSeq || 0, theme: themeKey(), lang: LANG, qsrc: G.cur ? (G.cur.src || "ki") : ""
   };
@@ -2695,7 +2742,7 @@ function startGame() {
   actx(); keepAwake();
   if (!G.players.length) return;
   // Zuschauer aus dem letzten Spiel kommen jetzt mit dazu
-  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id) && G.players.length < maxPlayers()) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id) }); });
+  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id) && G.players.length < maxPlayers()) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "" }); });
   G.spect = [];
   G.players = G.players.filter(p => p.id === HOST_ID || p.online);
   if (!G.players.length) return;
@@ -2881,6 +2928,7 @@ function nextQuestion() {
   }
   G.waitTries = 0; G.qNo++;
   refill();
+  trPrep(next); trPrep(G.questions[G.qNo]);   // diese und schon die nächste Frage für Mitspieler mit anderer Sprache
   let eligible, forPlayer = "";
   if (G.mode === "reihum") {
     const act = G.players;
@@ -3006,20 +3054,21 @@ function resolve(reason, pid) {
   const right = c.type === "mc" ? `${LETTERS[cur.correct]}: ${cur.options[cur.correct]}` : cur.answer;
   const solo = G.players.length === 1;
   const award = (id) => { const p = G.players.find(x => x.id === id); if (p) p.score++; if (G.duel && G.duel.players.includes(id)) G.duel.scores[id] = (G.duel.scores[id] || 0) + 1; };
-  let head, sound = "";
+  let head, sound = "", hk = null;
+  const T = (k, v) => { hk = [k, v]; return tr(k, v); };   // merken, damit Mitspieler die Zeile in ihrer Sprache bekommen
   if (G.mode === "alle") {
     const win = cur.eligible.filter(id => cur.answers[id] && cur.answers[id].correct);
     win.forEach(award);
     sound = win.length ? "right" : (Object.keys(cur.answers).length ? "wrong" : "");
-    head = win.length ? (win.length === cur.eligible.length && cur.eligible.length > 1 ? tr("rev.allRight") : tr("rev.rightList", { names: joinNames(win.map(name)) })) : tr("rev.nobody");
-  } else if (reason === "richtig") { award(pid); sound = "right"; head = solo ? tr("rev.right") : tr("rev.rightName", { name: name(pid) }); }
-  else if (reason === "falsch") { sound = "wrong"; head = solo ? tr("rev.wrong") : tr("rev.wrongName", { name: name(pid) }); }
-  else if (reason === "skip") head = tr("rev.skipped");
-  else if (reason === "allefalsch") { sound = "wrong"; head = tr("rev.allWrong"); }
-  else head = tr("rev.timeUp");
+    head = win.length ? (win.length === cur.eligible.length && cur.eligible.length > 1 ? T("rev.allRight") : T("rev.rightList", { names: joinNames(win.map(name)) })) : T("rev.nobody");
+  } else if (reason === "richtig") { award(pid); sound = "right"; head = solo ? T("rev.right") : T("rev.rightName", { name: name(pid) }); }
+  else if (reason === "falsch") { sound = "wrong"; head = solo ? T("rev.wrong") : T("rev.wrongName", { name: name(pid) }); }
+  else if (reason === "skip") head = T("rev.skipped");
+  else if (reason === "allefalsch") { sound = "wrong"; head = T("rev.allWrong"); }
+  else head = T("rev.timeUp");
   const results = {};
   Object.entries(cur.answers).forEach(([id, a]) => { results[id] = { name: name(id), text: a.text, correct: !!a.correct }; });
-  G.reveal = { head, right, info: cur.info || "", results, reason, winner: reason === "richtig" ? pid : null, qid: cur.id };
+  G.reveal = { head, hk, right, info: cur.info || "", results, reason, winner: reason === "richtig" ? pid : null, qid: cur.id };
   // Automatische Schwierigkeit: Anteil richtiger Antworten der letzten Fragen
   if (G.auto && reason !== "skip") {
     const winN = G.mode === "alle" ? cur.eligible.filter(id => cur.answers[id] && cur.answers[id].correct).length : (reason === "richtig" ? 1 : 0);
@@ -3144,7 +3193,7 @@ $("bVoice").onclick = () => { H.voice = !H.voice; if (!H.voice) stopSpeak(); $("
 $("bStop").onclick = () => ask(tr("game.stopAsk"), () => { stopSpeak(); finish(); });
 $("bAgain").onclick = () => { stopSpeak(); startGame(); };
 $("bNewSetup").onclick = () => { stopSpeak(); const G = H.G; G.phase = "lobby"; G.cur = null; G.reveal = null; G.msg = ""; G.seq++; G.gen++;
-  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id)) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id) }); }); G.spect = [];
+  G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id)) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "" }); }); G.spect = [];
   G.players.forEach(p => p.score = 0); broadcast(); initSetup(); show("sSetup"); };
 
 /* ============================================================ SPIELER */
@@ -3190,11 +3239,11 @@ async function playerRelay() {
     c.on("connect", () => {
       if (!won) { won = c; clients.forEach(x => { if (x !== c) x.end(true); }); }
       if (won !== c) return;
-      c.subscribe(topic + "/down/" + P.pid, { qos: 1 }, () => { setNet("on", tr("net.connected") + " (Relay)"); pseudo.send({ t: "hello", pid: P.pid, name: P.name }); });
+      c.subscribe(topic + "/down/" + P.pid, { qos: 1 }, () => { setNet("on", tr("net.connected") + " (Relay)"); pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); });
     });
     c.on("close", () => { if (won === c && !P.kicked) setNet("off", tr("net.lost")); });
     c.on("error", () => {});
-    c.on("message", (t, msg) => { if (won === c) chain(rq, async () => { const d = await unseal(code, msg.toString()); if (d && d.t === "rehello") return pseudo.send({ t: "hello", pid: P.pid, name: P.name }); playerMsg(d); }); });
+    c.on("message", (t, msg) => { if (won === c) chain(rq, async () => { const d = await unseal(code, msg.toString()); if (d && d.t === "rehello") return pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); playerMsg(d); }); });
     return c;
   });
   clearInterval(P.ping);
@@ -3213,7 +3262,7 @@ function playerLocal() {
     close() { this.open = false; try { ws.close(); } catch (e) {} } };
   P.conn = pseudo;
   const to = setTimeout(() => { if (!pseudo.open && P.conn === pseudo) { pseudo.close(); } }, 7000);
-  ws.onopen = () => { clearTimeout(to); pseudo.open = true; P.retry = 0; setNet("on", tr("net.connected")); pseudo.send({ t: "hello", pid: P.pid, name: P.name }); };
+  ws.onopen = () => { clearTimeout(to); pseudo.open = true; P.retry = 0; setNet("on", tr("net.connected")); pseudo.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); };
   ws.onmessage = (e) => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } playerMsg(d); };
   ws.onclose = () => {
     clearTimeout(to);
@@ -3228,7 +3277,7 @@ function playerLocal() {
 async function playerConnect() {
   if (LOCALJOIN) return playerLocal();
   clearTimeout(P.retryT);
-  if (P.mode === "relay") { const w = P.conn; if (w && w.relay && w.open) { w.send({ t: "hello", pid: P.pid, name: P.name }); return; } }
+  if (P.mode === "relay") { const w = P.conn; if (w && w.relay && w.open) { w.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); return; } }
   if (typeof Peer === "undefined") return playerRelay();
   const ice = await iceServers();
   if (!P.peer || P.peer.destroyed) {
@@ -3253,7 +3302,7 @@ function openConn() {
   P.conn = conn;
   // Direkt klappt nicht schnell genug (typisch im Mobilfunk) -> Relay
   const to = setTimeout(() => { if (!conn.open && P.conn === conn) { try { conn.close(); } catch (e) {} playerRelay(); } }, P.joined ? 9000 : 7000);
-  conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", tr("net.connected")); conn.send({ t: "hello", pid: P.pid, name: P.name }); });
+  conn.on("open", () => { clearTimeout(to); P.retry = 0; setNet("on", tr("net.connected")); conn.send({ t: "hello", pid: P.pid, name: P.name, lang: LANG }); });
   conn.on("data", playerMsg);
   conn.on("close", () => { if (P.conn === conn && !P.kicked) { setNet("off", tr("net.lost")); if (P.joined) scheduleRetry(); } });
   conn.on("error", () => { if (P.conn === conn) { if (P.joined) scheduleRetry(); else { clearTimeout(to); playerRelay(); } } });
@@ -3617,7 +3666,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24o";
+const APP_VERSION = "2026-12-24p";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
