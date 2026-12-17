@@ -3543,7 +3543,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24j";
+const APP_VERSION = "2026-12-24k";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -3623,8 +3623,8 @@ function installRender() {
   const apk = $("bApk");
   apk.classList.toggle("hidden", NATIVE || !/android/i.test(navigator.userAgent));
   apk.href = CFG.apkUrl || "https://github.com/Randalralle/quiz-party-/releases/download/android-latest/quiz-party.apk";
-  const show = !standalone() && load("zq_installHide", "") !== "1" && location.protocol === "https:" && (installEvt || isIOS);
-  $("installCard").classList.toggle("hidden", !show);
+  // Die Installations-Anleitung steht unten in der App-Karte – die Karte oben bleibt aus
+  $("installCard").classList.add("hidden");
   $("bInstall").classList.toggle("hidden", !installEvt);
   $("installTxt").textContent = installHow() + (iosBrowser() ? " " + tr("voice.iosFirst") : "");
   $("bInstall2").classList.toggle("hidden", !installEvt);
@@ -3633,7 +3633,7 @@ function installRender() {
   const android = /android/i.test(navigator.userAgent);
   const installed = NATIVE || standalone() || (!isIOS && !android);
   $("appCardTitle").textContent = tr(installed ? "share.only" : "install.title");
-  $("appInstTxt").textContent = !installed && isIOS ? tr("install.ios2") : "";
+  $("appInstTxt").textContent = !installed && isIOS ? tr("install.ios2") + (iosBrowser() ? " " + tr("voice.iosFirst") : "") : "";
   $("appInstTxt").classList.toggle("hidden", installed || !isIOS);
   apk.classList.toggle("hidden", installed || !android);
   apk.className = apk.className.replace(/\bsmall\b/, "go");
