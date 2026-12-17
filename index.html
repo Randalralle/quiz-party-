@@ -341,7 +341,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 // Desktop-PC erkennen (Maus/Touchpad + breiter Bildschirm, kein Handy/Tablet) – setzt die Klasse "desk"
 (function () {
   var ua = navigator.userAgent || "", mob = /Android|iPhone|iPod|Mobile|Windows Phone/i.test(ua);
-  var fine = matchMedia("(hover:hover) and (pointer:fine)"), wide = matchMedia("(min-width:900px)");
+  var fine = matchMedia("(any-pointer:fine)"), wide = matchMedia("(min-width:900px)");   // Touch-Laptops: Touchpad/Maus reicht, auch wenn Windows gerade „Touch“ als Haupteingabe meldet
   window.QP_PC = !mob;   // kein Handy: in den Texten „Gerät“ statt „Handy“
   function upd() { document.documentElement.classList.toggle("desk", !mob && fine.matches && wide.matches); }
   upd();
@@ -3828,7 +3828,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24y";
+const APP_VERSION = "2026-12-24z";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
