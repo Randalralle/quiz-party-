@@ -82,6 +82,13 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 .hdr{display:flex;align-items:center;gap:8px;min-width:0}
 header .logo{flex:0 0 auto;white-space:nowrap}
 details.card:not([open]){gap:0}
+.frbody{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.frbody .hint{margin:0}
+#frListBox{display:flex;flex-direction:column;gap:8px}
+#frListBox:empty{display:none}
+#frListBox .fr{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:rgba(127,127,127,.12)}
+#frListBox .fr b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#frListBox .fr button{flex:0 0 auto;width:auto;min-height:36px;padding:6px 14px;font-size:14px}
 .lpill{display:flex;align-items:center;gap:2px;height:44px;padding:0 2px 0 10px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:var(--ink)}
 .lpill select:focus{outline:none}.lpill:has(select:focus-visible){box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .lpill select{width:auto;max-width:120px;padding:6px 4px;border:0;background:transparent;color:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis}
@@ -403,11 +410,13 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     </div>
     <details class="card more" id="frCard">
       <summary><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></i><span data-i18n="fr.title">Quiz-Freunde</span><span class="hint" id="frCount" style="margin-left:6px"></span></span></summary>
+      <div class="frbody">
       <label class="switch"><span data-i18n="fr.recv">Einladungen von Quiz-Freunden erhalten</span><input type="checkbox" id="frOnBox"></label>
       <div class="hint" data-i18n="fr.hint"></div>
       <button class="btn small hidden" id="bFrPush" type="button" data-i18n="fr.push">Mitteilungen erlauben</button>
       <div class="hint hidden" id="frPushOk" data-i18n="fr.pushOn"></div>
-      <div id="frListBox" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div id="frListBox"></div>
+      </div>
     </details>
     <details class="card more" id="appCard">
       <summary><span class="ntf"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></i><span id="appCardTitle">App installieren und weitergeben</span></span></summary>
@@ -3739,7 +3748,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24r";
+const APP_VERSION = "2026-12-24s";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -4159,7 +4168,7 @@ function frRender() {
   const canPush = on && pushCan(), granted = canPush && Notification.permission === "granted";
   $("bFrPush").classList.toggle("hidden", !canPush || granted || Notification.permission === "denied");
   $("frPushOk").classList.toggle("hidden", !granted);
-  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => `<div class="row" style="align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(127,127,127,.12)"><b style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.n)}</b><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}" style="flex:0 0 auto;width:auto;padding:6px 12px">${esc(tr("fr.del"))}</button></div>`).join("")
+  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => `<div class="fr"><b>${esc(f.n)}</b><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`).join("")
     : `<div class="hint">${esc(tr("fr.none"))}</div>`;
   $("frListBox").querySelectorAll("[data-frdel]").forEach(b => b.onclick = () => { store("zq_friends", frList().filter(f => f.fid !== b.dataset.frdel)); frSync(true); frRender(); });
 }
