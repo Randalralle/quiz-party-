@@ -50,6 +50,7 @@ export class Hub {
     // Chat unter Quiz-Freunden: Briefkasten – Nachrichten liegen hier nur, bis das Empfänger-Gerät sie abgeholt hat (höchstens 7 Tage)
     this.sql.exec("CREATE TABLE IF NOT EXISTS fmsg (id INTEGER PRIMARY KEY AUTOINCREMENT, rcpt TEXT NOT NULL, sender TEXT NOT NULL, name TEXT, txt TEXT, t INTEGER)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS fmsg_rcpt ON fmsg (rcpt, id)");
+    try { this.sql.exec("ALTER TABLE fmsg ADD COLUMN lang TEXT"); } catch (e) {}   // Sprache des Absenders (für die Übersetzung beim Empfänger)
     this.sql.exec("CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))");
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -220,7 +221,8 @@ export class Hub {
       const r = this.sql.exec("SELECT ep FROM fr WHERE fid = ?", to).toArray()[0];
       if (!r) return J({ error: "notfriend" }, 403);
       if (this.sql.exec("SELECT COUNT(*) AS n FROM fmsg WHERE rcpt = ?", to).toArray()[0].n >= 300) return J({ error: "full" }, 429);
-      this.sql.exec("INSERT INTO fmsg (rcpt, sender, name, txt, t) VALUES (?, ?, ?, ?, ?)", to, fid, str(b.name, 20) || row.name || "", txt, now);
+      const lang = /^[a-z]{2}$/.test(String(b.lang || "")) ? String(b.lang) : null;
+      this.sql.exec("INSERT INTO fmsg (rcpt, sender, name, txt, t, lang) VALUES (?, ?, ?, ?, ?, ?)", to, fid, str(b.name, 20) || row.name || "", txt, now, lang);
       rl.push(now); this.kvSet(rk, JSON.stringify(rl));
       if (r.ep) await this.sendPush([r.ep], "msg");
       return J({ ok: true, t: now });
@@ -229,7 +231,7 @@ export class Hub {
       // ack: alles bis zu dieser Nummer ist auf dem Gerät gespeichert und wird hier gelöscht
       const ack = Math.floor(Number(b.ack) || 0);
       if (ack > 0) this.sql.exec("DELETE FROM fmsg WHERE rcpt = ? AND id <= ?", fid, ack);
-      const list = this.sql.exec("SELECT id, sender AS f, name AS n, txt AS x, t FROM fmsg WHERE rcpt = ? ORDER BY id LIMIT 100", fid).toArray();
+      const list = this.sql.exec("SELECT id, sender AS f, name AS n, txt AS x, t, lang AS l FROM fmsg WHERE rcpt = ? ORDER BY id LIMIT 100", fid).toArray();
       return J({ msgs: list });
     }
     return J({ error: "?" }, 404);
