@@ -2559,7 +2559,19 @@ function hostMsg(conn, d) {
         G.players.push({ id: pid, name, score: 0, online: true });
         if (H.cfg.sfx) sfx("join");
         toast(tr("join.joined", { name }));
+      } else if (G.phase !== "end" && G.players.length < maxPlayers()) {
+        // Spiel läuft schon: direkt mitspielen (mit 0 Punkten)
+        G.spect = G.spect.filter(s => s.id !== pid);
+        G.players.push({ id: pid, name, score: 0, online: true });
+        if (G.mode === "reihum") G.total += H.cfg.rounds;   // eigene Fragen für den Neuen
+        else if (G.mode === "duell") { G.queue.push(pid); G.total += H.cfg.rounds; }
+        // Bei „alle“ und „Buzzer“ darf er schon die laufende Frage beantworten
+        const cur = G.cur;
+        if (cur && G.phase === "question" && !cur.resolved && (G.mode === "alle" || G.mode === "buzzer") && !cur.eligible.includes(pid)) cur.eligible.push(pid);
+        if (H.cfg.sfx) sfx("join");
+        toast(tr("join.joined", { name }));
       } else {
+        if (G.phase !== "end" && !PRO.ok) toast(tr("pro.hostFull", { name, n: FREE.players }));
         G.spect = G.spect.filter(s => s.id !== pid); G.spect.push({ id: pid, name });
       }
     }
@@ -3543,7 +3555,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24k";
+const APP_VERSION = "2026-12-24l";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
