@@ -284,12 +284,21 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 /* Auswahllisten und Fenster als Dialog in der Mitte statt von unten */
 .desk .pk,.desk .sheet{align-items:center}
 .desk .pk>div,.desk .sheet>div{border-radius:20px;max-width:560px}
+/* Einstellungen am PC: „Raum öffnen“ steht rechts neben den Tabs und bleibt beim Scrollen oben */
+.desk #sSetup:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(220px,280px);column-gap:14px;row-gap:14px;align-items:start}
+.desk #sSetup>#proCard{grid-column:1/-1;grid-row:1}
+.desk #sSetup>.tabs{grid-column:1;grid-row:2;position:sticky;top:8px;z-index:21}
+.desk #sSetup>.tabp{grid-column:1/-1;grid-row:3}
+.desk #sSetup>.setupbar{grid-column:2;grid-row:2;align-self:stretch;position:sticky;top:8px;bottom:auto;z-index:21;width:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center}
+.desk #sSetup>.setupbar .row,.desk #sSetup>.setupbar #bOpen{height:100%}
+.desk #sSetup>.setupbar #bOpen{min-height:52px;font-size:17px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
 </style>
 <script>
 // Desktop-PC erkennen (Maus/Touchpad + breiter Bildschirm, kein Handy/Tablet) – setzt die Klasse "desk"
 (function () {
   var ua = navigator.userAgent || "", mob = /Android|iPhone|iPod|Mobile|Windows Phone/i.test(ua);
   var fine = matchMedia("(hover:hover) and (pointer:fine)"), wide = matchMedia("(min-width:900px)");
+  window.QP_PC = !mob;   // kein Handy: in den Texten „Gerät“ statt „Handy“
   function upd() { document.documentElement.classList.toggle("desk", !mob && fine.matches && wide.matches); }
   upd();
   [fine, wide].forEach(function (m) { if (m.addEventListener) m.addEventListener("change", upd); });
@@ -844,9 +853,25 @@ function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
 let LANG = (() => { const s = String(localStorage.getItem("zq_lang") || "").replace(/"/g, ""); if (langOk(s)) return s; const n = String(navigator.language || "en").slice(0, 2).toLowerCase(); return langOk(n) ? n : "en"; })();
 // Übersetzen: tr("schlüssel", { wert: … }) – fehlt ein Text, nimmt es Englisch, dann Deutsch
+// Texte über „dieses Handy“ heißen am PC „dieses Gerät“
+const DEV_KEYS = new Set(["ui.t2", "ui.t30", "ui.t31", "ui.t39", "ui.t57", "install.installed", "voice.offlineMissing", "voice.onPhone", "voice.ready", "voice.delAsk", "voice.setupDone", "gem.offline", "own.needKey", "kw.readyTxt", "kw.safe"]);
+const DEV_WORDS = {
+  de: [[/Handy/g, "Gerät"]],
+  en: [[/phone/g, "device"], [/Phone/g, "Device"]],
+  pl: [[/tego telefonu/g, "tego urządzenia"], [/z telefonu/g, "z urządzenia"], [/telefonie/g, "urządzeniu"], [/Telefon gospodarza/g, "Urządzenie gospodarza"], [/telefon jest/g, "urządzenie jest"], [/Telefon jest/g, "Urządzenie jest"]],
+  ru: [[/телефоне/g, "устройстве"], [/с телефона/g, "с устройства"], [/Телефон ведущего/g, "Устройство ведущего"], [/телефон не в сети/g, "устройство не в сети"], [/Телефон не в сети/g, "Устройство не в сети"]],
+  es: [[/móvil/g, "dispositivo"], [/Móvil/g, "Dispositivo"]],
+  fr: [[/ce téléphone/g, "cet appareil"], [/du téléphone/g, "de l'appareil"], [/[Ll]e téléphone/g, m => m[0] + "'appareil"], [/mon téléphone/g, "mon appareil"], [/Téléphone/g, "Appareil"]],
+  it: [[/telefono/g, "dispositivo"], [/Telefono/g, "Dispositivo"]],
+  tr: [[/Telefonumda/g, "Cihazımda"], [/telefonu\b/g, "cihazı"], [/telefon/g, "cihaz"], [/Telefon/g, "Cihaz"]],
+  ar: [[/هاتف/g, "جهاز"]],
+  zh: [[/这部手机/g, "这台设备"], [/手机/g, "设备"]],
+  ja: [[/スマホ/g, "デバイス"]]
+};
 function tr(k, v, lang) {
   const L = I18N[lang || LANG] || {};
   let s = L[k] != null ? L[k] : I18N.en && I18N.en[k] != null ? I18N.en[k] : I18N.de && I18N.de[k] != null ? I18N.de[k] : k;
+  if (window.QP_PC && DEV_KEYS.has(k)) (DEV_WORDS[L === I18N[lang || LANG] && L[k] != null ? (lang || LANG) : "en"] || []).forEach(([a, b]) => { s = String(s).replace(a, b); });
   if (v) s = String(s).replace(/\{(\w+)\}/g, (m, x) => v[x] != null ? v[x] : m);
   return s;
 }
@@ -3555,7 +3580,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24l";
+const APP_VERSION = "2026-12-24m";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
