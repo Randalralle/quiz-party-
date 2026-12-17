@@ -393,6 +393,11 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <button class="gear chatback" id="bChatBack" type="button" data-i18n-aria="chat.back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <i class="chatav" id="chatAv" aria-hidden="true"></i><b id="chatName"></b>
     </div>
+    <div id="chatAge" class="hidden" style="display:flex;flex-direction:column;gap:10px;padding:8px 0">
+      <b style="font-size:18px" data-i18n="age.q">Bist du 16 Jahre oder älter?</b>
+      <div class="hint" data-i18n="age.why"></div>
+      <div class="row"><button class="btn small" id="bAgeNo" type="button" data-i18n="age.no">Nein, jünger</button><button class="btn small go" id="bAgeYes" type="button" data-i18n="age.yes">Ja, 16 oder älter</button></div>
+    </div>
     <div id="chatLog" class="chatlog" aria-live="polite"></div>
     <form id="chatForm" class="chatform" autocomplete="off">
       <input type="text" id="chatIn" maxlength="500" data-i18n-ph="chat.ph" placeholder="Nachricht schreiben …" enterkeyhint="send">
@@ -746,6 +751,12 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <button data-i18n="ui.bAgain" class="btn go" id="bAgain">Nochmal mit allen</button>
       <button data-i18n="ui.bNewSetup" class="btn ghost small" id="bNewSetup">Neue Einstellungen</button>
     </div>
+    <div id="frAskCard" class="card hidden" style="gap:10px">
+      <b data-i18n="frq.title">Als Quiz-Freunde speichern?</b>
+      <div class="hint" data-i18n="frq.hint"></div>
+      <div id="frAskList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button class="btn small" id="bFrAsk" type="button" data-i18n="frq.save">Speichern</button>
+    </div>
     <label class="switch hidden" id="sfxPlayerWrap" style="color:#fff"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="sfxPlayer" checked></label>
   </section>
 
@@ -959,6 +970,8 @@ Object.entries({"de": {"info.aria": "Alle Funktionen", "info.title": "Das kann Q
 Object.entries({"de": {"chat.btn": "Chat", "chat.ph": "Nachricht schreiben …", "chat.send": "Senden", "chat.back": "Zurück", "chat.hint": "Nur gegenseitige Quiz-Freunde können sich schreiben. Wenn du jemanden aus der Liste entfernst, kann er dir nicht mehr schreiben.", "chat.empty": "Noch keine Nachrichten. Schreib {name} etwas!", "chat.notAllowed": "{name} hat dich nicht (mehr) als Quiz-Freund gespeichert – die Nachricht kam nicht an.", "chat.fail": "Senden hat nicht geklappt. Bist du online?", "chat.limit": "Zu viele Nachrichten – bitte kurz warten.", "chat.new": "Neue Nachricht von {name}", "chat.open": "Öffnen", "chat.notSent": "nicht gesendet", "info.f14": "Chat mit Quiz-Freunden|Schreib deinen Quiz-Freunden kurze Nachrichten – sie kommen auch als Mitteilung an."}, "en": {"chat.btn": "Chat", "chat.ph": "Write a message …", "chat.send": "Send", "chat.back": "Back", "chat.hint": "Only mutual quiz friends can message each other. If you remove someone from the list, they can no longer write to you.", "chat.empty": "No messages yet. Say hi to {name}!", "chat.notAllowed": "{name} hasn't saved you as a quiz friend (anymore) – the message was not delivered.", "chat.fail": "Sending failed. Are you online?", "chat.limit": "Too many messages – please wait a moment.", "chat.new": "New message from {name}", "chat.open": "Open", "chat.notSent": "not sent", "info.f14": "Chat with quiz friends|Send your quiz friends short messages – they also arrive as notifications."}, "pl": {"chat.btn": "Czat", "chat.ph": "Napisz wiadomość …", "chat.send": "Wyślij", "chat.back": "Wstecz", "chat.hint": "Pisać do siebie mogą tylko wzajemni quizowi znajomi. Jeśli usuniesz kogoś z listy, nie będzie mógł już do ciebie pisać.", "chat.empty": "Brak wiadomości. Napisz coś do {name}!", "chat.notAllowed": "{name} nie ma cię (już) na liście quizowych znajomych – wiadomość nie dotarła.", "chat.fail": "Nie udało się wysłać. Czy masz internet?", "chat.limit": "Za dużo wiadomości – poczekaj chwilę.", "chat.new": "Nowa wiadomość od {name}", "chat.open": "Otwórz", "chat.notSent": "nie wysłano", "info.f14": "Czat z quizowymi znajomymi|Wysyłaj quizowym znajomym krótkie wiadomości – docierają też jako powiadomienia."}, "ru": {"chat.btn": "Чат", "chat.ph": "Написать сообщение …", "chat.send": "Отправить", "chat.back": "Назад", "chat.hint": "Переписываться могут только взаимные друзья по викторине. Если удалить кого-то из списка, он больше не сможет тебе писать.", "chat.empty": "Сообщений пока нет. Напиши {name}!", "chat.notAllowed": "{name} не сохранил(а) тебя в друзьях – сообщение не доставлено.", "chat.fail": "Не удалось отправить. Есть интернет?", "chat.limit": "Слишком много сообщений – подожди немного.", "chat.new": "Новое сообщение от {name}", "chat.open": "Открыть", "chat.notSent": "не отправлено", "info.f14": "Чат с друзьями|Пиши друзьям по викторине короткие сообщения – они приходят и как уведомления."}, "es": {"chat.btn": "Chat", "chat.ph": "Escribe un mensaje …", "chat.send": "Enviar", "chat.back": "Atrás", "chat.hint": "Solo los amigos del quiz mutuos pueden escribirse. Si quitas a alguien de la lista, ya no podrá escribirte.", "chat.empty": "Aún no hay mensajes. ¡Escríbele algo a {name}!", "chat.notAllowed": "{name} no te tiene guardado como amigo del quiz – el mensaje no llegó.", "chat.fail": "No se pudo enviar. ¿Tienes conexión?", "chat.limit": "Demasiados mensajes – espera un momento.", "chat.new": "Nuevo mensaje de {name}", "chat.open": "Abrir", "chat.notSent": "no enviado", "info.f14": "Chat con amigos del quiz|Envía mensajes cortos a tus amigos del quiz; también llegan como notificación."}, "fr": {"chat.btn": "Chat", "chat.ph": "Écrire un message …", "chat.send": "Envoyer", "chat.back": "Retour", "chat.hint": "Seuls les amis du quiz mutuels peuvent s'écrire. Si tu retires quelqu'un de la liste, il ne peut plus t'écrire.", "chat.empty": "Pas encore de messages. Écris à {name} !", "chat.notAllowed": "{name} ne t'a pas (plus) enregistré comme ami du quiz – le message n'est pas arrivé.", "chat.fail": "Échec de l'envoi. Es-tu en ligne ?", "chat.limit": "Trop de messages – patiente un instant.", "chat.new": "Nouveau message de {name}", "chat.open": "Ouvrir", "chat.notSent": "non envoyé", "info.f14": "Chat avec tes amis du quiz|Envoie de courts messages à tes amis du quiz – ils arrivent aussi en notification."}, "it": {"chat.btn": "Chat", "chat.ph": "Scrivi un messaggio …", "chat.send": "Invia", "chat.back": "Indietro", "chat.hint": "Solo gli amici del quiz reciproci possono scriversi. Se rimuovi qualcuno dalla lista, non potrà più scriverti.", "chat.empty": "Ancora nessun messaggio. Scrivi qualcosa a {name}!", "chat.notAllowed": "{name} non ti ha (più) salvato come amico del quiz – il messaggio non è arrivato.", "chat.fail": "Invio non riuscito. Sei online?", "chat.limit": "Troppi messaggi – aspetta un momento.", "chat.new": "Nuovo messaggio da {name}", "chat.open": "Apri", "chat.notSent": "non inviato", "info.f14": "Chat con gli amici del quiz|Manda brevi messaggi ai tuoi amici del quiz – arrivano anche come notifica."}, "tr": {"chat.btn": "Sohbet", "chat.ph": "Mesaj yaz …", "chat.send": "Gönder", "chat.back": "Geri", "chat.hint": "Yalnızca karşılıklı quiz arkadaşları birbirine yazabilir. Birini listeden çıkarırsan sana artık yazamaz.", "chat.empty": "Henüz mesaj yok. {name} kişisine bir şey yaz!", "chat.notAllowed": "{name} seni quiz arkadaşı olarak kaydetmemiş – mesaj iletilmedi.", "chat.fail": "Gönderilemedi. İnternete bağlı mısın?", "chat.limit": "Çok fazla mesaj – lütfen biraz bekle.", "chat.new": "{name} kişisinden yeni mesaj", "chat.open": "Aç", "chat.notSent": "gönderilmedi", "info.f14": "Quiz arkadaşlarıyla sohbet|Quiz arkadaşlarına kısa mesajlar yaz – bildirim olarak da gelir."}, "ar": {"chat.btn": "دردشة", "chat.ph": "اكتب رسالة …", "chat.send": "إرسال", "chat.back": "رجوع", "chat.hint": "يمكن فقط لأصدقاء المسابقة المتبادلين مراسلة بعضهم. إذا أزلت شخصًا من القائمة فلن يستطيع مراسلتك.", "chat.empty": "لا توجد رسائل بعد. اكتب شيئًا إلى {name}!", "chat.notAllowed": "{name} لم يحفظك صديقًا في المسابقة – لم تصل الرسالة.", "chat.fail": "تعذّر الإرسال. هل أنت متصل؟", "chat.limit": "رسائل كثيرة جدًا – انتظر قليلًا.", "chat.new": "رسالة جديدة من {name}", "chat.open": "فتح", "chat.notSent": "لم تُرسل", "info.f14": "دردشة مع أصدقاء المسابقة|أرسل رسائل قصيرة لأصدقائك في المسابقة – تصل أيضًا كإشعار."}, "zh": {"chat.btn": "聊天", "chat.ph": "输入消息 …", "chat.send": "发送", "chat.back": "返回", "chat.hint": "只有互为答题好友的人才能互发消息。把某人从列表中移除后，对方就不能再给你发消息。", "chat.empty": "还没有消息。给 {name} 打个招呼吧！", "chat.notAllowed": "{name} 没有（或不再）把你保存为答题好友——消息未送达。", "chat.fail": "发送失败。你在线吗？", "chat.limit": "消息太多——请稍等。", "chat.new": "来自 {name} 的新消息", "chat.open": "打开", "chat.notSent": "未发送", "info.f14": "与答题好友聊天|给答题好友发送简短消息——也会以通知形式送达。"}, "ja": {"chat.btn": "チャット", "chat.ph": "メッセージを入力 …", "chat.send": "送信", "chat.back": "戻る", "chat.hint": "お互いにクイズ友だちの人だけがメッセージを送れます。リストから削除すると、その人はあなたに送れなくなります。", "chat.empty": "まだメッセージはありません。{name}さんに話しかけてみよう！", "chat.notAllowed": "{name}さんはあなたをクイズ友だちに保存していません。メッセージは届きませんでした。", "chat.fail": "送信できませんでした。オンラインですか？", "chat.limit": "メッセージが多すぎます。少し待ってください。", "chat.new": "{name}さんから新しいメッセージ", "chat.open": "開く", "chat.notSent": "未送信", "info.f14": "クイズ友だちとチャット|クイズ友だちに短いメッセージを送れます。通知としても届きます。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Chat-Übersetzung
 Object.entries({"de": {"chat.trBy": "übersetzt", "chat.orig": "Original zeigen", "chat.trShow": "Übersetzung zeigen", "chat.trNoKey": "Nachrichten in anderen Sprachen werden automatisch übersetzt, sobald auf diesem Gerät ein Gemini-Schlüssel eingetragen ist."}, "en": {"chat.trBy": "translated", "chat.orig": "Show original", "chat.trShow": "Show translation", "chat.trNoKey": "Messages in other languages are translated automatically once a Gemini key is set up on this device."}, "pl": {"chat.trBy": "przetłumaczono", "chat.orig": "Pokaż oryginał", "chat.trShow": "Pokaż tłumaczenie", "chat.trNoKey": "Wiadomości w innych językach są tłumaczone automatycznie, gdy na tym urządzeniu wpisany jest klucz Gemini."}, "ru": {"chat.trBy": "переведено", "chat.orig": "Показать оригинал", "chat.trShow": "Показать перевод", "chat.trNoKey": "Сообщения на других языках переводятся автоматически, если на этом устройстве введён ключ Gemini."}, "es": {"chat.trBy": "traducido", "chat.orig": "Ver original", "chat.trShow": "Ver traducción", "chat.trNoKey": "Los mensajes en otros idiomas se traducen automáticamente cuando hay una clave de Gemini en este dispositivo."}, "fr": {"chat.trBy": "traduit", "chat.orig": "Voir l'original", "chat.trShow": "Voir la traduction", "chat.trNoKey": "Les messages dans d'autres langues sont traduits automatiquement dès qu'une clé Gemini est saisie sur cet appareil."}, "it": {"chat.trBy": "tradotto", "chat.orig": "Mostra originale", "chat.trShow": "Mostra traduzione", "chat.trNoKey": "I messaggi in altre lingue vengono tradotti automaticamente quando su questo dispositivo c'è una chiave Gemini."}, "tr": {"chat.trBy": "çevrildi", "chat.orig": "Orijinali göster", "chat.trShow": "Çeviriyi göster", "chat.trNoKey": "Bu cihazda bir Gemini anahtarı girildiğinde başka dillerdeki mesajlar otomatik çevrilir."}, "ar": {"chat.trBy": "مترجمة", "chat.orig": "عرض الأصل", "chat.trShow": "عرض الترجمة", "chat.trNoKey": "تُترجم الرسائل بلغات أخرى تلقائيًا عند إدخال مفتاح Gemini على هذا الجهاز."}, "zh": {"chat.trBy": "已翻译", "chat.orig": "显示原文", "chat.trShow": "显示译文", "chat.trNoKey": "在此设备上填写 Gemini 密钥后，其他语言的消息会自动翻译。"}, "ja": {"chat.trBy": "翻訳済み", "chat.orig": "原文を表示", "chat.trShow": "翻訳を表示", "chat.trNoKey": "この端末にGeminiキーを設定すると、他の言語のメッセージが自動で翻訳されます。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// Kinderschutz: Freunde bestätigen, Chat ab 16, Kontaktdaten-Filter
+Object.entries({"de": {"frq.title": "Als Quiz-Freunde speichern?", "frq.hint": "Wen du speicherst, kann dich zu Spielen einladen und dir schreiben – aber nur, wenn ihr euch gegenseitig gespeichert habt. Speichere nur Leute, die du kennst.", "frq.save": "Speichern", "frq.saved": "Gespeichert ✓", "fr.hint": "Nach einem Spiel kannst du deine Mitspieler als Quiz-Freunde speichern. Wenn ihr euch gegenseitig gespeichert habt, könnt ihr euch zu Spielen einladen und schreiben. Gespeichert werden nur eine zufällige Kennung und der Spielname – keine Telefonnummer.", "age.q": "Bist du 16 Jahre oder älter?", "age.why": "Der Chat ist erst ab 16 Jahren. Einladungen zum Spielen funktionieren für alle.", "age.yes": "Ja, 16 oder älter", "age.no": "Nein, jünger", "age.under": "Der Chat ist erst ab 16 Jahren. Einladungen zum Spielen von deinen Quiz-Freunden bekommst du weiterhin.", "chat.contact": "Links, Telefonnummern, E-Mail-Adressen und @Namen sind im Chat nicht erlaubt.", "chat.noChat": "{name} kann keine Chat-Nachrichten empfangen."}, "en": {"frq.title": "Save as quiz friends?", "frq.hint": "People you save can invite you to games and message you – but only if you have saved each other. Only save people you know.", "frq.save": "Save", "frq.saved": "Saved ✓", "fr.hint": "After a game you can save your fellow players as quiz friends. Once you have saved each other, you can invite each other to games and chat. Only a random ID and the player name are stored – no phone number.", "age.q": "Are you 16 or older?", "age.why": "The chat is for ages 16 and up. Game invites work for everyone.", "age.yes": "Yes, 16 or older", "age.no": "No, younger", "age.under": "The chat is for ages 16 and up. You will still get game invites from your quiz friends.", "chat.contact": "Links, phone numbers, email addresses and @names are not allowed in the chat.", "chat.noChat": "{name} can't receive chat messages."}, "pl": {"frq.title": "Zapisać jako quizowych znajomych?", "frq.hint": "Osoby, które zapiszesz, mogą zapraszać cię do gier i pisać do ciebie – ale tylko jeśli zapisaliście się nawzajem. Zapisuj tylko osoby, które znasz.", "frq.save": "Zapisz", "frq.saved": "Zapisano ✓", "fr.hint": "Po grze możesz zapisać współgraczy jako quizowych znajomych. Gdy zapiszecie się nawzajem, możecie zapraszać się do gier i pisać do siebie. Zapisywany jest tylko losowy identyfikator i nazwa gracza – bez numeru telefonu.", "age.q": "Czy masz 16 lat lub więcej?", "age.why": "Czat jest dostępny od 16 lat. Zaproszenia do gry działają dla wszystkich.", "age.yes": "Tak, 16 lub więcej", "age.no": "Nie, mniej", "age.under": "Czat jest dostępny od 16 lat. Zaproszenia do gry od quizowych znajomych nadal będziesz dostawać.", "chat.contact": "Linki, numery telefonów, adresy e-mail i @nazwy są w czacie niedozwolone.", "chat.noChat": "{name} nie może odbierać wiadomości."}, "ru": {"frq.title": "Сохранить как друзей по викторине?", "frq.hint": "Те, кого ты сохранишь, смогут приглашать тебя в игры и писать тебе – но только если вы сохранили друг друга. Сохраняй только тех, кого знаешь.", "frq.save": "Сохранить", "frq.saved": "Сохранено ✓", "fr.hint": "После игры можно сохранить соигроков как друзей по викторине. Если вы сохранили друг друга, вы можете приглашать друг друга в игры и переписываться. Хранятся только случайный идентификатор и имя игрока – без номера телефона.", "age.q": "Тебе 16 лет или больше?", "age.why": "Чат доступен с 16 лет. Приглашения в игру работают для всех.", "age.yes": "Да, 16 или больше", "age.no": "Нет, меньше", "age.under": "Чат доступен с 16 лет. Приглашения в игру от друзей ты будешь получать и дальше.", "chat.contact": "Ссылки, номера телефонов, адреса e-mail и @имена в чате запрещены.", "chat.noChat": "{name} не может получать сообщения."}, "es": {"frq.title": "¿Guardar como amigos del quiz?", "frq.hint": "Quien guardes podrá invitarte a partidas y escribirte, pero solo si os habéis guardado mutuamente. Guarda solo a personas que conozcas.", "frq.save": "Guardar", "frq.saved": "Guardado ✓", "fr.hint": "Después de una partida puedes guardar a tus compañeros como amigos del quiz. Si os guardáis mutuamente, podéis invitaros a partidas y escribiros. Solo se guarda un identificador aleatorio y el nombre de jugador, sin número de teléfono.", "age.q": "¿Tienes 16 años o más?", "age.why": "El chat es a partir de 16 años. Las invitaciones a partidas funcionan para todos.", "age.yes": "Sí, 16 o más", "age.no": "No, menos", "age.under": "El chat es a partir de 16 años. Seguirás recibiendo invitaciones a partidas de tus amigos del quiz.", "chat.contact": "En el chat no se permiten enlaces, números de teléfono, correos ni @nombres.", "chat.noChat": "{name} no puede recibir mensajes."}, "fr": {"frq.title": "Enregistrer comme amis du quiz ?", "frq.hint": "Les personnes enregistrées peuvent t'inviter à jouer et t'écrire – seulement si vous vous êtes enregistrés mutuellement. N'enregistre que des personnes que tu connais.", "frq.save": "Enregistrer", "frq.saved": "Enregistré ✓", "fr.hint": "Après une partie, tu peux enregistrer tes coéquipiers comme amis du quiz. Une fois enregistrés mutuellement, vous pouvez vous inviter et vous écrire. Seuls un identifiant aléatoire et le nom de joueur sont enregistrés – pas de numéro de téléphone.", "age.q": "As-tu 16 ans ou plus ?", "age.why": "Le chat est à partir de 16 ans. Les invitations à jouer fonctionnent pour tous.", "age.yes": "Oui, 16 ans ou plus", "age.no": "Non, moins", "age.under": "Le chat est à partir de 16 ans. Tu recevras toujours les invitations à jouer de tes amis du quiz.", "chat.contact": "Les liens, numéros de téléphone, adresses e-mail et @noms sont interdits dans le chat.", "chat.noChat": "{name} ne peut pas recevoir de messages."}, "it": {"frq.title": "Salvare come amici del quiz?", "frq.hint": "Chi salvi può invitarti a giocare e scriverti – ma solo se vi siete salvati a vicenda. Salva solo persone che conosci.", "frq.save": "Salva", "frq.saved": "Salvato ✓", "fr.hint": "Dopo una partita puoi salvare i compagni come amici del quiz. Se vi siete salvati a vicenda, potete invitarvi a giocare e scrivervi. Vengono salvati solo un identificativo casuale e il nome del giocatore – nessun numero di telefono.", "age.q": "Hai 16 anni o più?", "age.why": "La chat è dai 16 anni in su. Gli inviti a giocare funzionano per tutti.", "age.yes": "Sì, 16 o più", "age.no": "No, meno", "age.under": "La chat è dai 16 anni in su. Continuerai a ricevere gli inviti a giocare dai tuoi amici del quiz.", "chat.contact": "Link, numeri di telefono, indirizzi e-mail e @nomi non sono ammessi nella chat.", "chat.noChat": "{name} non può ricevere messaggi."}, "tr": {"frq.title": "Quiz arkadaşı olarak kaydedilsin mi?", "frq.hint": "Kaydettiğin kişiler seni oyunlara davet edebilir ve sana yazabilir – ama yalnızca birbirinizi kaydettiyseniz. Sadece tanıdığın kişileri kaydet.", "frq.save": "Kaydet", "frq.saved": "Kaydedildi ✓", "fr.hint": "Bir oyundan sonra oyun arkadaşlarını quiz arkadaşı olarak kaydedebilirsin. Birbirinizi kaydettiyseniz birbirinizi oyunlara davet edip yazışabilirsiniz. Yalnızca rastgele bir kimlik ve oyuncu adı saklanır – telefon numarası yok.", "age.q": "16 yaşında veya daha büyük müsün?", "age.why": "Sohbet 16 yaş ve üzeri içindir. Oyun davetleri herkes için çalışır.", "age.yes": "Evet, 16 veya üstü", "age.no": "Hayır, daha küçük", "age.under": "Sohbet 16 yaş ve üzeri içindir. Quiz arkadaşlarından oyun davetleri almaya devam edersin.", "chat.contact": "Sohbette bağlantı, telefon numarası, e-posta adresi ve @isim yasaktır.", "chat.noChat": "{name} sohbet mesajı alamıyor."}, "ar": {"frq.title": "حفظهم كأصدقاء في المسابقة؟", "frq.hint": "من تحفظهم يمكنهم دعوتك للعب ومراسلتك – فقط إذا حفظ كلٌّ منكما الآخر. احفظ فقط من تعرفهم.", "frq.save": "حفظ", "frq.saved": "تم الحفظ ✓", "fr.hint": "بعد اللعب يمكنك حفظ زملائك كأصدقاء في المسابقة. إذا حفظ كلٌّ منكما الآخر يمكنكما دعوة بعضكما ومراسلة بعضكما. يُحفظ فقط معرّف عشوائي واسم اللاعب – دون رقم هاتف.", "age.q": "هل عمرك 16 سنة أو أكثر؟", "age.why": "الدردشة متاحة من عمر 16 سنة. دعوات اللعب تعمل للجميع.", "age.yes": "نعم، 16 أو أكثر", "age.no": "لا، أصغر", "age.under": "الدردشة متاحة من عمر 16 سنة. ستظل تتلقى دعوات اللعب من أصدقائك.", "chat.contact": "الروابط وأرقام الهاتف وعناوين البريد و@الأسماء غير مسموحة في الدردشة.", "chat.noChat": "لا يمكن لـ {name} استقبال الرسائل."}, "zh": {"frq.title": "保存为答题好友？", "frq.hint": "你保存的人可以邀请你游戏并给你发消息——但前提是你们互相保存。只保存你认识的人。", "frq.save": "保存", "frq.saved": "已保存 ✓", "fr.hint": "游戏结束后，你可以把一起玩的人保存为答题好友。互相保存后，你们可以互相邀请和聊天。只保存一个随机标识和玩家名——不含电话号码。", "age.q": "你满 16 岁了吗？", "age.why": "聊天仅限 16 岁及以上。游戏邀请对所有人开放。", "age.yes": "是，16 岁或以上", "age.no": "否，未满", "age.under": "聊天仅限 16 岁及以上。你仍会收到答题好友的游戏邀请。", "chat.contact": "聊天中不允许发送链接、电话号码、邮箱地址和 @用户名。", "chat.noChat": "{name} 无法接收聊天消息。"}, "ja": {"frq.title": "クイズ友だちとして保存しますか？", "frq.hint": "保存した人はあなたをゲームに招待したりメッセージを送ったりできます。ただし、お互いに保存している場合だけです。知っている人だけを保存してください。", "frq.save": "保存", "frq.saved": "保存しました ✓", "fr.hint": "ゲームの後、一緒に遊んだ人をクイズ友だちとして保存できます。お互いに保存すると、ゲームに招待し合ったりチャットしたりできます。保存されるのはランダムなIDとプレイヤー名だけで、電話番号は含まれません。", "age.q": "16歳以上ですか？", "age.why": "チャットは16歳以上向けです。ゲームへの招待は誰でも使えます。", "age.yes": "はい、16歳以上", "age.no": "いいえ、16歳未満", "age.under": "チャットは16歳以上向けです。クイズ友だちからのゲーム招待は引き続き届きます。", "chat.contact": "チャットではリンク、電話番号、メールアドレス、@名前は使えません。", "chat.noChat": "{name}さんはチャットメッセージを受け取れません。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -2747,7 +2760,7 @@ function hostMsg(conn, d) {
     const pid = String(d.pid || "").slice(0, 40), name = String(d.name || "").replace(/[<>"']/g, "").trim().slice(0, 20);
     const plang = LANGS[d.lang] ? d.lang : "";
     const pfid = /^[A-Za-z0-9_-]{16,40}$/.test(String(d.fid || "")) ? String(d.fid) : "";
-    if (pfid) frAdd([{ fid: pfid, n: name }]);
+    if (pfid) frCand([{ fid: pfid, n: name }]);
     if (!pid || !name) return conn.send({ t: "err", msg: tr("join.needName") });
     let p = G.players.find(x => x.id === pid);
     if (p) {   // Wiederverbindung
@@ -3474,7 +3487,7 @@ function playerMsg(d) {
     // Mitspieler übernehmen die Sprache vom Host – außer der Host kann die Fragen per KI übersetzen, dann bleibt jeder bei seiner
     if (s.trOk && P.myLang && LANG !== P.myLang && !P.ownLang) setLang(P.myLang, false);
     else if (!s.trOk && s.lang && s.lang !== LANG && LANGS[s.lang] && !P.ownLang) setLang(s.lang, false);
-    if (Array.isArray(s.fr)) frAdd(s.fr);   // Quiz-Freunde aus dieser Runde merken
+    if (Array.isArray(s.fr)) frCand(s.fr);   // Mitspieler merken – Quiz-Freund wird nur, wen man am Ende selbst speichert
     if (lastSoundSeq >= 0 && s.soundSeq !== lastSoundSeq && s.sound) {
       if ($("sfxPlayer").checked) sfx(s.sound);
     }
@@ -3590,6 +3603,7 @@ function renderGame(s, isHost) {
   show("sGame");
   $("hostCtl").classList.toggle("hidden", !isHost || s.phase === "end" || s.phase === "lobby");
   $("endCtl").classList.toggle("hidden", !isHost || s.phase !== "end");
+  frAskRender(s.phase === "end");
   $("sfxPlayerWrap").classList.toggle("hidden", isHost);
   const me = s.you;
   const meP = s.players.find(p => p.id === me);
@@ -3804,7 +3818,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24u";
+const APP_VERSION = "2026-12-24v";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -4208,7 +4222,7 @@ function frSync(now) {
       if (!frOn()) return res(false);
       const m = frMe(); let ep = "";
       if (pushCan() && Notification.permission === "granted") { try { const sub = await pushGet(false); if (sub) ep = sub.endpoint; } catch (e) {} }
-      const r = await fetch(signalBase() + "/push/freg", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, name: frMyName(), endpoint: ep, allow: frList().map(f => f.fid) }) });
+      const r = await fetch(signalBase() + "/push/freg", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, name: frMyName(), endpoint: ep, allow: frList().map(f => f.fid), nochat: load("zq_age", "") === "u16" }) });
       if (!r.ok) throw new Error("freg " + r.status);
       store("zq_freg", 1);
       // Der Service Worker braucht Kennung und Geheimnis, um Einladungen abzuholen, wenn die App zu ist
@@ -4225,10 +4239,10 @@ function frRender() {
   const canPush = on && pushCan(), granted = canPush && Notification.permission === "granted";
   $("bFrPush").classList.toggle("hidden", !canPush || granted || Notification.permission === "denied");
   $("frPushOk").classList.toggle("hidden", !granted);
-  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => { const u = chatUnread(f.fid); return `<div class="fr"><b>${esc(f.n)}</b><button class="btn small frchat" type="button" data-frchat="${esc(f.fid)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${esc(tr("chat.btn"))}${u ? `<span class="ubadge">${u}</span>` : ""}</button><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`; }).join("")
+  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => { const u = chatUnread(f.fid); return `<div class="fr"><b>${esc(f.n)}</b><button class="btn small frchat${chatAllowed() ? "" : " hidden"}" type="button" data-frchat="${esc(f.fid)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${esc(tr("chat.btn"))}${u ? `<span class="ubadge">${u}</span>` : ""}</button><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`; }).join("")
     : `<div class="hint">${esc(tr("fr.none"))}</div>`;
   $("frListBox").querySelectorAll("[data-frchat]").forEach(b => b.onclick = () => chatOpen(b.dataset.frchat));
-  const un = on ? l.reduce((a, f) => a + chatUnread(f.fid), 0) : 0;
+  const un = on && chatAllowed() ? l.reduce((a, f) => a + chatUnread(f.fid), 0) : 0;
   $("frCount").innerHTML = (l.length ? "(" + l.length + ")" : "") + (un ? `<span class="ubadge">${un}</span>` : "");
   $("frListBox").querySelectorAll("[data-frdel]").forEach(b => b.onclick = () => { const id = b.dataset.frdel; store("zq_friends", frList().filter(f => f.fid !== id)); const o = chatAll(); delete o[id]; store("zq_chat", o); frSync(true); frRender(); chatInboxRender(); });
 }
@@ -4296,6 +4310,49 @@ $("bInvShare").onclick = async () => {
 };
 frRender();
 if (frOn() && load("zq_freg", 0)) frSync();
+// ---------- Mitspieler als Quiz-Freunde speichern (nur mit eigener Zustimmung am Spielende) ----------
+var FRC = new Map(), FRC_SAVED = new Set();
+function frCand(list) {
+  if (!frOn() || !Array.isArray(list)) return;
+  const me = frMe().fid, have = new Set(frList().map(f => f.fid)), known = [];
+  list.forEach(x => {
+    const fid = String(x && x.fid || ""), n = String(x && x.n || "").replace(/[<>"']/g, "").trim().slice(0, 20);
+    if (!/^[A-Za-z0-9_-]{16,40}$/.test(fid) || fid === me || !n) return;
+    FRC.set(fid, n); if (have.has(fid)) known.push({ fid, n });
+  });
+  if (known.length) frAdd(known);   // nur Namen schon gespeicherter Freunde auffrischen
+}
+function frAskRender(on) {
+  const card = $("frAskCard"), have = new Set(frList().map(f => f.fid));
+  const l = on && frOn() && lobbyOk() ? [...FRC].filter(([fid]) => !have.has(fid) || FRC_SAVED.has(fid)) : [];
+  card.classList.toggle("hidden", !l.length);
+  if (!l.length) return;
+  const was = new Set([...card.querySelectorAll("input:checked")].map(i => i.value));
+  $("frAskList").innerHTML = l.map(([fid, n]) => FRC_SAVED.has(fid)
+    ? `<div class="switch" style="padding:8px 12px;border-radius:12px;background:rgba(127,127,127,.12)"><span>${esc(n)}</span><span class="hint" style="margin:0">${esc(tr("frq.saved"))}</span></div>`
+    : `<label class="switch" style="padding:8px 12px;border-radius:12px;background:rgba(127,127,127,.12)"><span>${esc(n)}</span><input type="checkbox" value="${esc(fid)}" ${was.has(fid) ? "checked" : ""}></label>`).join("");
+  $("bFrAsk").classList.toggle("hidden", l.every(([fid]) => FRC_SAVED.has(fid)));
+}
+$("bFrAsk").onclick = () => {
+  const sel = [...$("frAskList").querySelectorAll("input:checked")].map(i => i.value);
+  if (!sel.length) return toast(tr("inv.pick"));
+  frAdd(sel.map(fid => ({ fid, n: FRC.get(fid) })));
+  sel.forEach(f => FRC_SAVED.add(f));
+  frSync(true); frAskRender(true);
+};
+// Chat erst ab 16 (Selbstauskunft auf diesem Gerät)
+function chatAge() { return load("zq_age", ""); }   // "", "16+" oder "u16"
+function chatAllowed() { return chatAge() !== "u16"; }
+$("bAgeYes").onclick = () => { store("zq_age", "16+"); const f = CH.with; CH.with = null; if (f) chatOpen(f); };
+$("bAgeNo").onclick = () => { store("zq_age", "u16"); store("zq_chat", {}); frSync(true); chatClose(); toast(tr("age.under"), 6000); };
+// Kinderschutz: keine Links, Telefonnummern, E-Mail-Adressen und @Namen (der Server prüft genauso)
+function chatContact(t) {
+  const x = String(t || "").normalize("NFKC").toLowerCase();
+  if (/(https?:|www\.|\b[a-z0-9-]+\s*(\.|\(dot\)|\[dot\]|\spunkt\s)\s*(com|de|net|org|io|me|ly|gg|app|link|ru|pl|tk|xyz|info|co|at|ch|eu|tv|to|cc|biz|online|site|club|uk|us|fr|it|es|tr|cn|jp)\b)/.test(x)) return true;
+  if (/[^\s@]+\s*(@|\(at\)|\[at\])\s*[^\s@]+\.[a-z]{2,}/.test(x)) return true;
+  if (/(^|[^\w])@[a-z0-9_.]{3,}/.test(x)) return true;
+  return /\d{6,}/.test(x.replace(/[\s\-\/().+]/g, ""));
+}
 // ---------- Chat mit Quiz-Freunden: Server ist nur Briefkasten, der Verlauf bleibt auf dem Gerät ----------
 var CH = { with: null, timer: null, busy: false, jump: false };
 function chatAll() { const o = load("zq_chat", {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
@@ -4304,7 +4361,7 @@ function chatSave(o) { Object.keys(o).forEach(k => { o[k] = o[k].slice(-150); })
 function chatUnread(fid) { const r = load("zq_chatRead", {})[fid] || 0; return chatOf(fid).filter(m => !m.m && m.t > r).length; }
 function chatMarkRead(fid) { const o = load("zq_chatRead", {}); o[fid] = Date.now(); store("zq_chatRead", o); }
 async function chatPoll() {
-  if (!frOn() || !load("zq_freg", 0) || CH.busy) return;
+  if (!frOn() || !load("zq_freg", 0) || CH.busy || !chatAllowed()) return;
   CH.busy = true; let got = 0;
   try {
     const me = frMe(); let ack = 0;
@@ -4328,7 +4385,7 @@ async function chatPoll() {
   if (got) { if (CH.with) { chatMarkRead(CH.with); chatRender(); } frRender(); chatInboxRender(); }
 }
 function chatInboxRender() {
-  const box = $("chatInbox"), l = frOn() ? frList().map(f => ({ f, u: chatUnread(f.fid) })).filter(x => x.u) : [];
+  const box = $("chatInbox"), l = frOn() && chatAllowed() ? frList().map(f => ({ f, u: chatUnread(f.fid) })).filter(x => x.u) : [];
   box.classList.toggle("hidden", !l.length);
   box.innerHTML = l.slice(0, 3).map(({ f, u }) => `<div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><i class="chatav" aria-hidden="true">${esc((f.n || "?").slice(0, 1).toUpperCase())}</i><b style="flex:1 1 auto;min-width:0">${esc(tr("chat.new", { name: f.n }))}<span class="ubadge">${u}</span></b><button class="btn small blue" type="button" data-chopen="${esc(f.fid)}" style="flex:0 0 auto;width:auto;padding:8px 14px">${esc(tr("chat.open"))}</button></div>`).join("");
   box.querySelectorAll("[data-chopen]").forEach(b => b.onclick = () => chatOpen(b.dataset.chopen));
@@ -4379,12 +4436,17 @@ Answer only with JSON: {"t": ["translation 1", "translation 2", ...]} – same n
 let chatBack = null;
 function chatOpen(fid) {
   if (!frList().some(f => f.fid === fid)) return;
+  if (!chatAllowed()) return toast(tr("age.under"), 6000);
+  const ask = !chatAge();
+  $("chatAge").classList.toggle("hidden", !ask);
+  ["chatLog", "chatForm"].forEach(k => $(k).classList.toggle("hidden", ask));
   CH.with = fid; CH.jump = true; chatMarkRead(fid);
   $("sInfo").classList.add("hidden"); $("sDesign").classList.add("hidden");
   chatBack = window.scrollY;
   $("sChat").classList.remove("hidden"); $("sHome").classList.add("hidden");
   window.scrollTo(0, 0);
   chatRender(); frRender(); chatInboxRender();
+  if (ask) return;
   clearInterval(CH.timer); CH.timer = setInterval(() => { if (!document.hidden) chatPoll(); }, 4000);
   chatPoll();
   if (window.QP_PC) $("chatIn").focus();
@@ -4403,6 +4465,7 @@ $("chatForm").onsubmit = async (e) => {
   e.preventDefault();
   const fid = CH.with, txt = $("chatIn").value.trim().slice(0, 500);
   if (!fid || !txt) return;
+  if (chatContact(txt)) return toast(tr("chat.contact"), 5000);
   $("chatIn").value = "";
   const o = chatAll(), a = o[fid] = o[fid] || [], msg = { m: 1, x: txt, t: Date.now() };
   a.push(msg); chatSave(o); CH.jump = true; chatRender();
@@ -4411,7 +4474,8 @@ $("chatForm").onsubmit = async (e) => {
     if (!load("zq_freg", 0) && !(await frSync(true))) return fail("chat.fail");
     const me = frMe();
     const r = await fetch(signalBase() + "/push/fsend", { method: "POST", body: JSON.stringify({ fid: me.fid, sec: me.sec, to: fid, text: txt, name: frMyName(), lang: LANG }) });
-    if (r.status === 403) { await frSync(true); return fail("chat.notAllowed"); }
+    if (r.status === 403) { const d = await r.json().catch(() => ({})); if (d.error === "nochat") return fail("chat.noChat"); await frSync(true); return fail("chat.notAllowed"); }
+    if (r.status === 400) { const d = await r.json().catch(() => ({})); if (d.error === "contact") return fail("chat.contact"); }
     if (r.status === 429) return fail("chat.limit");
     if (!r.ok) return fail("chat.fail");
   } catch (err) { fail("chat.fail"); }

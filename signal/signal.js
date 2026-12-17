@@ -17,6 +17,16 @@ const PUSH_GAP = 60 * 1000;   // höchstens eine Meldungsrunde pro Minute
 const PUSH_BATCH = 40;        // pro Durchlauf (Cloudflare-Grenze für ausgehende Anfragen)
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
+// Kinderschutz im Chat: Links, Telefonnummern, E-Mail-Adressen und @Benutzernamen sind nicht erlaubt
+// (gleiche Regeln wie in der App, damit niemand auf andere Apps gelockt werden kann)
+function contactInfo(t) {
+  const x = String(t || "").normalize("NFKC").toLowerCase();
+  if (/(https?:|www\.|\b[a-z0-9-]+\s*(\.|\(dot\)|\[dot\]|\spunkt\s)\s*(com|de|net|org|io|me|ly|gg|app|link|ru|pl|tk|xyz|info|co|at|ch|eu|tv|to|cc|biz|online|site|club|uk|us|fr|it|es|tr|cn|jp)\b)/.test(x)) return true;
+  if (/[^\s@]+\s*(@|\(at\)|\[at\])\s*[^\s@]+\.[a-z]{2,}/.test(x)) return true;
+  if (/(^|[^\w])@[a-z0-9_.]{3,}/.test(x)) return true;
+  const digits = x.replace(/[\s\-\/().+]/g, "").match(/\d{6,}/);
+  return !!digits;
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -50,7 +60,8 @@ export class Hub {
     // Chat unter Quiz-Freunden: Briefkasten – Nachrichten liegen hier nur, bis das Empfänger-Gerät sie abgeholt hat (höchstens 7 Tage)
     this.sql.exec("CREATE TABLE IF NOT EXISTS fmsg (id INTEGER PRIMARY KEY AUTOINCREMENT, rcpt TEXT NOT NULL, sender TEXT NOT NULL, name TEXT, txt TEXT, t INTEGER)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS fmsg_rcpt ON fmsg (rcpt, id)");
-    try { this.sql.exec("ALTER TABLE fmsg ADD COLUMN lang TEXT"); } catch (e) {}   // Sprache des Absenders (für die Übersetzung beim Empfänger)
+    try { this.sql.exec("ALTER TABLE fmsg ADD COLUMN lang TEXT"); } catch (e) {}
+    try { this.sql.exec("ALTER TABLE fr ADD COLUMN nochat INTEGER"); } catch (e) {}   // Gerät unter 16: keine Chat-Nachrichten   // Sprache des Absenders (für die Übersetzung beim Empfänger)
     this.sql.exec("CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))");
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -168,7 +179,8 @@ export class Hub {
       if (!row && this.sql.exec("SELECT COUNT(*) AS n FROM fr").toArray()[0].n > 50000) return J({ error: "full" }, 503);
       const ep = String(b.endpoint || "");
       const epOk = PUSH_OK.test(ep) && ep.length <= 600 ? ep : null;
-      this.sql.exec("INSERT INTO fr (fid, sec, ep, name, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT (fid) DO UPDATE SET ep = excluded.ep, name = excluded.name, t = excluded.t", fid, h, epOk, str(b.name, 20), now);
+      this.sql.exec("INSERT INTO fr (fid, sec, ep, name, t, nochat) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (fid) DO UPDATE SET ep = excluded.ep, name = excluded.name, t = excluded.t, nochat = excluded.nochat", fid, h, epOk, str(b.name, 20), now, b.nochat ? 1 : 0);
+      if (b.nochat) this.sql.exec("DELETE FROM fmsg WHERE rcpt = ?", fid);
       if (Array.isArray(b.allow)) {
         this.sql.exec("DELETE FROM fallow WHERE owner = ?", fid);
         for (const o of b.allow.slice(0, 300)) if (FID.test(String(o)) && o !== fid) this.sql.exec("INSERT OR IGNORE INTO fallow (owner, other) VALUES (?, ?)", fid, String(o));
@@ -214,12 +226,15 @@ export class Hub {
     if (path === "/push/fsend") {
       const to = String(b.to || ""), txt = String(b.text || "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, 500);
       if (!FID.test(to) || to === fid || !txt) return J({ error: "bad" }, 400);
+      if (contactInfo(txt)) return J({ error: "contact" }, 400);   // Kinderschutz: keine Links, Telefonnummern, E-Mail-Adressen, @Namen
+      if (row.nochat) return J({ error: "nochat" }, 403);
       // nur unter gegenseitigen Quiz-Freunden: beide müssen sich gespeichert haben
       if (!this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", to, fid).toArray().length || !this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", fid, to).toArray().length) return J({ error: "notfriend" }, 403);
       const rk = "rm:" + fid, rl = JSON.parse(this.kvGet(rk) || "[]").filter(x => x > now - 3600e3);
       if (rl.length >= 120) return J({ error: "limit" }, 429);   // höchstens 120 Nachrichten pro Stunde und Gerät
-      const r = this.sql.exec("SELECT ep FROM fr WHERE fid = ?", to).toArray()[0];
+      const r = this.sql.exec("SELECT ep, nochat FROM fr WHERE fid = ?", to).toArray()[0];
       if (!r) return J({ error: "notfriend" }, 403);
+      if (r.nochat) return J({ error: "nochat" }, 403);
       if (this.sql.exec("SELECT COUNT(*) AS n FROM fmsg WHERE rcpt = ?", to).toArray()[0].n >= 300) return J({ error: "full" }, 429);
       const lang = /^[a-z]{2}$/.test(String(b.lang || "")) ? String(b.lang) : null;
       this.sql.exec("INSERT INTO fmsg (rcpt, sender, name, txt, t, lang) VALUES (?, ?, ?, ?, ?, ?)", to, fid, str(b.name, 20) || row.name || "", txt, now, lang);
