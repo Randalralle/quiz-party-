@@ -848,6 +848,19 @@ Object.entries({
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
+Object.entries({
+  de: {"mode.switched": "Jetzt seid ihr mehrere – ab der nächsten Frage gilt: {mode}"},
+  en: {"mode.switched": "There are several of you now – from the next question: {mode}"},
+  pl: {"mode.switched": "Jest was teraz więcej – od następnego pytania: {mode}"},
+  ru: {"mode.switched": "Теперь вас несколько – со следующего вопроса: {mode}"},
+  es: {"mode.switched": "Ahora sois varios: desde la próxima pregunta, {mode}"},
+  fr: {"mode.switched": "Vous êtes maintenant plusieurs – dès la prochaine question : {mode}"},
+  it: {"mode.switched": "Ora siete in più – dalla prossima domanda: {mode}"},
+  tr: {"mode.switched": "Artık birden fazlasınız – bir sonraki sorudan itibaren: {mode}"},
+  ar: {"mode.switched": "أصبحتم الآن عدة لاعبين – من السؤال التالي: {mode}"},
+  zh: {"mode.switched": "现在有多名玩家——从下一题开始：{mode}"},
+  ja: {"mode.switched": "参加者が増えました。次の問題から：{mode}"}
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -2588,8 +2601,12 @@ function hostMsg(conn, d) {
         // Spiel läuft schon: direkt mitspielen (mit 0 Punkten)
         G.spect = G.spect.filter(s => s.id !== pid);
         G.players.push({ id: pid, name, score: 0, online: true });
-        if (G.mode === "reihum") G.total += H.cfg.rounds;   // eigene Fragen für den Neuen
-        else if (G.mode === "duell") { G.queue.push(pid); G.total += H.cfg.rounds; }
+        // Wer allein gestartet hat, spielt „Reihum“ – kommt jemand dazu, gilt ab der nächsten Frage die eingestellte Spielart
+        if (G.mode !== H.cfg.mode && !(H.cfg.mode === "duell" && G.ev)) G.modeSwitch = true;
+        if (!G.modeSwitch) {
+          if (G.mode === "reihum") G.total += H.cfg.rounds;   // eigene Fragen für den Neuen
+          else if (G.mode === "duell") { G.queue.push(pid); G.total += H.cfg.rounds; }
+        }
         // Bei „alle“ und „Buzzer“ darf er schon die laufende Frage beantworten
         const cur = G.cur;
         if (cur && G.phase === "question" && !cur.resolved && (G.mode === "alle" || G.mode === "buzzer") && !cur.eligible.includes(pid)) cur.eligible.push(pid);
@@ -2687,7 +2704,7 @@ function startGame() {
   G.mode = n < 2 && c.mode !== "reihum" ? "reihum" : c.mode;
   G.total = G.mode === "reihum" ? c.rounds * n : G.mode === "duell" ? Math.max(1, n - 1) * c.rounds : c.rounds;
   G.genBusy = false;
-  G.qNo = 0; G.questions = []; G.cur = null; G.reveal = null; G.winners = null; G.eliminated = []; G.duel = null; G.queue = []; G.genFails = 0; G.msg = ""; G.offlineNote = false; G.subsAsked = false;
+  G.qNo = 0; G.questions = []; G.cur = null; G.reveal = null; G.winners = null; G.eliminated = []; G.duel = null; G.queue = []; G.modeSwitch = false; G.genFails = 0; G.msg = ""; G.offlineNote = false; G.subsAsked = false;
   if (GEM.downUntil && !(GEM.codes || []).some(c => c === "offline" || c === "noConn")) GEM.downUntil = 0;   // neues Spiel: Gemini wieder versuchen
   G.seq++; G.gen++;
   if (G.mode === "duell") {
@@ -2828,9 +2845,29 @@ function refill() {
   if (G.auto) { if (G.questions.length - G.qNo >= 2) return; return generate(Math.min(3, Math.max(1, need))); }
   generate(Math.max(3, Math.min(12, need > 0 ? need : 4)));
 }
+// Jemand ist zu einem Solo-Spiel dazugekommen: ab jetzt die beim Quiz eingestellte Spielart
+function switchMode() {
+  const G = H.G, c = H.cfg;
+  G.modeSwitch = false;
+  const act = G.players.filter(p => p.id === HOST_ID || p.online);
+  if (act.length < 2 || G.mode === c.mode) return;
+  const left = Math.max(0, G.total - G.qNo);
+  G.mode = c.mode;
+  if (c.mode === "duell") {
+    G.duel = { players: act.slice(0, 2).map(p => p.id), scores: {}, asked: 0 };
+    G.queue = act.slice(2).map(p => p.id);
+    G.eliminated = [];
+    G.total = G.qNo + Math.max(1, act.length - 1) * c.rounds;
+  } else {
+    G.total = G.qNo + Math.max(left, c.rounds);   // mindestens eine volle Runde für alle zusammen
+    if (c.source === "own") { const oq = ownGet(c.ownId); if (oq) G.total = Math.min(G.total, ownPlayable(oq, c.type).length); }
+  }
+  toast(tr("mode.switched", { mode: MODES[c.mode] }), 5000);
+}
 function nextQuestion() {
   const G = H.G, c = H.cfg;
   if (G.phase === "end" || G.phase === "lobby") return;   // beendet: verspätete Fragen/Timer ignorieren
+  if (G.modeSwitch) switchMode();
   if (G.mode !== "duell" && G.qNo >= G.total) return finish();
   const next = G.questions[G.qNo];
   const seq = G.seq;
@@ -3580,7 +3617,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24n";
+const APP_VERSION = "2026-12-24o";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
