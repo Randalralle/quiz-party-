@@ -2534,6 +2534,7 @@ function startGame() {
   const n = G.players.length;
   G.mode = n < 2 && c.mode !== "reihum" ? "reihum" : c.mode;
   G.total = G.mode === "reihum" ? c.rounds * n : G.mode === "duell" ? Math.max(1, n - 1) * c.rounds : c.rounds;
+  G.genBusy = false;
   G.qNo = 0; G.questions = []; G.cur = null; G.reveal = null; G.winners = null; G.eliminated = []; G.duel = null; G.queue = []; G.genFails = 0; G.msg = ""; G.offlineNote = false; G.subsAsked = false;
   if (GEM.downUntil && !(GEM.codes || []).some(c => c === "offline" || c === "noConn")) GEM.downUntil = 0;   // neues Spiel: Gemini wieder versuchen
   G.seq++; G.gen++;
@@ -2645,7 +2646,7 @@ async function generate(count, onFirst) {
     toast(tr("gem.fallback", { why }) + (GEM.detail ? " " + tr("gem.seeSettings") : "") + " " + tr("toast.tapClose"), 9000);
     if (G.phase === "loading") { G.msg = tr("gem.takingBank"); broadcast(); }
   }
-  if (gen !== G.gen) return false;
+  if (gen !== G.gen) return false;   // altes Spiel: Status hat finish/startGame schon zurückgesetzt
   if (!got.length) {
     await BANK_LOAD; got = bankTake(count, c.category, G.questions.map(x => qNorm(x.question)));
     if (got.length && canTranslate(LANG)) {
@@ -2677,6 +2678,7 @@ function refill() {
 }
 function nextQuestion() {
   const G = H.G, c = H.cfg;
+  if (G.phase === "end" || G.phase === "lobby") return;   // beendet: verspätete Fragen/Timer ignorieren
   if (G.mode !== "duell" && G.qNo >= G.total) return finish();
   const next = G.questions[G.qNo];
   const seq = G.seq;
@@ -2907,7 +2909,10 @@ function roundBreak() {
 }
 function finish() {
   const G = H.G, c = H.cfg;
-  clearTimeout(G.timer); musicStop();
+  if (G.phase === "end") return;
+  // Alles, was noch läuft (KI schreibt Fragen, Start-/Weiter-Timer), gehört zum alten Spiel und darf es nicht wieder starten
+  G.seq++; G.gen++; G.genBusy = false;
+  clearTimeout(G.timer); clearTimeout(G.revealT); G.revealWait = false; musicStop();
   if (G.cur && !G.cur.resolved) G.cur.resolved = true;
   G.phase = "end";
   const list = G.players.slice().sort((x, y) => y.score - x.score);
@@ -3417,7 +3422,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24c";
+const APP_VERSION = "2026-12-24d";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
