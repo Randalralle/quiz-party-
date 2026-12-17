@@ -47,6 +47,9 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS fr (fid TEXT PRIMARY KEY, sec TEXT NOT NULL, ep TEXT, name TEXT, t INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS fallow (owner TEXT NOT NULL, other TEXT NOT NULL, PRIMARY KEY (owner, other))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS finbox (fid TEXT NOT NULL, code TEXT NOT NULL, name TEXT, cat TEXT, t INTEGER, PRIMARY KEY (fid, code))");
+    // Chat unter Quiz-Freunden: Briefkasten – Nachrichten liegen hier nur, bis das Empfänger-Gerät sie abgeholt hat (höchstens 7 Tage)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fmsg (id INTEGER PRIMARY KEY AUTOINCREMENT, rcpt TEXT NOT NULL, sender TEXT NOT NULL, name TEXT, txt TEXT, t INTEGER)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS fmsg_rcpt ON fmsg (rcpt, id)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))");
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -171,14 +174,15 @@ export class Hub {
       }
       if (Math.random() < 0.02) {   // ab und zu aufräumen: Einladungen nach 1 Stunde, Geräte nach einem Jahr ohne Lebenszeichen
         this.sql.exec("DELETE FROM finbox WHERE t < ?", now - 3600e3);
+        this.sql.exec("DELETE FROM fmsg WHERE t < ?", now - 7 * 864e5);
         const old = this.sql.exec("SELECT fid FROM fr WHERE t < ?", now - 180 * 864e5).toArray().map(r => r.fid);
-        for (const o of old) { this.sql.exec("DELETE FROM fr WHERE fid = ?", o); this.sql.exec("DELETE FROM fallow WHERE owner = ? OR other = ?", o, o); this.sql.exec("DELETE FROM finbox WHERE fid = ?", o); }
+        for (const o of old) { this.sql.exec("DELETE FROM fr WHERE fid = ?", o); this.sql.exec("DELETE FROM fallow WHERE owner = ? OR other = ?", o, o); this.sql.exec("DELETE FROM finbox WHERE fid = ?", o); this.sql.exec("DELETE FROM fmsg WHERE rcpt = ? OR sender = ?", o, o); }
       }
       return J({ ok: true });
     }
     if (!row) return J({ error: "unknown" }, 404);
     if (path === "/push/fdel") {
-      this.sql.exec("DELETE FROM fr WHERE fid = ?", fid); this.sql.exec("DELETE FROM fallow WHERE owner = ? OR other = ?", fid, fid); this.sql.exec("DELETE FROM finbox WHERE fid = ?", fid);
+      this.sql.exec("DELETE FROM fr WHERE fid = ?", fid); this.sql.exec("DELETE FROM fallow WHERE owner = ? OR other = ?", fid, fid); this.sql.exec("DELETE FROM finbox WHERE fid = ?", fid); this.sql.exec("DELETE FROM fmsg WHERE rcpt = ? OR sender = ?", fid, fid);
       return J({ ok: true });
     }
     if (path === "/push/finbox") {
@@ -205,6 +209,28 @@ export class Hub {
       this.kvSet(rk, JSON.stringify(rl));
       if (eps.length) await this.sendPush(eps, "invite");
       return J({ ok: true, sent });
+    }
+    if (path === "/push/fsend") {
+      const to = String(b.to || ""), txt = String(b.text || "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, 500);
+      if (!FID.test(to) || to === fid || !txt) return J({ error: "bad" }, 400);
+      // nur unter gegenseitigen Quiz-Freunden: beide müssen sich gespeichert haben
+      if (!this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", to, fid).toArray().length || !this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", fid, to).toArray().length) return J({ error: "notfriend" }, 403);
+      const rk = "rm:" + fid, rl = JSON.parse(this.kvGet(rk) || "[]").filter(x => x > now - 3600e3);
+      if (rl.length >= 120) return J({ error: "limit" }, 429);   // höchstens 120 Nachrichten pro Stunde und Gerät
+      const r = this.sql.exec("SELECT ep FROM fr WHERE fid = ?", to).toArray()[0];
+      if (!r) return J({ error: "notfriend" }, 403);
+      if (this.sql.exec("SELECT COUNT(*) AS n FROM fmsg WHERE rcpt = ?", to).toArray()[0].n >= 300) return J({ error: "full" }, 429);
+      this.sql.exec("INSERT INTO fmsg (rcpt, sender, name, txt, t) VALUES (?, ?, ?, ?, ?)", to, fid, str(b.name, 20) || row.name || "", txt, now);
+      rl.push(now); this.kvSet(rk, JSON.stringify(rl));
+      if (r.ep) await this.sendPush([r.ep], "msg");
+      return J({ ok: true, t: now });
+    }
+    if (path === "/push/fmsgs") {
+      // ack: alles bis zu dieser Nummer ist auf dem Gerät gespeichert und wird hier gelöscht
+      const ack = Math.floor(Number(b.ack) || 0);
+      if (ack > 0) this.sql.exec("DELETE FROM fmsg WHERE rcpt = ? AND id <= ?", fid, ack);
+      const list = this.sql.exec("SELECT id, sender AS f, name AS n, txt AS x, t FROM fmsg WHERE rcpt = ? ORDER BY id LIMIT 100", fid).toArray();
+      return J({ msgs: list });
     }
     return J({ error: "?" }, 404);
   }

@@ -83,6 +83,24 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 header .logo{flex:0 0 auto;white-space:nowrap}
 details.card:not([open]){gap:0}
 .frbody{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+#frListBox .fr .frchat{position:relative;background:var(--sel);color:var(--selink);border:0}
+#frListBox .fr .frchat svg{vertical-align:-3px;margin-inline-end:4px}
+.ubadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;font-weight:800;margin-inline-start:6px}
+.desk #sChat{width:100%;max-width:720px;align-self:center}
+.chathead{display:flex;align-items:center;gap:10px}
+.chathead .chatback{width:40px;height:40px;border-color:rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit}
+.chathead b{font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatav{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--sel);color:var(--selink)}
+.chatlog{display:flex;flex-direction:column;gap:6px;min-height:180px;max-height:min(56vh,520px);overflow-y:auto;padding:12px;border-radius:16px;background:rgba(127,127,127,.1);overscroll-behavior:contain}
+.chatlog .cm{max-width:80%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--sel);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(127,127,127,.22);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.chatlog .cm.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--acc);color:#0e1433;box-shadow:none}
+.chatlog .cm small{display:block;font-size:11px;opacity:.6;margin-top:2px;text-align:end}
+.chatlog .cm.err{outline:2px solid var(--bad)}
+.chatlog .cday{align-self:center;font-size:12px;opacity:.6;margin:6px 0 2px}
+.chatlog .cempty{margin:auto;text-align:center;opacity:.7}
+.chatform{display:flex;gap:8px;margin:0}
+.chatform input{flex:1 1 auto;min-width:0}
+.chatform .btn{flex:0 0 auto;width:52px;padding:0;display:grid;place-items:center}
 .frbody .hint{margin:0}
 #frListBox{display:flex;flex-direction:column;gap:8px}
 #frListBox:empty{display:none}
@@ -224,7 +242,7 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 @media(max-width:430px){header .logo{font-size:18px;gap:6px}.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.lpill{padding-inline-start:6px}.lpill>svg{display:none}}
 .infolist{display:grid;gap:10px}
 .infolist .fi{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:16px;background:var(--soft)}
-.infolist .fi .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:var(--card,rgba(255,255,255,.6));box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.infolist .fi .ic{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-style:normal;background:var(--sel);color:var(--selink)}
 .infolist .fi b{display:block;margin-bottom:2px}
 .infolist .fi span{font-size:14px;line-height:1.4;opacity:.85}
 .desk .infolist{grid-template-columns:1fr 1fr}
@@ -368,8 +386,23 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <button class="btn go" id="bInfoDone" type="button" data-i18n="info.done">Fertig</button>
   </section>
 
+  <!-- Chat mit einem Quiz-Freund -->
+  <section id="sChat" class="card hidden">
+    <div class="chathead">
+      <button class="gear chatback" id="bChatBack" type="button" data-i18n-aria="chat.back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <i class="chatav" id="chatAv" aria-hidden="true"></i><b id="chatName"></b>
+    </div>
+    <div id="chatLog" class="chatlog" aria-live="polite"></div>
+    <form id="chatForm" class="chatform" autocomplete="off">
+      <input type="text" id="chatIn" maxlength="500" data-i18n-ph="chat.ph" placeholder="Nachricht schreiben …" enterkeyhint="send">
+      <button class="btn go" id="bChatSend" type="submit" data-i18n-aria="chat.send" aria-label="Senden"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
+    </form>
+    <div class="hint" data-i18n="chat.hint"></div>
+  </section>
+
   <section id="sHome" class="hero hidden">
     <div class="card hidden" id="frInbox" style="gap:8px;border:2px solid var(--acc)"></div>
+    <div class="card hidden" id="chatInbox" style="gap:8px"></div>
     <div id="giftCard" class="card hidden" style="gap:8px;border:2px solid var(--acc)">
       <b data-i18n="gift.title">Dir wurde Quiz-Party Pro geschenkt!</b>
       <div class="hint" data-i18n-html="gift.ios"></div>
@@ -920,6 +953,8 @@ Object.entries({
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Info-Seite: alle Funktionen
 Object.entries({"de": {"info.aria": "Alle Funktionen", "info.title": "Das kann Quiz-Party", "info.foot": "Einige Funktionen gehören zu Quiz-Party Pro.", "info.done": "Fertig", "info.f1": "KI-Fragen zu jedem Thema|Gemini denkt sich neue Fragen zu jeder Kategorie aus – in der gewählten Schwierigkeit und Altersgruppe.", "info.f2": "Eingebaute Fragen|Fast 2.000 Fragen je Sprache auf Deutsch, Englisch, Russisch und Polnisch – sofort und ohne Schlüssel.", "info.f3": "Jeder in seiner Sprache|11 Sprachen. Mit eingeschalteter KI bekommt jeder Mitspieler die Fragen in seiner eigenen Sprache.", "info.f4": "Vier Spielmodi|Der Reihe nach, Wer zuerst, Alle antworten und Duell (K.O.).", "info.f5": "Antworten wählen oder schreiben|4 Antworten (A–D) oder freie Antwort – Tippfehler werden verziehen.", "info.f6": "Ohne Installation|Mitspieler scannen den QR-Code und spielen im Browser – auf Handy, Tablet oder PC.", "info.f7": "Offene Räume|Andere können deinem Raum beitreten, auch mitten im Spiel. Auf Wunsch meldet die App neue offene Räume.", "info.f8": "Freunde einladen|Einladung über WhatsApp & Co. teilen oder Quiz-Freunde direkt per Mitteilung einladen.", "info.f9": "Vorlesen und Musik|Fragen werden mit Offline-Stimmen vorgelesen, dazu Musik und Töne während der Antwortzeit.", "info.f10": "Quiz-Abend|Mehrere Runden mit Kategorien, KI-Showmaster, automatische Schwierigkeit und „Erklär's mir genauer“.", "info.f11": "Eigenes Quiz|Fragen selbst schreiben oder aus Stichpunkten, Text oder Foto erstellen lassen und speichern.", "info.f12": "Ohne Internet|Mit der Android-App spielt ihr im selben WLAN oder über den Hotspot – ganz ohne Internet.", "info.f13": "Dein Design|Hell oder dunkel, eigene Farbe, Schriftgröße und Lautstärke – für jedes Gerät einzeln."}, "en": {"info.aria": "All features", "info.title": "What Quiz-Party can do", "info.foot": "Some features are part of Quiz-Party Pro.", "info.done": "Done", "info.f1": "AI questions on any topic|Gemini creates new questions for any category – at the chosen difficulty and age group.", "info.f2": "Built-in questions|Almost 2,000 questions per language in German, English, Russian and Polish – instantly, no key needed.", "info.f3": "Everyone in their language|11 languages. With AI switched on, every player gets the questions in their own language.", "info.f4": "Four game modes|Take turns, Fastest wins, Everyone answers and Duel (knockout).", "info.f5": "Pick or type answers|4 answers (A–D) or free answer – typos are forgiven.", "info.f6": "No installation|Players scan the QR code and play in the browser – on phone, tablet or PC.", "info.f7": "Open rooms|Others can join your room, even mid-game. If you like, the app tells you about new open rooms.", "info.f8": "Invite friends|Share an invite via WhatsApp & co. or invite quiz friends directly with a notification.", "info.f9": "Read aloud and music|Questions are read out with offline voices, plus music and sounds while answering.", "info.f10": "Quiz night|Several rounds with categories, AI host, automatic difficulty and “Explain more”.", "info.f11": "Your own quiz|Write questions yourself or create them from notes, text or a photo, and save them.", "info.f12": "No internet|With the Android app you play on the same Wi-Fi or via hotspot – no internet at all.", "info.f13": "Your design|Light or dark, your own colour, font size and volume – separately on every device."}, "pl": {"info.aria": "Wszystkie funkcje", "info.title": "Co potrafi Quiz-Party", "info.foot": "Niektóre funkcje należą do Quiz-Party Pro.", "info.done": "Gotowe", "info.f1": "Pytania AI na każdy temat|Gemini wymyśla nowe pytania do każdej kategorii – w wybranym poziomie trudności i grupie wiekowej.", "info.f2": "Wbudowane pytania|Prawie 2000 pytań w każdym języku: niemieckim, angielskim, rosyjskim i polskim – od razu, bez klucza.", "info.f3": "Każdy w swoim języku|11 języków. Z włączoną AI każdy gracz dostaje pytania we własnym języku.", "info.f4": "Cztery tryby gry|Po kolei, Kto pierwszy, Wszyscy odpowiadają i Pojedynek (K.O.).", "info.f5": "Wybierz lub wpisz odpowiedź|4 odpowiedzi (A–D) albo odpowiedź własna – literówki są wybaczane.", "info.f6": "Bez instalacji|Gracze skanują kod QR i grają w przeglądarce – na telefonie, tablecie lub komputerze.", "info.f7": "Otwarte pokoje|Inni mogą dołączyć do twojego pokoju, nawet w trakcie gry. Na życzenie aplikacja powiadomi o nowych pokojach.", "info.f8": "Zaproś znajomych|Udostępnij zaproszenie przez WhatsApp itp. albo zaproś quizowych znajomych powiadomieniem.", "info.f9": "Czytanie na głos i muzyka|Pytania czytają głosy offline, do tego muzyka i dźwięki podczas odpowiadania.", "info.f10": "Wieczór quizowy|Kilka rund z kategoriami, prowadzący AI, automatyczna trudność i „Wyjaśnij dokładniej”.", "info.f11": "Własny quiz|Pisz pytania sam albo twórz je z notatek, tekstu lub zdjęcia i zapisuj.", "info.f12": "Bez internetu|Z aplikacją na Androida gracie w tej samej sieci Wi-Fi lub przez hotspot – bez internetu.", "info.f13": "Twój wygląd|Jasny lub ciemny, własny kolor, rozmiar czcionki i głośność – osobno na każdym urządzeniu."}, "ru": {"info.aria": "Все функции", "info.title": "Что умеет Quiz-Party", "info.foot": "Некоторые функции входят в Quiz-Party Pro.", "info.done": "Готово", "info.f1": "Вопросы от ИИ на любую тему|Gemini придумывает новые вопросы по любой категории – с выбранной сложностью и для нужного возраста.", "info.f2": "Встроенные вопросы|Почти 2000 вопросов на каждом языке: немецком, английском, русском и польском – сразу и без ключа.", "info.f3": "Каждый на своём языке|11 языков. С включённым ИИ каждый игрок получает вопросы на своём языке.", "info.f4": "Четыре режима|По очереди, Кто быстрее, Отвечают все и Дуэль (на вылет).", "info.f5": "Выбрать или написать ответ|4 варианта (A–D) или свободный ответ – опечатки прощаются.", "info.f6": "Без установки|Игроки сканируют QR-код и играют в браузере – на телефоне, планшете или компьютере.", "info.f7": "Открытые комнаты|Другие могут войти в твою комнату даже во время игры. По желанию приложение сообщит о новых комнатах.", "info.f8": "Пригласить друзей|Поделись приглашением через WhatsApp и др. или пригласи друзей по викторине уведомлением.", "info.f9": "Озвучка и музыка|Вопросы читают офлайн-голоса, а во время ответа играют музыка и звуки.", "info.f10": "Вечер викторины|Несколько раундов с категориями, ИИ-ведущий, автоматическая сложность и «Объясни подробнее».", "info.f11": "Своя викторина|Пиши вопросы сам или создавай их из заметок, текста или фото и сохраняй.", "info.f12": "Без интернета|С приложением для Android играйте в одной сети Wi-Fi или через точку доступа – без интернета.", "info.f13": "Твой дизайн|Светлая или тёмная тема, свой цвет, размер шрифта и громкость – на каждом устройстве отдельно."}, "es": {"info.aria": "Todas las funciones", "info.title": "Lo que puede hacer Quiz-Party", "info.foot": "Algunas funciones forman parte de Quiz-Party Pro.", "info.done": "Listo", "info.f1": "Preguntas con IA sobre cualquier tema|Gemini crea preguntas nuevas para cualquier categoría, con la dificultad y edad elegidas.", "info.f2": "Preguntas integradas|Casi 2.000 preguntas por idioma en alemán, inglés, ruso y polaco: al instante y sin clave.", "info.f3": "Cada uno en su idioma|11 idiomas. Con la IA activada, cada jugador recibe las preguntas en su propio idioma.", "info.f4": "Cuatro modos de juego|Por turnos, El más rápido, Todos responden y Duelo (eliminatoria).", "info.f5": "Elegir o escribir respuestas|4 respuestas (A–D) o respuesta libre; se perdonan las erratas.", "info.f6": "Sin instalación|Los jugadores escanean el código QR y juegan en el navegador: en móvil, tableta o PC.", "info.f7": "Salas abiertas|Otros pueden unirse a tu sala, incluso a mitad de partida. Si quieres, la app avisa de nuevas salas.", "info.f8": "Invitar a amigos|Comparte una invitación por WhatsApp y otros, o invita a tus amigos del quiz con una notificación.", "info.f9": "Lectura en voz alta y música|Las preguntas se leen con voces sin conexión, con música y sonidos mientras se responde.", "info.f10": "Noche de quiz|Varias rondas con categorías, presentador IA, dificultad automática y «Explícamelo mejor».", "info.f11": "Tu propio quiz|Escribe preguntas o créalas a partir de notas, texto o una foto, y guárdalas.", "info.f12": "Sin internet|Con la app de Android jugáis en la misma wifi o por punto de acceso, sin internet.", "info.f13": "Tu diseño|Claro u oscuro, color propio, tamaño de letra y volumen, en cada dispositivo por separado."}, "fr": {"info.aria": "Toutes les fonctions", "info.title": "Ce que Quiz-Party sait faire", "info.foot": "Certaines fonctions font partie de Quiz-Party Pro.", "info.done": "Terminé", "info.f1": "Questions IA sur tous les thèmes|Gemini invente de nouvelles questions pour chaque catégorie, selon la difficulté et l'âge choisis.", "info.f2": "Questions intégrées|Près de 2 000 questions par langue en allemand, anglais, russe et polonais – tout de suite, sans clé.", "info.f3": "Chacun dans sa langue|11 langues. Avec l'IA activée, chaque joueur reçoit les questions dans sa propre langue.", "info.f4": "Quatre modes de jeu|Chacun son tour, Le plus rapide, Tout le monde répond et Duel (élimination).", "info.f5": "Choisir ou écrire|4 réponses (A–D) ou réponse libre – les fautes de frappe sont pardonnées.", "info.f6": "Sans installation|Les joueurs scannent le QR code et jouent dans le navigateur – sur téléphone, tablette ou PC.", "info.f7": "Salles ouvertes|D'autres peuvent rejoindre ta salle, même en cours de partie. Si tu veux, l'app signale les nouvelles salles.", "info.f8": "Inviter des amis|Partage une invitation via WhatsApp & co. ou invite tes amis du quiz par notification.", "info.f9": "Lecture et musique|Les questions sont lues par des voix hors ligne, avec musique et sons pendant la réponse.", "info.f10": "Soirée quiz|Plusieurs manches avec catégories, animateur IA, difficulté automatique et « Explique-moi ».", "info.f11": "Ton propre quiz|Écris tes questions ou crée-les à partir de notes, d'un texte ou d'une photo, et enregistre-les.", "info.f12": "Sans internet|Avec l'app Android, jouez sur le même Wi-Fi ou via un point d'accès – sans internet.", "info.f13": "Ton design|Clair ou sombre, couleur perso, taille du texte et volume – séparément sur chaque appareil."}, "it": {"info.aria": "Tutte le funzioni", "info.title": "Cosa sa fare Quiz-Party", "info.foot": "Alcune funzioni fanno parte di Quiz-Party Pro.", "info.done": "Fatto", "info.f1": "Domande IA su ogni tema|Gemini inventa nuove domande per ogni categoria, con difficoltà ed età scelte.", "info.f2": "Domande integrate|Quasi 2.000 domande per lingua in tedesco, inglese, russo e polacco – subito e senza chiave.", "info.f3": "Ognuno nella sua lingua|11 lingue. Con l'IA attiva ogni giocatore riceve le domande nella propria lingua.", "info.f4": "Quattro modalità|A turno, Chi primo, Rispondono tutti e Duello (eliminazione).", "info.f5": "Scegli o scrivi|4 risposte (A–D) o risposta libera – gli errori di battitura sono perdonati.", "info.f6": "Senza installazione|I giocatori scansionano il QR code e giocano nel browser – su telefono, tablet o PC.", "info.f7": "Stanze aperte|Altri possono entrare nella tua stanza, anche a partita iniziata. Se vuoi, l'app avvisa delle nuove stanze.", "info.f8": "Invita amici|Condividi un invito via WhatsApp & co. o invita gli amici del quiz con una notifica.", "info.f9": "Lettura e musica|Le domande vengono lette da voci offline, con musica e suoni durante la risposta.", "info.f10": "Serata quiz|Più round con categorie, presentatore IA, difficoltà automatica e «Spiegamelo meglio».", "info.f11": "Il tuo quiz|Scrivi le domande o creale da appunti, testo o foto, e salvale.", "info.f12": "Senza internet|Con l'app Android giocate sulla stessa Wi-Fi o tramite hotspot – senza internet.", "info.f13": "Il tuo design|Chiaro o scuro, colore personale, dimensione del testo e volume – su ogni dispositivo."}, "tr": {"info.aria": "Tüm özellikler", "info.title": "Quiz-Party neler yapabilir", "info.foot": "Bazı özellikler Quiz-Party Pro'ya aittir.", "info.done": "Tamam", "info.f1": "Her konuda yapay zekâ soruları|Gemini her kategori için seçilen zorluk ve yaş grubunda yeni sorular üretir.", "info.f2": "Yerleşik sorular|Almanca, İngilizce, Rusça ve Lehçe'de dil başına yaklaşık 2.000 soru – anahtar gerekmeden.", "info.f3": "Herkes kendi dilinde|11 dil. Yapay zekâ açıkken her oyuncu soruları kendi dilinde alır.", "info.f4": "Dört oyun modu|Sırayla, İlk bilen, Herkes cevaplar ve Düello (eleme).", "info.f5": "Seç ya da yaz|4 şık (A–D) veya serbest cevap – yazım hataları affedilir.", "info.f6": "Kurulum yok|Oyuncular QR kodu tarar ve tarayıcıda oynar – telefon, tablet veya bilgisayarda.", "info.f7": "Açık odalar|Başkaları odana oyun sırasında bile katılabilir. İstersen uygulama yeni odaları bildirir.", "info.f8": "Arkadaş davet et|Daveti WhatsApp vb. ile paylaş ya da quiz arkadaşlarını bildirimle davet et.", "info.f9": "Sesli okuma ve müzik|Sorular çevrimdışı seslerle okunur; cevap süresinde müzik ve sesler çalar.", "info.f10": "Quiz gecesi|Kategorili birkaç tur, yapay zekâ sunucu, otomatik zorluk ve „Daha ayrıntılı anlat“.", "info.f11": "Kendi quizin|Soruları kendin yaz ya da notlardan, metinden veya fotoğraftan oluştur ve kaydet.", "info.f12": "İnternetsiz|Android uygulamasıyla aynı Wi-Fi'de veya hotspot üzerinden internetsiz oynayın.", "info.f13": "Senin tasarımın|Açık veya koyu, kendi rengin, yazı boyutu ve ses – her cihazda ayrı."}, "ar": {"info.aria": "كل الميزات", "info.title": "ماذا يستطيع Quiz-Party", "info.foot": "بعض الميزات جزء من Quiz-Party Pro.", "info.done": "تم", "info.f1": "أسئلة بالذكاء الاصطناعي في أي موضوع|يبتكر Gemini أسئلة جديدة لأي فئة بالصعوبة والفئة العمرية المختارة.", "info.f2": "أسئلة مدمجة|قرابة 2000 سؤال لكل لغة بالألمانية والإنجليزية والروسية والبولندية – فورًا وبدون مفتاح.", "info.f3": "كلٌّ بلغته|11 لغة. عند تشغيل الذكاء الاصطناعي يحصل كل لاعب على الأسئلة بلغته.", "info.f4": "أربعة أنماط لعب|بالدور، الأسرع، الجميع يجيب، والمبارزة (إقصاء).", "info.f5": "اختر أو اكتب|4 إجابات (A–D) أو إجابة حرة – تُغتفر الأخطاء الإملائية.", "info.f6": "بدون تثبيت|يمسح اللاعبون رمز QR ويلعبون في المتصفح – على الهاتف أو الجهاز اللوحي أو الحاسوب.", "info.f7": "غرف مفتوحة|يمكن للآخرين الانضمام إلى غرفتك حتى أثناء اللعب، ويمكن للتطبيق إعلامك بالغرف الجديدة.", "info.f8": "دعوة الأصدقاء|شارك دعوة عبر واتساب وغيره أو ادعُ أصدقاء المسابقة بإشعار مباشر.", "info.f9": "قراءة وموسيقى|تُقرأ الأسئلة بأصوات تعمل دون إنترنت، مع موسيقى وأصوات أثناء الإجابة.", "info.f10": "أمسية مسابقات|عدة جولات بفئات، ومقدم بالذكاء الاصطناعي، وصعوبة تلقائية و«اشرح لي أكثر».", "info.f11": "مسابقتك الخاصة|اكتب الأسئلة بنفسك أو أنشئها من ملاحظات أو نص أو صورة واحفظها.", "info.f12": "بدون إنترنت|مع تطبيق أندرويد تلعبون على نفس شبكة Wi-Fi أو عبر نقطة اتصال – بلا إنترنت.", "info.f13": "تصميمك|فاتح أو داكن، لونك الخاص، حجم الخط ومستوى الصوت – لكل جهاز على حدة."}, "zh": {"info.aria": "全部功能", "info.title": "Quiz-Party 能做什么", "info.foot": "部分功能属于 Quiz-Party Pro。", "info.done": "完成", "info.f1": "任意主题的 AI 题目|Gemini 为任何类别生成新题目，难度和年龄段可选。", "info.f2": "内置题库|德语、英语、俄语和波兰语每种语言近 2000 道题——无需密钥，立即开玩。", "info.f3": "每人用自己的语言|11 种语言。开启 AI 后，每位玩家都能用自己的语言看到题目。", "info.f4": "四种模式|轮流答题、抢答、全员作答和对决（淘汰赛）。", "info.f5": "选择或输入答案|4 个选项（A–D）或自由作答——拼写错误也能识别。", "info.f6": "无需安装|玩家扫描二维码即可在浏览器中游戏——手机、平板或电脑均可。", "info.f7": "公开房间|其他人可以加入你的房间，游戏中途也可以。可选择接收新公开房间的通知。", "info.f8": "邀请好友|通过 WhatsApp 等分享邀请，或用通知直接邀请你的答题好友。", "info.f9": "朗读与音乐|题目由离线语音朗读，答题时还有音乐和音效。", "info.f10": "答题之夜|多轮分类比赛、AI 主持人、自动难度和“详细讲讲”。", "info.f11": "自制题目|自己出题，或从笔记、文字或照片生成题目并保存。", "info.f12": "无需网络|使用 Android 应用，在同一 Wi-Fi 或热点下即可离线游戏。", "info.f13": "你的设计|浅色或深色、自选颜色、字号和音量——每台设备单独设置。"}, "ja": {"info.aria": "すべての機能", "info.title": "Quiz-Partyでできること", "info.foot": "一部の機能はQuiz-Party Proに含まれます。", "info.done": "完了", "info.f1": "どんなテーマでもAI問題|Geminiが選んだ難易度と年齢層で、あらゆるカテゴリの新しい問題を作ります。", "info.f2": "内蔵の問題|ドイツ語・英語・ロシア語・ポーランド語で各約2,000問。キー不要ですぐ遊べます。", "info.f3": "みんな自分の言語で|11言語。AIをオンにすると、各プレイヤーが自分の言語で問題を受け取れます。", "info.f4": "4つのモード|順番に、早い者勝ち、全員回答、デュエル（勝ち抜き）。", "info.f5": "選ぶか入力するか|4択（A–D）または自由回答。タイプミスも許容します。", "info.f6": "インストール不要|QRコードを読み取ってブラウザで参加。スマホ、タブレット、PCに対応。", "info.f7": "公開ルーム|ゲーム途中でも他の人が参加できます。新しい公開ルームの通知も受け取れます。", "info.f8": "友だちを招待|WhatsAppなどで招待を共有、またはクイズ友だちに通知で直接招待。", "info.f9": "読み上げと音楽|オフライン音声で問題を読み上げ、回答中は音楽と効果音が流れます。", "info.f10": "クイズナイト|カテゴリ付きの複数ラウンド、AI司会、自動難易度、「もっと詳しく」。", "info.f11": "オリジナルクイズ|問題を自分で作るか、メモ・文章・写真から作成して保存できます。", "info.f12": "ネット不要|Androidアプリなら同じWi-Fiやテザリングでネットなしで遊べます。", "info.f13": "自分好みのデザイン|ライト/ダーク、好きな色、文字サイズ、音量を端末ごとに設定。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// Chat mit Quiz-Freunden
+Object.entries({"de": {"chat.btn": "Chat", "chat.ph": "Nachricht schreiben …", "chat.send": "Senden", "chat.back": "Zurück", "chat.hint": "Nur gegenseitige Quiz-Freunde können sich schreiben. Wenn du jemanden aus der Liste entfernst, kann er dir nicht mehr schreiben.", "chat.empty": "Noch keine Nachrichten. Schreib {name} etwas!", "chat.notAllowed": "{name} hat dich nicht (mehr) als Quiz-Freund gespeichert – die Nachricht kam nicht an.", "chat.fail": "Senden hat nicht geklappt. Bist du online?", "chat.limit": "Zu viele Nachrichten – bitte kurz warten.", "chat.new": "Neue Nachricht von {name}", "chat.open": "Öffnen", "chat.notSent": "nicht gesendet", "info.f14": "Chat mit Quiz-Freunden|Schreib deinen Quiz-Freunden kurze Nachrichten – sie kommen auch als Mitteilung an."}, "en": {"chat.btn": "Chat", "chat.ph": "Write a message …", "chat.send": "Send", "chat.back": "Back", "chat.hint": "Only mutual quiz friends can message each other. If you remove someone from the list, they can no longer write to you.", "chat.empty": "No messages yet. Say hi to {name}!", "chat.notAllowed": "{name} hasn't saved you as a quiz friend (anymore) – the message was not delivered.", "chat.fail": "Sending failed. Are you online?", "chat.limit": "Too many messages – please wait a moment.", "chat.new": "New message from {name}", "chat.open": "Open", "chat.notSent": "not sent", "info.f14": "Chat with quiz friends|Send your quiz friends short messages – they also arrive as notifications."}, "pl": {"chat.btn": "Czat", "chat.ph": "Napisz wiadomość …", "chat.send": "Wyślij", "chat.back": "Wstecz", "chat.hint": "Pisać do siebie mogą tylko wzajemni quizowi znajomi. Jeśli usuniesz kogoś z listy, nie będzie mógł już do ciebie pisać.", "chat.empty": "Brak wiadomości. Napisz coś do {name}!", "chat.notAllowed": "{name} nie ma cię (już) na liście quizowych znajomych – wiadomość nie dotarła.", "chat.fail": "Nie udało się wysłać. Czy masz internet?", "chat.limit": "Za dużo wiadomości – poczekaj chwilę.", "chat.new": "Nowa wiadomość od {name}", "chat.open": "Otwórz", "chat.notSent": "nie wysłano", "info.f14": "Czat z quizowymi znajomymi|Wysyłaj quizowym znajomym krótkie wiadomości – docierają też jako powiadomienia."}, "ru": {"chat.btn": "Чат", "chat.ph": "Написать сообщение …", "chat.send": "Отправить", "chat.back": "Назад", "chat.hint": "Переписываться могут только взаимные друзья по викторине. Если удалить кого-то из списка, он больше не сможет тебе писать.", "chat.empty": "Сообщений пока нет. Напиши {name}!", "chat.notAllowed": "{name} не сохранил(а) тебя в друзьях – сообщение не доставлено.", "chat.fail": "Не удалось отправить. Есть интернет?", "chat.limit": "Слишком много сообщений – подожди немного.", "chat.new": "Новое сообщение от {name}", "chat.open": "Открыть", "chat.notSent": "не отправлено", "info.f14": "Чат с друзьями|Пиши друзьям по викторине короткие сообщения – они приходят и как уведомления."}, "es": {"chat.btn": "Chat", "chat.ph": "Escribe un mensaje …", "chat.send": "Enviar", "chat.back": "Atrás", "chat.hint": "Solo los amigos del quiz mutuos pueden escribirse. Si quitas a alguien de la lista, ya no podrá escribirte.", "chat.empty": "Aún no hay mensajes. ¡Escríbele algo a {name}!", "chat.notAllowed": "{name} no te tiene guardado como amigo del quiz – el mensaje no llegó.", "chat.fail": "No se pudo enviar. ¿Tienes conexión?", "chat.limit": "Demasiados mensajes – espera un momento.", "chat.new": "Nuevo mensaje de {name}", "chat.open": "Abrir", "chat.notSent": "no enviado", "info.f14": "Chat con amigos del quiz|Envía mensajes cortos a tus amigos del quiz; también llegan como notificación."}, "fr": {"chat.btn": "Chat", "chat.ph": "Écrire un message …", "chat.send": "Envoyer", "chat.back": "Retour", "chat.hint": "Seuls les amis du quiz mutuels peuvent s'écrire. Si tu retires quelqu'un de la liste, il ne peut plus t'écrire.", "chat.empty": "Pas encore de messages. Écris à {name} !", "chat.notAllowed": "{name} ne t'a pas (plus) enregistré comme ami du quiz – le message n'est pas arrivé.", "chat.fail": "Échec de l'envoi. Es-tu en ligne ?", "chat.limit": "Trop de messages – patiente un instant.", "chat.new": "Nouveau message de {name}", "chat.open": "Ouvrir", "chat.notSent": "non envoyé", "info.f14": "Chat avec tes amis du quiz|Envoie de courts messages à tes amis du quiz – ils arrivent aussi en notification."}, "it": {"chat.btn": "Chat", "chat.ph": "Scrivi un messaggio …", "chat.send": "Invia", "chat.back": "Indietro", "chat.hint": "Solo gli amici del quiz reciproci possono scriversi. Se rimuovi qualcuno dalla lista, non potrà più scriverti.", "chat.empty": "Ancora nessun messaggio. Scrivi qualcosa a {name}!", "chat.notAllowed": "{name} non ti ha (più) salvato come amico del quiz – il messaggio non è arrivato.", "chat.fail": "Invio non riuscito. Sei online?", "chat.limit": "Troppi messaggi – aspetta un momento.", "chat.new": "Nuovo messaggio da {name}", "chat.open": "Apri", "chat.notSent": "non inviato", "info.f14": "Chat con gli amici del quiz|Manda brevi messaggi ai tuoi amici del quiz – arrivano anche come notifica."}, "tr": {"chat.btn": "Sohbet", "chat.ph": "Mesaj yaz …", "chat.send": "Gönder", "chat.back": "Geri", "chat.hint": "Yalnızca karşılıklı quiz arkadaşları birbirine yazabilir. Birini listeden çıkarırsan sana artık yazamaz.", "chat.empty": "Henüz mesaj yok. {name} kişisine bir şey yaz!", "chat.notAllowed": "{name} seni quiz arkadaşı olarak kaydetmemiş – mesaj iletilmedi.", "chat.fail": "Gönderilemedi. İnternete bağlı mısın?", "chat.limit": "Çok fazla mesaj – lütfen biraz bekle.", "chat.new": "{name} kişisinden yeni mesaj", "chat.open": "Aç", "chat.notSent": "gönderilmedi", "info.f14": "Quiz arkadaşlarıyla sohbet|Quiz arkadaşlarına kısa mesajlar yaz – bildirim olarak da gelir."}, "ar": {"chat.btn": "دردشة", "chat.ph": "اكتب رسالة …", "chat.send": "إرسال", "chat.back": "رجوع", "chat.hint": "يمكن فقط لأصدقاء المسابقة المتبادلين مراسلة بعضهم. إذا أزلت شخصًا من القائمة فلن يستطيع مراسلتك.", "chat.empty": "لا توجد رسائل بعد. اكتب شيئًا إلى {name}!", "chat.notAllowed": "{name} لم يحفظك صديقًا في المسابقة – لم تصل الرسالة.", "chat.fail": "تعذّر الإرسال. هل أنت متصل؟", "chat.limit": "رسائل كثيرة جدًا – انتظر قليلًا.", "chat.new": "رسالة جديدة من {name}", "chat.open": "فتح", "chat.notSent": "لم تُرسل", "info.f14": "دردشة مع أصدقاء المسابقة|أرسل رسائل قصيرة لأصدقائك في المسابقة – تصل أيضًا كإشعار."}, "zh": {"chat.btn": "聊天", "chat.ph": "输入消息 …", "chat.send": "发送", "chat.back": "返回", "chat.hint": "只有互为答题好友的人才能互发消息。把某人从列表中移除后，对方就不能再给你发消息。", "chat.empty": "还没有消息。给 {name} 打个招呼吧！", "chat.notAllowed": "{name} 没有（或不再）把你保存为答题好友——消息未送达。", "chat.fail": "发送失败。你在线吗？", "chat.limit": "消息太多——请稍等。", "chat.new": "来自 {name} 的新消息", "chat.open": "打开", "chat.notSent": "未发送", "info.f14": "与答题好友聊天|给答题好友发送简短消息——也会以通知形式送达。"}, "ja": {"chat.btn": "チャット", "chat.ph": "メッセージを入力 …", "chat.send": "送信", "chat.back": "戻る", "chat.hint": "お互いにクイズ友だちの人だけがメッセージを送れます。リストから削除すると、その人はあなたに送れなくなります。", "chat.empty": "まだメッセージはありません。{name}さんに話しかけてみよう！", "chat.notAllowed": "{name}さんはあなたをクイズ友だちに保存していません。メッセージは届きませんでした。", "chat.fail": "送信できませんでした。オンラインですか？", "chat.limit": "メッセージが多すぎます。少し待ってください。", "chat.new": "{name}さんから新しいメッセージ", "chat.open": "開く", "chat.notSent": "未送信", "info.f14": "クイズ友だちとチャット|クイズ友だちに短いメッセージを送れます。通知としても届きます。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1088,7 +1123,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); $("bInfo").classList.toggle("hidden", id !== "sHome"); $("sInfo").classList.add("hidden"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); $("bInfo").classList.toggle("hidden", id !== "sHome"); $("sInfo").classList.add("hidden"); if (typeof CH !== "undefined" && CH.with) { clearInterval(CH.timer); CH.timer = null; CH.with = null; } $("sChat").classList.add("hidden"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -1243,6 +1278,7 @@ let designBack = null;
 function goHome() {
   if (!$("sDesign").classList.contains("hidden")) $("sDesign").classList.add("hidden");
   $("sInfo").classList.add("hidden");
+  if (!$("sChat").classList.contains("hidden")) { chatClose(); return; }
   // Aus den Einstellungen eines offenen Raums: zurück in die Lobby statt neu laden
   if (!$("sSetup").classList.contains("hidden") && typeof H !== "undefined" && H.peer) { show("sLobby"); renderLobby(); return; }
   const busy = (typeof H !== "undefined" && (H.peer || H.G)) || (typeof P !== "undefined" && (P.joined || P.conn));
@@ -1265,10 +1301,26 @@ $("bDesign").onclick = () => {
 };
 $("bDesignDone").onclick = () => { $("sDesign").classList.add("hidden"); if (designBack != null) window.scrollTo(0, designBack); };
 // Info: alle Funktionen auf einen Blick
-const INFO_IC = ["🤖", "📚", "🌍", "🎮", "✍️", "📱", "🚪", "💌", "🎙️", "🏆", "📝", "📶", "🎨"];
+// Strich-Symbole im Stil der übrigen Karten (24er-Raster, currentColor)
+const INFO_IC = [
+  '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  '<path d="M3 21h18"/><path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/><path d="M16 7h3v14"/><path d="M12 12h.01" stroke-width="3"/>',
+  '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M6 2h12v7a6 6 0 0 1-12 0z"/><path d="M12 15v4M8 22h8M10 19h4"/>',
+  '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  '<path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0"/><path d="M12 20h.01" stroke-width="3"/><path d="M2 2l20 20" opacity=".55"/>',
+  '<circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a6 6 0 0 0 6-6c0-4.9-4.5-8.6-10-8.6z"/>',
+  '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>'
+];
 function renderInfo() {
   $("infoList").innerHTML = INFO_IC.map((ic, i) => { const [t, d] = String(tr("info.f" + (i + 1))).split("|");
-    return `<div class="fi"><div class="ic" aria-hidden="true">${ic}</div><div><b>${esc(t)}</b><span>${esc(d || "")}</span></div></div>`; }).join("");
+    return `<div class="fi"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><div><b>${esc(t)}</b><span>${esc(d || "")}</span></div></div>`; }).join("");
 }
 let infoBack = null;
 $("bInfo").onclick = () => {
@@ -3748,7 +3800,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24s";
+const APP_VERSION = "2026-12-24t";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -3878,7 +3930,7 @@ async function lobbyLoad() {
     const r = await fetch(signalBase() + "/rooms", { signal: ctl.signal, cache: "no-store" }); clearTimeout(to);
     const list = (await r.json()).rooms || [];
     notifyCheck(list);
-    frInboxLoad();
+    frInboxLoad(); chatPoll();
     $("lobbyCard").classList.remove("hidden");
     $("lobbyEmpty").classList.toggle("hidden", list.length > 0);
     $("lobbyList").innerHTML = list.slice(0, 20).map(x => {
@@ -4168,9 +4220,12 @@ function frRender() {
   const canPush = on && pushCan(), granted = canPush && Notification.permission === "granted";
   $("bFrPush").classList.toggle("hidden", !canPush || granted || Notification.permission === "denied");
   $("frPushOk").classList.toggle("hidden", !granted);
-  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => `<div class="fr"><b>${esc(f.n)}</b><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`).join("")
+  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => { const u = chatUnread(f.fid); return `<div class="fr"><b>${esc(f.n)}</b><button class="btn small frchat" type="button" data-frchat="${esc(f.fid)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${esc(tr("chat.btn"))}${u ? `<span class="ubadge">${u}</span>` : ""}</button><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`; }).join("")
     : `<div class="hint">${esc(tr("fr.none"))}</div>`;
-  $("frListBox").querySelectorAll("[data-frdel]").forEach(b => b.onclick = () => { store("zq_friends", frList().filter(f => f.fid !== b.dataset.frdel)); frSync(true); frRender(); });
+  $("frListBox").querySelectorAll("[data-frchat]").forEach(b => b.onclick = () => chatOpen(b.dataset.frchat));
+  const un = on ? l.reduce((a, f) => a + chatUnread(f.fid), 0) : 0;
+  $("frCount").innerHTML = (l.length ? "(" + l.length + ")" : "") + (un ? `<span class="ubadge">${un}</span>` : "");
+  $("frListBox").querySelectorAll("[data-frdel]").forEach(b => b.onclick = () => { const id = b.dataset.frdel; store("zq_friends", frList().filter(f => f.fid !== id)); const o = chatAll(); delete o[id]; store("zq_chat", o); frSync(true); frRender(); chatInboxRender(); });
 }
 $("frOnBox").onchange = async () => {
   const on = $("frOnBox").checked;
@@ -4199,7 +4254,7 @@ function frInboxRender(list) {
   const gone = load("zq_frGone", []), box = $("frInbox");
   const inv = (list || []).filter(x => !gone.includes(x.code + ":" + x.t)).slice(0, 3);
   box.classList.toggle("hidden", !inv.length);
-  box.innerHTML = inv.map(x => `<div class="row" style="align-items:center;gap:6px;flex-wrap:nowrap"><span style="font-size:22px;flex:0 0 auto" aria-hidden="true">📨</span><b style="flex:1 1 auto;min-width:0">${esc(tr("inv.banner", { name: x.name || "?", cat: x.cat || tr("cat.general") }))}</b>
+  box.innerHTML = inv.map(x => `<div class="row" style="align-items:center;gap:6px;flex-wrap:nowrap"><i class="chatav" style="border-radius:12px" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></svg></i><b style="flex:1 1 auto;min-width:0">${esc(tr("inv.banner", { name: x.name || "?", cat: x.cat || tr("cat.general") }))}</b>
     <button class="btn small blue" type="button" data-injoin="${esc(x.code)}" style="flex:0 0 auto;width:auto;padding:8px 14px">${esc(tr("inv.join"))}</button>
     <button class="btn small ghost" type="button" data-ingone="${esc(x.code + ":" + x.t)}" aria-label="×" style="flex:0 0 auto;width:auto;padding:8px 10px;color:inherit;background:transparent;font-size:20px">×</button></div>`).join("");
   box.querySelectorAll("[data-injoin]").forEach(b => b.onclick = () => { $("homeCode").value = b.dataset.injoin; $("bHomeJoin").click(); });
@@ -4235,7 +4290,100 @@ $("bInvShare").onclick = async () => {
   try { await navigator.clipboard.writeText(text + " " + url); toast(tr("lobby.copied")); } catch (e) { prompt("Link", url); }
 };
 frRender();
-if (frOn() && load("zq_freg", 0)) frSync();   // Anmeldung (und Push-Adresse) auffrischen
+if (frOn() && load("zq_freg", 0)) frSync();
+// ---------- Chat mit Quiz-Freunden: Server ist nur Briefkasten, der Verlauf bleibt auf dem Gerät ----------
+var CH = { with: null, timer: null, busy: false, jump: false };
+function chatAll() { const o = load("zq_chat", {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
+function chatOf(fid) { return chatAll()[fid] || []; }
+function chatSave(o) { Object.keys(o).forEach(k => { o[k] = o[k].slice(-150); }); store("zq_chat", o); }
+function chatUnread(fid) { const r = load("zq_chatRead", {})[fid] || 0; return chatOf(fid).filter(m => !m.m && m.t > r).length; }
+function chatMarkRead(fid) { const o = load("zq_chatRead", {}); o[fid] = Date.now(); store("zq_chatRead", o); }
+async function chatPoll() {
+  if (!frOn() || !load("zq_freg", 0) || CH.busy) return;
+  CH.busy = true; let got = 0;
+  try {
+    const me = frMe(); let ack = 0;
+    for (let i = 0; i < 6; i++) {
+      const r = await fetch(signalBase() + "/push/fmsgs", { method: "POST", body: JSON.stringify({ fid: me.fid, sec: me.sec, ack }) });
+      if (!r.ok) break;
+      const list = ((await r.json()) || {}).msgs || [];
+      if (!list.length) break;
+      const o = chatAll(), fl = frList();
+      list.forEach(x => {
+        if (!fl.some(f => f.fid === x.f)) return;   // nicht (mehr) befreundet: verwerfen
+        const a = o[x.f] = o[x.f] || [];
+        if (a.some(m => m.id === x.id && !m.m)) return;
+        a.push({ m: 0, x: String(x.x || "").slice(0, 500), t: Number(x.t) || Date.now(), id: x.id }); got++;
+      });
+      chatSave(o);
+      ack = list[list.length - 1].id;
+    }
+  } catch (e) {}
+  finally { CH.busy = false; }
+  if (got) { if (CH.with) { chatMarkRead(CH.with); chatRender(); } frRender(); chatInboxRender(); }
+}
+function chatInboxRender() {
+  const box = $("chatInbox"), l = frOn() ? frList().map(f => ({ f, u: chatUnread(f.fid) })).filter(x => x.u) : [];
+  box.classList.toggle("hidden", !l.length);
+  box.innerHTML = l.slice(0, 3).map(({ f, u }) => `<div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><i class="chatav" aria-hidden="true">${esc((f.n || "?").slice(0, 1).toUpperCase())}</i><b style="flex:1 1 auto;min-width:0">${esc(tr("chat.new", { name: f.n }))}<span class="ubadge">${u}</span></b><button class="btn small blue" type="button" data-chopen="${esc(f.fid)}" style="flex:0 0 auto;width:auto;padding:8px 14px">${esc(tr("chat.open"))}</button></div>`).join("");
+  box.querySelectorAll("[data-chopen]").forEach(b => b.onclick = () => chatOpen(b.dataset.chopen));
+}
+function chatRender() {
+  const fid = CH.with; if (!fid) return;
+  const f = frList().find(x => x.fid === fid) || { n: "?" }, log = $("chatLog"), msgs = chatOf(fid);
+  $("chatName").textContent = f.n; $("chatAv").textContent = (f.n || "?").slice(0, 1).toUpperCase();
+  const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  let day = "";
+  log.innerHTML = msgs.length ? msgs.map(m => {
+    const d = new Date(m.t).toLocaleDateString(LANG, { weekday: "short", day: "numeric", month: "short" });
+    const head = d !== day ? `<div class="cday">${esc(d)}</div>` : ""; day = d;
+    const tm = new Date(m.t).toLocaleTimeString(LANG, { hour: "2-digit", minute: "2-digit" });
+    return head + `<div class="cm${m.m ? " me" : ""}${m.err ? " err" : ""}">${esc(m.x)}<small>${m.err ? esc(tr("chat.notSent")) + " · " : ""}${esc(tm)}</small></div>`;
+  }).join("") : `<div class="cempty">${esc(tr("chat.empty", { name: f.n }))}</div>`;
+  if (atEnd || CH.jump) log.scrollTop = log.scrollHeight;
+  CH.jump = false;
+}
+let chatBack = null;
+function chatOpen(fid) {
+  if (!frList().some(f => f.fid === fid)) return;
+  CH.with = fid; CH.jump = true; chatMarkRead(fid);
+  $("sInfo").classList.add("hidden"); $("sDesign").classList.add("hidden");
+  chatBack = window.scrollY;
+  $("sChat").classList.remove("hidden"); $("sHome").classList.add("hidden");
+  window.scrollTo(0, 0);
+  chatRender(); frRender(); chatInboxRender();
+  clearInterval(CH.timer); CH.timer = setInterval(() => { if (!document.hidden) chatPoll(); }, 4000);
+  chatPoll();
+  if (window.QP_PC) $("chatIn").focus();
+}
+function chatClose() {
+  clearInterval(CH.timer); CH.timer = null;
+  if (CH.with) chatMarkRead(CH.with);
+  CH.with = null;
+  $("sChat").classList.add("hidden");
+  $("sHome").classList.remove("hidden");
+  frRender(); chatInboxRender();
+  if (chatBack != null) window.scrollTo(0, chatBack);
+}
+$("bChatBack").onclick = chatClose;
+$("chatForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fid = CH.with, txt = $("chatIn").value.trim().slice(0, 500);
+  if (!fid || !txt) return;
+  $("chatIn").value = "";
+  const o = chatAll(), a = o[fid] = o[fid] || [], msg = { m: 1, x: txt, t: Date.now() };
+  a.push(msg); chatSave(o); CH.jump = true; chatRender();
+  const fail = (k) => { const o2 = chatAll(), m2 = (o2[fid] || []).find(m => m.m && m.t === msg.t && m.x === msg.x); if (m2) m2.err = 1; chatSave(o2); chatRender(); const f = frList().find(x => x.fid === fid) || {}; toast(tr(k, { name: f.n || "?" }), 5000); };
+  try {
+    if (!load("zq_freg", 0) && !(await frSync(true))) return fail("chat.fail");
+    const me = frMe();
+    const r = await fetch(signalBase() + "/push/fsend", { method: "POST", body: JSON.stringify({ fid: me.fid, sec: me.sec, to: fid, text: txt, name: frMyName() }) });
+    if (r.status === 403) { await frSync(true); return fail("chat.notAllowed"); }
+    if (r.status === 429) return fail("chat.limit");
+    if (!r.ok) return fail("chat.fail");
+  } catch (err) { fail("chat.fail"); }
+};
+chatInboxRender();   // Anmeldung (und Push-Adresse) auffrischen
 setInterval(lobbyLoad, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) lobbyLoad(); });
 setTimeout(lobbyLoad, 1500);
@@ -4269,6 +4417,8 @@ if (typeof Peer === "undefined" && !relayOk()) {
 } else if (jc) startJoin(jc);
 else {
   show("sHome");
+  const cf = String(params.get("chat") || "");
+  if (/^[A-Za-z0-9_-]{16,40}$/.test(cf)) { try { history.replaceState(null, "", location.pathname); } catch (e) {} setTimeout(() => chatOpen(cf), 300); }
   if (location.protocol === "file:") { $("fileWarn").textContent = tr("net.fileWarn"); $("fileWarn").classList.remove("hidden"); }
 }
 }

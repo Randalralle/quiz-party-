@@ -1,5 +1,5 @@
 // Quiz-Party: speichert die App auf dem Handy, damit sie wie eine App startet und auch offline öffnet
-const CACHE = "quiz-app-v39";
+const CACHE = "quiz-app-v40";
 const CORE = ["./", "index.html", "fragen.js", "config.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "peerjs.min.js", "qrcode.js", "mqtt.min.js",
   "impressum.html", "datenschutz.html", "pro.html", "legal.css", "legal.js",
@@ -58,6 +58,19 @@ const IT = {
   ru: (n) => `${n} приглашает тебя в Quiz-Party`, es: (n) => `${n} te invita a Quiz-Party`, fr: (n) => `${n} t'invite à Quiz-Party`,
   it: (n) => `${n} ti invita a Quiz-Party`, tr: (n) => `${n} seni Quiz-Party'ye davet ediyor`
 };
+const MT = { de: (n) => `Nachricht von ${n}`, en: (n) => `Message from ${n}`, pl: (n) => `Wiadomość od ${n}`, ru: (n) => `Сообщение от ${n}`,
+  es: (n) => `Mensaje de ${n}`, fr: (n) => `Message de ${n}`, it: (n) => `Messaggio da ${n}`, tr: (n) => `${n} kişisinden mesaj` };
+async function friendMeta() { try { const c = await caches.open("qp-meta"), r = await c.match("/__qp_friend"); return r ? await r.json() : null; } catch (e) { return null; } }
+// Ungelesene Chat-Nachricht nur ansehen (nicht bestätigen) – abgeholt wird sie in der App
+async function friendMsg() {
+  try {
+    const m = await friendMeta(); if (!m) return null;
+    const d = await (await fetch((m.signal || SIGNAL) + "/push/fmsgs", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec }) })).json();
+    const l = (d && d.msgs) || [];
+    const x = l.filter(y => Date.now() - y.t < 10 * 60e3).pop();
+    return x ? { x, n: l.filter(y => y.f === x.f).length } : null;
+  } catch (e) { return null; }
+}
 async function friendInvite() {
   try {
     const c = await caches.open("qp-meta"), r = await c.match("/__qp_friend");
@@ -70,7 +83,12 @@ async function friendInvite() {
 self.addEventListener("push", (e) => {
   const lang = String(self.navigator.language || "en").slice(0, 2);
   const L = NT[lang] || NT.en;
-  e.waitUntil(friendInvite().then(inv => inv ? self.registration.showNotification((IT[lang] || IT.en)(inv.name || "Quiz-Party"), {
+  e.waitUntil(friendInvite().then(async inv => {
+    if (inv) return inv;
+    const fm = await friendMsg();
+    if (fm) { await self.registration.showNotification((MT[lang] || MT.en)(fm.x.n || "Quiz-Party"), { body: String(fm.x.x || "").slice(0, 140) + (fm.n > 1 ? ` (+${fm.n - 1})` : ""), tag: "msg-" + fm.x.f, renotify: true, icon: "icon-192.png", badge: "icon-192.png", data: { chat: String(fm.x.f || "").replace(/[^A-Za-z0-9_-]/g, "") } }); return "done"; }
+    return null;
+  }).then(inv => inv === "done" ? null : inv ? self.registration.showNotification((IT[lang] || IT.en)(inv.name || "Quiz-Party"), {
     body: inv.cat || "Quiz-Party", tag: "inv-" + inv.code, renotify: true, icon: "icon-192.png", badge: "icon-192.png",
     data: { code: String(inv.code || "").replace(/[^A-Z0-9]/g, "") }
   }) : fetch(SIGNAL + "/rooms", { cache: "no-store" }).then(r => r.json()).catch(() => ({})).then(d => {
@@ -83,10 +101,10 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const code = (e.notification.data || {}).code, url = self.registration.scope + (code ? "?join=" + code : "");
+  const dt = e.notification.data || {}, code = dt.code, chat = dt.chat, url = self.registration.scope + (code ? "?join=" + code : chat ? "?chat=" + chat : "");
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     const w = list.find(c => c.url.startsWith(self.registration.scope));
-    if (w && !code) return w.focus();
+    if (w && !code && !chat) return w.focus();
     return self.clients.openWindow(url);
   }));
 });
