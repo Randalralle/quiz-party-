@@ -167,6 +167,20 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .oq input.ok{border-color:var(--ok)}
 .oq .x{background:none;border:0;color:var(--mut);font-size:18px;padding:4px 8px}
 #ownAiCard.locked textarea,#ownAiCard.locked #ownAiSeg{opacity:.55}
+.chip.own{border-style:dashed}#keyGet{text-align:center}
+.kw{display:flex;flex-direction:column;gap:12px}
+.kwh{display:flex;gap:12px;align-items:center}.kwh i,.kwok i{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--sel);color:var(--selink);font-style:normal;font-weight:800}
+.kwok{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;border:2px solid var(--ok);background:var(--field)}.kwok i{background:var(--ok);color:#fff}
+.kws{display:flex;gap:12px;align-items:flex-start}
+.kn{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5c518;color:#1a1a1a;font-weight:800;font-size:15px;margin-top:1px}
+.kwb{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+#gemAdv>summary{cursor:pointer;list-style:none}#gemAdv[open]{gap:8px}
+.smb{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--sel);color:var(--selink);font-weight:600;line-height:1.4}.smb i{flex:0 0 auto;font-style:normal;margin-top:1px}
+.exb{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;width:auto;align-self:center}
+.sheet{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--card);color:var(--cink);width:100%;max-width:520px;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet .sq{font-weight:800;font-size:17px}.sheet .sa{color:var(--ok);font-weight:700}.sheet .st{line-height:1.55;white-space:pre-line}
+.evr{display:flex;gap:8px;align-items:center}.evr span{flex:0 0 auto;font-weight:700;font-size:14px;color:var(--mut);min-width:64px}.evr input{flex:1 1 auto;min-width:0}.evr button{flex:0 0 auto;width:auto;background:none;border:0;color:var(--mut);font-size:18px;padding:4px 8px}
 .btn.gshare{display:flex;align-items:center;justify-content:center;gap:6px;background:#25d366;color:#fff;font-size:15px;padding:10px 6px;white-space:nowrap}
 .btn.gshare svg{flex:0 0 auto;width:20px;height:20px}
 #bApk{text-align:center}
@@ -321,6 +335,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <label data-i18n="ui.t14" class="l" for="cat">Kategorie</label>
       <input data-i18n-ph="ui.cat.ph" type="text" id="cat" maxlength="80" placeholder="z. B. Tiere, 80er-Musik, Fußball …">
       <div class="chips" id="catChips"></div>
+      <div class="hint hidden" id="evCatHint" data-i18n="ev.catHint">Beim Quiz-Abend legst du die Themen unten für jede Runde fest.</div>
       <label data-i18n="ui.t15" class="l">Schwierigkeit</label>
       <div class="seg" id="diffSeg"></div>
       <label class="l" data-i18n="age.label">Für wen?</label>
@@ -344,22 +359,39 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <option data-i18n="ui.t26" value="90">1,5 Minuten</option><option data-i18n="ui.t27" value="120">2 Minuten</option><option data-i18n="ui.t28" value="-1">Eine Melodie lang</option><option data-i18n="ui.t29" value="0">Unbegrenzt</option>
       </select>
     </div>
+    <div class="card" id="evCard">
+      <h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></i><span data-i18n="ev.title" style="flex:1 1 auto">Quiz-Abend mit Runden</span><span class="pbadge" id="evPro">Pro</span></h2>
+      <label class="switch"><span data-i18n="ev.on">Mehrere Runden mit verschiedenen Themen</span><input type="checkbox" id="evOn"></label>
+      <div id="evBox" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+        <div id="evList" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button type="button" class="btn small" id="bEvAdd" data-i18n="ev.add">+ Runde hinzufügen</button>
+        <div class="hint" data-i18n="ev.hint">Nach jeder Runde gibt es einen Zwischenstand. Die Zahl oben unter „Fragen“ gilt pro Runde.</div>
+      </div>
+      <datalist id="catList"></datalist>
+    </div>
     </div>
     <div class="tabp" data-tab="questions">
     <div class="card">
       <h2 data-i18n="ui.t40">Woher kommen die Fragen?</h2>
       <div class="seg" id="srcSeg"></div>
       <div id="geminiBox" style="display:flex;flex-direction:column;gap:10px">
-        <div id="gemProOnly" class="err hidden" data-i18n="pro.geminiOnly">KI-Fragen mit Gemini gibt es in Quiz-Party Pro.</div>
-        <div data-i18n="ui.t41" class="hint">Mit Gemini denkt sich eine KI zu jeder Kategorie neue Fragen aus – in der gewählten Sprache. Dafür brauchst du einen kostenlosen API-Schlüssel von aistudio.google.com. Er bleibt nur auf diesem Handy gespeichert.</div>
-        <a class="btn small go" id="keyGet" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="ui.keyGet">Kostenlosen Schlüssel bei Google holen</span>&nbsp;↗</a>
-        <details id="keyHow"><summary data-i18n="ui.keyHow">Anleitung: So bekommst du den Schlüssel</summary><div class="hint" data-i18n-html="ui.keyGuide" style="line-height:1.5"></div></details>
-        <label data-i18n="ui.t42" class="l" for="gkey">Gemini-API-Schlüssel</label>
-        <div style="display:flex;gap:8px"><input type="text" id="gkey" data-i18n-ph="ui.gkey.ph" placeholder="Schlüssel hier einfügen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" style="flex:1;min-width:0"><button type="button" class="btn small" id="bPasteKey" data-i18n="ui.keyPaste">Einfügen</button></div>
-        <button data-i18n="ui.bTestKey" class="btn small blue" id="bTestKey">Schlüssel testen und speichern</button>
-        <label data-i18n="ui.t43" class="l" for="gmodel">Modell</label>
-        <select id="gmodel"><option data-i18n="ui.t44" value="">Automatisch (empfohlen)</option></select>
-        <div id="keyMsg" class="hint" style="white-space:pre-line;user-select:text;-webkit-user-select:text"></div>
+        <div id="keyWizHome"></div>
+        <div class="kw" id="keyWiz">
+          <div class="kwok hidden" id="keyOk"><i aria-hidden="true">✓</i><div style="flex:1 1 auto;min-width:0"><b data-i18n="kw.ready">KI ist eingerichtet</b><div class="hint" data-i18n="kw.readyTxt">Dein Schlüssel ist auf diesem Handy gespeichert.</div></div><button type="button" class="btn small" id="bKeyChange" data-i18n="kw.change" style="flex:0 0 auto;width:auto">Ändern</button></div>
+          <div id="keySteps" style="display:flex;flex-direction:column;gap:12px">
+            <div class="kwh"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M16 7l3 3M18 5l2 2"/></svg></i><div><b data-i18n="kw.title">KI einrichten – einmalig, ca. 2 Minuten</b><div class="hint" data-i18n="kw.intro">Kostenlos. Du brauchst nur ein Google-Konto.</div></div></div>
+            <div class="kws"><span class="kn">1</span><div class="kwb"><b data-i18n="kw.s1">Bei Google anmelden</b><div class="hint" data-i18n="kw.s1t">Öffne Google AI Studio und melde dich mit deinem Google-Konto an. Beim ersten Mal bestätigst du die Nutzungsbedingungen.</div>
+              <a class="btn small go" id="keyGet" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="ui.keyGet">Kostenlosen Schlüssel bei Google holen</span>&nbsp;↗</a></div></div>
+            <div class="kws"><span class="kn">2</span><div class="kwb"><b data-i18n="kw.s2">Schlüssel erstellen und kopieren</b><div class="hint" data-i18n-html="kw.s2t">Tippe auf <b>„Create API key“</b>. Wenn gefragt wird: Projekt auswählen oder neu anlegen lassen. Dann beim neuen Schlüssel auf das <b>Kopier-Symbol</b> tippen.</div></div></div>
+            <div class="kws"><span class="kn">3</span><div class="kwb"><b data-i18n="kw.s3">Hier einfügen und testen</b><div class="hint" data-i18n="kw.s3t">Komm zurück in diese App, tippe auf „Einfügen“ und dann auf „Schlüssel testen und speichern“.</div>
+              <div style="display:flex;gap:8px"><input type="text" id="gkey" data-i18n-ph="ui.gkey.ph" placeholder="Schlüssel hier einfügen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" style="flex:1;min-width:0"><button type="button" class="btn small" id="bPasteKey" data-i18n="ui.keyPaste">Einfügen</button></div>
+              <button data-i18n="ui.bTestKey" class="btn small blue" id="bTestKey">Schlüssel testen und speichern</button></div></div>
+            <div class="hint" data-i18n="kw.safe">🔒 Der Schlüssel bleibt nur auf diesem Handy. Gib ihn nicht weiter und zeig ihn nicht auf Screenshots.</div>
+          </div>
+          <div id="keyMsg" class="hint" style="white-space:pre-line;user-select:text;-webkit-user-select:text"></div>
+        </div>
+        <details id="gemAdv" style="display:flex;flex-direction:column;gap:8px"><summary class="hint" data-i18n="kw.adv">Erweitert: KI-Modell</summary>
+        <select id="gmodel" aria-label="Modell"><option data-i18n="ui.t44" value="">Automatisch (empfohlen)</option></select></details>
         <div id="gemErr" class="hint hidden" style="white-space:pre-line;user-select:text;-webkit-user-select:text;color:var(--bad,#e5484d)"></div>
         <button data-i18n="ui.diagCopy" class="btn small hidden" id="diagCopy">Bericht kopieren (für den Support)</button>
       </div>
@@ -382,6 +414,11 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <button data-i18n="ui.bTrackPrev" class="btn small" id="bTrackPrev" style="flex:0 0 auto">▶ Anhören</button>
       </div>
       <div data-i18n="ui.t34" class="hint">Die Musik läuft, solange geantwortet werden kann. Bei „Eine Melodie lang“ (Antwortzeit) ist die Zeit genau so lang wie das Stück.</div>
+    </div>
+    <div class="card" id="smCard">
+      <h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg></i><span data-i18n="sm.title" style="flex:1 1 auto">KI-Showmaster</span><span class="pbadge" id="smPro">Pro</span></h2>
+      <label class="switch"><span data-i18n="sm.on">Showmaster moderiert das Spiel</span><input type="checkbox" id="smOn"></label>
+      <div class="hint" id="smHint"></div>
     </div>
     <div class="card">
       <h2 data-i18n="ui.t35">Vorlesen</h2>
@@ -440,19 +477,15 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <input type="text" id="ownName" maxlength="60" data-i18n-ph="own.name.ph" placeholder="z. B. Omas 80. Geburtstag">
     </div>
     <div class="card" id="ownAiCard">
-      <h2 class="ih" style="margin:0"><i aria-hidden="true">✨</i><span data-i18n="own.aiTitle" style="flex:1 1 auto">Fragen mit KI erstellen</span><span class="pbadge" id="ownAiPro">Pro</span></h2>
+      <h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></i><span data-i18n="own.aiTitle" style="flex:1 1 auto">Fragen mit KI erstellen</span><span class="pbadge" id="ownAiPro">Pro</span></h2>
       <div class="seg" id="ownAiSeg"></div>
       <div class="hint" id="ownAiHint"></div>
       <textarea id="ownFacts" rows="5"></textarea>
       <div id="ownPhotoBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;align-items:center">
         <img id="ownPhotoImg" alt="" class="hidden" style="max-width:100%;max-height:240px;border-radius:12px">
-        <label class="btn small" style="display:flex;align-items:center;justify-content:center;width:100%"><span data-i18n="own.photoPick">📷 Foto aufnehmen oder auswählen</span><input type="file" id="ownPhoto" accept="image/*" style="display:none"></label>
+        <label class="btn small" style="display:flex;align-items:center;justify-content:center;width:100%"><span style="display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="own.photoPick">Foto aufnehmen oder auswählen</span></span><input type="file" id="ownPhoto" accept="image/*" style="display:none"></label>
       </div>
-      <div id="ownKeyBox" class="hidden" style="display:flex;flex-direction:column;gap:8px">
-        <div class="hint" data-i18n="own.needKey">Für die KI brauchst du einen kostenlosen Schlüssel von Google. Er bleibt nur auf diesem Handy.</div>
-        <a class="btn small go" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="ui.keyGet">Kostenlosen Schlüssel bei Google holen</span>&nbsp;↗</a>
-        <div style="display:flex;gap:8px"><input type="text" id="ownKey" data-i18n-ph="ui.gkey.ph" placeholder="Schlüssel hier einfügen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn small" id="bOwnPaste" data-i18n="ui.keyPaste">Einfügen</button></div>
-      </div>
+      <div id="ownKeyBox" class="hidden"></div>
       <div class="row" style="align-items:center"><select id="ownCount" style="flex:0 0 auto;width:auto"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option></select><button type="button" class="btn small go" id="bOwnAi" data-i18n="own.aiBtn" style="flex:1 1 auto">Fragen erstellen</button></div>
       <div class="hint" id="ownAiMsg" style="white-space:pre-line"></div>
     </div>
@@ -503,6 +536,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 
   <!-- Spiel (alle) -->
   <section id="sGame" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="smb hidden" id="gSm"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg></i><span id="gSmTxt"></span></div>
     <div class="card" id="gameCard">
       <div class="qhead"><span id="gHead"></span><span id="gMode"></span></div>
       <div class="turn" id="gTurn"></div>
@@ -698,6 +732,19 @@ Object.entries({
   zh: {"setup.srcOwn": "自制测验", "age.label": "给谁玩？", "age.hint": "AI 会根据年龄调整问题。", "age.kids": "6–9 岁", "age.juniors": "10–13 岁", "age.teens": "青少年", "age.adults": "成人", "age.mixed": "全家", "pro.free": "免费：任意主题的 AI 问题（使用你自己的 Gemini 密钥）、内置问题和自制测验——最多 {q} 题、{p} 名玩家。Pro：最多 {q2} 题、{p2} 名玩家，并可用 AI 从笔记、文本或照片生成测验。"},
   ja: {"setup.srcOwn": "オリジナルクイズ", "age.label": "誰向け？", "age.hint": "AIが年齢に合わせて問題を作ります。", "age.kids": "6～9歳", "age.juniors": "10～13歳", "age.teens": "ティーン", "age.adults": "大人", "age.mixed": "家族みんな", "pro.free": "無料：どんなテーマでもAI問題（自分のGeminiキーで）、内蔵問題、オリジナルクイズ – 最大{q}問・{p}人。Pro：最大{q2}問・{p2}人、さらにメモ・文章・写真からAIでクイズ作成。"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"own.photoPick": "Foto aufnehmen oder auswählen", "diff.auto": "Automatisch", "pro.feature": "Das ist eine Pro-Funktion. Mit einem Pro-Schlüssel schaltest du sie frei.", "ev.title": "Quiz-Abend mit Runden", "ev.on": "Mehrere Runden mit verschiedenen Themen", "ev.add": "+ Runde hinzufügen", "ev.hint": "Nach jeder Runde gibt es einen Zwischenstand. Die Zahl oben unter „Fragen“ gilt pro Runde.", "ev.catHint": "Beim Quiz-Abend legst du die Themen unten für jede Runde fest.", "ev.round": "Runde {n}", "ev.perRound": "pro Runde", "ev.need2": "Für den Quiz-Abend brauchst du mindestens zwei Runden mit Thema.", "ev.noDuel": "Der Quiz-Abend geht in allen Spielmodi außer dem Duell.", "ev.short": "Quiz-Abend ({n} Runden)", "ev.intro": "Willkommen zum Quiz-Abend! {n} Runden: {cats}. Los geht's mit Runde 1: {cat}.", "ev.head": "Runde {n}/{of}", "ev.break": "Runde {n} ist vorbei! {lead} Weiter geht's mit Runde {m}: {cat}.", "ev.score": "Du hast {p} Punkte.", "ev.tie": "Es steht unentschieden.", "ev.lead": "Vorne liegt {name} mit {p} Punkten.", "auto.up": "Ihr seid richtig gut – jetzt wird es schwerer ({d}).", "auto.down": "Die Fragen werden etwas leichter ({d}).", "sm.title": "KI-Showmaster", "sm.on": "Showmaster moderiert das Spiel", "sm.hint": "Begrüßt die Spieler mit Namen, kommentiert jede Antwort mit einem Spruch und hält am Ende eine Siegerrede. Am schönsten mit „Vorlesen“.", "sm.pro": "Der KI-Showmaster gehört zu Quiz-Party Pro.", "sm.needKey": "Für den Showmaster brauchst du einen Gemini-Schlüssel – richte ihn unter „Fragen“ ein.", "ex.btn": "Erklär's mir genauer", "ex.wait": "Die KI schreibt eine Erklärung …", "ex.close": "Schließen", "ex.gone": "Zu dieser Frage gibt es keine Erklärung mehr.", "ex.pro": "Erklärungen gibt es, wenn der Host Quiz-Party Pro hat.", "ex.fail": "Die Erklärung hat nicht geklappt.", "kw.ready": "KI ist eingerichtet", "kw.readyTxt": "Dein Schlüssel ist auf diesem Handy gespeichert.", "kw.change": "Ändern", "kw.title": "KI einrichten – einmalig, ca. 2 Minuten", "kw.intro": "Kostenlos. Du brauchst nur ein Google-Konto.", "kw.s1": "Bei Google anmelden", "kw.s1t": "Öffne Google AI Studio und melde dich mit deinem Google-Konto an. Beim ersten Mal bestätigst du die Nutzungsbedingungen.", "kw.s2": "Schlüssel erstellen und kopieren", "kw.s2t": "Tippe auf <b>„Create API key“</b>. Wenn gefragt wird: Projekt auswählen oder neu anlegen lassen. Dann beim neuen Schlüssel auf das <b>Kopier-Symbol</b> tippen.", "kw.s3": "Hier einfügen und testen", "kw.s3t": "Komm zurück in diese App, tippe auf „Einfügen“ und dann auf „Schlüssel testen und speichern“.", "kw.safe": "🔒 Der Schlüssel bleibt nur auf diesem Handy. Gib ihn nicht weiter und zeig ihn nicht auf Screenshots.", "kw.adv": "Erweitert: KI-Modell", "pro.free": "Gratis: KI-Fragen zu jedem Thema (mit deinem eigenen Gemini-Schlüssel), passend zum Alter, eingebaute Fragen und eigene Quizze – bis zu {q} Fragen und {p} Spieler. Pro: bis zu {q2} Fragen und {p2} Spieler, KI-Showmaster, Quiz-Abend mit Runden, automatische Schwierigkeit, „Erklär's mir genauer“ und eigene Quizze per KI aus Stichpunkten, Text oder Foto."},
+  en: {"own.photoPick": "Take or choose a photo", "diff.auto": "Automatic", "pro.feature": "This is a Pro feature. A Pro key unlocks it.", "ev.title": "Quiz night with rounds", "ev.on": "Several rounds with different topics", "ev.add": "+ Add round", "ev.hint": "After each round there is an interim score. The number under “Questions” above is per round.", "ev.catHint": "For a quiz night you set the topic of each round below.", "ev.round": "Round {n}", "ev.perRound": "per round", "ev.need2": "A quiz night needs at least two rounds with a topic.", "ev.noDuel": "Quiz night works in all game modes except the duel.", "ev.short": "Quiz night ({n} rounds)", "ev.intro": "Welcome to quiz night! {n} rounds: {cats}. Let's start with round 1: {cat}.", "ev.head": "Round {n}/{of}", "ev.break": "Round {n} is over! {lead} Next up, round {m}: {cat}.", "ev.score": "You have {p} points.", "ev.tie": "It's a tie.", "ev.lead": "{name} is in the lead with {p} points.", "auto.up": "You're really good – it's getting harder now ({d}).", "auto.down": "The questions are getting a bit easier ({d}).", "sm.title": "AI show host", "sm.on": "Show host presents the game", "sm.hint": "Greets the players by name, comments on every answer with a quip and gives a winner's speech at the end. Best with “Read aloud”.", "sm.pro": "The AI show host is part of Quiz-Party Pro.", "sm.needKey": "The show host needs a Gemini key – set it up under “Questions”.", "ex.btn": "Explain it to me", "ex.wait": "The AI is writing an explanation …", "ex.close": "Close", "ex.gone": "There is no explanation for this question any more.", "ex.pro": "Explanations are available when the host has Quiz-Party Pro.", "ex.fail": "The explanation didn't work.", "kw.ready": "AI is set up", "kw.readyTxt": "Your key is saved on this phone.", "kw.change": "Change", "kw.title": "Set up AI – once, about 2 minutes", "kw.intro": "Free. All you need is a Google account.", "kw.s1": "Sign in to Google", "kw.s1t": "Open Google AI Studio and sign in with your Google account. The first time, accept the terms of use.", "kw.s2": "Create and copy a key", "kw.s2t": "Tap <b>“Create API key”</b>. If asked, choose a project or let it create a new one. Then tap the <b>copy icon</b> next to the new key.", "kw.s3": "Paste it here and test", "kw.s3t": "Come back to this app, tap “Paste” and then “Test and save key”.", "kw.safe": "🔒 The key stays on this phone only. Don't share it and don't show it in screenshots.", "kw.adv": "Advanced: AI model", "pro.free": "Free: AI questions on any topic (with your own Gemini key), suited to the age, built-in questions and your own quizzes – up to {q} questions and {p} players. Pro: up to {q2} questions and {p2} players, AI show host, quiz night with rounds, automatic difficulty, “Explain it to me” and AI-made quizzes from notes, text or a photo."},
+  pl: {"own.hint": "Twój własny quiz, np. na urodziny: napisz pytania sam albo pozwól AI je stworzyć.", "own.new": "+ Utwórz nowy quiz", "own.none": "Nie masz jeszcze własnego quizu – utwórz pierwszy!", "own.edit": "Edytuj", "own.count": "{n} pytań", "own.title": "Własny quiz", "own.name": "Nazwa quizu", "own.name.ph": "np. 80. urodziny babci", "own.aiTitle": "Utwórz pytania z AI", "own.modeFacts": "Notatki", "own.modeText": "Tekst", "own.modePhoto": "Zdjęcie", "own.hint.facts": "Napisz kilka notatek o osobie, grupie lub wydarzeniu – AI zrobi z nich pytania.", "own.hint.text": "Wklej tekst, np. materiał do nauki lub artykuł – AI zrobi z niego quiz.", "own.hint.photo": "Zrób zdjęcie strony książki, zeszytu, tabliczki lub menu – AI zrobi z niego quiz.", "own.ph.facts": "np. Babcia Ewa kończy 80 lat, 3 dzieci, od 1970 mieszka w Krakowie, była nauczycielką, kocha róże …", "own.ph.text": "Wklej tutaj tekst …", "own.ph.photo": "", "own.proOnly": "Tworzenie pytań z AI (z notatek, tekstu lub zdjęcia) jest w Quiz-Party Pro. Pisać pytania samemu możesz zawsze.", "own.photoPick": "Zrób lub wybierz zdjęcie", "own.photoBad": "Nie udało się otworzyć obrazu.", "own.needKey": "AI potrzebuje darmowego klucza od Google. Zostaje tylko na tym telefonie.", "own.needFacts": "Najpierw napisz kilka notatek lub wklej tekst.", "own.needPhoto": "Najpierw wybierz zdjęcie.", "own.aiBtn": "Utwórz pytania", "own.aiBusy": "AI pisze twoje pytania … (ok. 10–40 sekund)", "own.aiDone": "✓ Utworzono {n} pytań – przejrzyj je i popraw, co nie pasuje.", "own.aiNone": "AI nie dała użytecznych pytań. Spróbuj z większą liczbą notatek.", "own.add": "+ Napisz pytanie sam", "own.q": "Pytanie {n}", "own.q.ph": "Pytanie", "own.right": "✓ Poprawna odpowiedź", "own.wrong": "Błędna odpowiedź", "own.qDel": "Usuń pytanie", "own.del": "Usuń quiz", "own.delAsk": "Na pewno usunąć ten quiz?", "own.save": "Zapisz", "own.discard": "Odrzucić zmiany?", "own.errEmpty": "Dodaj co najmniej jedno pytanie.", "own.errQ": "Pytanie {n}: wpisz pytanie, poprawną i trzy błędne odpowiedzi.", "own.errDup": "Pytanie {n}: cztery odpowiedzi muszą się różnić.", "own.pick": "Wybierz własny quiz w „Pytania” albo utwórz nowy.", "own.untitled": "Mój quiz", "own.saved": "Zapisano ✓", "donate.btn": "Wesprzyj przez PayPal", "donate.txt": "Podoba ci się Quiz-Party? Dobrowolny napiwek od {min} pomaga rozwijać aplikację. Dziękuję!", "end.donTxt": "Quiz-Party tworzy jeden programista – bez reklam i zbierania danych. Każde wsparcie pomaga.", "pro.hostFull": "{name} nie może dołączyć: za darmo {n} graczy, z Pro do 12.", "diff.auto": "Automatycznie", "pro.feature": "To funkcja Pro. Odblokujesz ją kluczem Pro.", "ev.title": "Wieczór quizowy z rundami", "ev.on": "Kilka rund z różnymi tematami", "ev.add": "+ Dodaj rundę", "ev.hint": "Po każdej rundzie jest wynik pośredni. Liczba w „Pytania” powyżej dotyczy jednej rundy.", "ev.catHint": "W wieczorze quizowym tematy rund ustawiasz poniżej.", "ev.round": "Runda {n}", "ev.perRound": "na rundę", "ev.need2": "Wieczór quizowy potrzebuje co najmniej dwóch rund z tematem.", "ev.noDuel": "Wieczór quizowy działa we wszystkich trybach poza pojedynkiem.", "ev.short": "Wieczór quizowy ({n} rund)", "ev.intro": "Witajcie na wieczorze quizowym! {n} rund: {cats}. Zaczynamy rundę 1: {cat}.", "ev.head": "Runda {n}/{of}", "ev.break": "Runda {n} skończona! {lead} Dalej runda {m}: {cat}.", "ev.score": "Masz {p} pkt.", "ev.tie": "Jest remis.", "ev.lead": "Prowadzi {name} z {p} pkt.", "auto.up": "Świetnie wam idzie – teraz będzie trudniej ({d}).", "auto.down": "Pytania będą trochę łatwiejsze ({d}).", "sm.title": "Prowadzący AI", "sm.on": "Prowadzący AI prowadzi grę", "sm.hint": "Wita graczy po imieniu, komentuje każdą odpowiedź i na koniec wygłasza mowę dla zwycięzcy. Najlepiej z „Czytaj na głos”.", "sm.pro": "Prowadzący AI jest częścią Quiz-Party Pro.", "sm.needKey": "Prowadzący potrzebuje klucza Gemini – ustaw go w „Pytania”.", "ex.btn": "Wyjaśnij mi dokładniej", "ex.wait": "AI pisze wyjaśnienie …", "ex.close": "Zamknij", "ex.gone": "Dla tego pytania nie ma już wyjaśnienia.", "ex.pro": "Wyjaśnienia są dostępne, gdy host ma Quiz-Party Pro.", "ex.fail": "Wyjaśnienie się nie udało.", "kw.ready": "AI jest skonfigurowane", "kw.readyTxt": "Twój klucz jest zapisany na tym telefonie.", "kw.change": "Zmień", "kw.title": "Skonfiguruj AI – raz, ok. 2 minuty", "kw.intro": "Za darmo. Potrzebujesz tylko konta Google.", "kw.s1": "Zaloguj się w Google", "kw.s1t": "Otwórz Google AI Studio i zaloguj się kontem Google. Za pierwszym razem zaakceptuj warunki.", "kw.s2": "Utwórz i skopiuj klucz", "kw.s2t": "Stuknij <b>„Create API key”</b>. Jeśli zapyta: wybierz projekt lub utwórz nowy. Potem stuknij <b>ikonę kopiowania</b> przy kluczu.", "kw.s3": "Wklej tutaj i przetestuj", "kw.s3t": "Wróć do aplikacji, stuknij „Wklej”, a potem „Przetestuj i zapisz klucz”.", "kw.safe": "🔒 Klucz zostaje tylko na tym telefonie. Nie udostępniaj go i nie pokazuj na zrzutach ekranu.", "kw.adv": "Zaawansowane: model AI", "pro.free": "Za darmo: pytania AI na każdy temat (z własnym kluczem Gemini), dopasowane do wieku, wbudowane pytania i własne quizy – do {q} pytań i {p} graczy. Pro: do {q2} pytań i {p2} graczy, prowadzący AI, wieczór quizowy z rundami, automatyczna trudność, „Wyjaśnij mi” i quizy AI z notatek, tekstu lub zdjęcia."},
+  ru: {"own.hint": "Твой собственный квиз, например на день рождения: напиши вопросы сам или поручи это ИИ.", "own.new": "+ Создать новый квиз", "own.none": "Своих квизов пока нет – создай первый!", "own.edit": "Изменить", "own.count": "{n} вопросов", "own.title": "Свой квиз", "own.name": "Название квиза", "own.name.ph": "напр. 80-летие бабушки", "own.aiTitle": "Создать вопросы с ИИ", "own.modeFacts": "Заметки", "own.modeText": "Текст", "own.modePhoto": "Фото", "own.hint.facts": "Напиши несколько заметок о человеке, компании или событии – ИИ сделает из них вопросы.", "own.hint.text": "Вставь текст, например учебный материал или статью – ИИ сделает из него квиз.", "own.hint.photo": "Сфотографируй страницу книги, тетрадь, табличку или меню – ИИ сделает квиз.", "own.ph.facts": "напр. бабушке Еве 80, трое детей, с 1970 живёт в Москве, была учительницей, любит розы …", "own.ph.text": "Вставь текст сюда …", "own.ph.photo": "", "own.proOnly": "Создание вопросов с ИИ (из заметок, текста или фото) входит в Quiz-Party Pro. Писать вопросы самому можно всегда.", "own.photoPick": "Сделать или выбрать фото", "own.photoBad": "Не удалось открыть изображение.", "own.needKey": "Для ИИ нужен бесплатный ключ Google. Он хранится только на этом телефоне.", "own.needFacts": "Сначала напиши заметки или вставь текст.", "own.needPhoto": "Сначала выбери фото.", "own.aiBtn": "Создать вопросы", "own.aiBusy": "ИИ пишет вопросы … (около 10–40 секунд)", "own.aiDone": "✓ Создано вопросов: {n} – просмотри и исправь, что не подходит.", "own.aiNone": "ИИ не выдал подходящих вопросов. Добавь больше заметок.", "own.add": "+ Написать вопрос самому", "own.q": "Вопрос {n}", "own.q.ph": "Вопрос", "own.right": "✓ Правильный ответ", "own.wrong": "Неправильный ответ", "own.qDel": "Удалить вопрос", "own.del": "Удалить квиз", "own.delAsk": "Точно удалить этот квиз?", "own.save": "Сохранить", "own.discard": "Отменить изменения?", "own.errEmpty": "Добавь хотя бы один вопрос.", "own.errQ": "Вопрос {n}: введи вопрос, правильный и три неправильных ответа.", "own.errDup": "Вопрос {n}: четыре ответа должны различаться.", "own.pick": "Выбери свой квиз в разделе «Вопросы» или создай новый.", "own.untitled": "Мой квиз", "own.saved": "Сохранено ✓", "donate.btn": "Поддержать через PayPal", "donate.txt": "Нравится Quiz-Party? Добровольные чаевые от {min} помогают развивать приложение. Спасибо!", "end.donTxt": "Quiz-Party делает один разработчик – без рекламы и сбора данных. Любая поддержка помогает.", "pro.hostFull": "{name} не может войти: бесплатно до {n} игроков, с Pro до 12.", "diff.auto": "Автоматически", "pro.feature": "Это функция Pro. Её открывает ключ Pro.", "ev.title": "Квиз-вечер с раундами", "ev.on": "Несколько раундов на разные темы", "ev.add": "+ Добавить раунд", "ev.hint": "После каждого раунда – промежуточный счёт. Число в «Вопросы» выше – на один раунд.", "ev.catHint": "Для квиз-вечера темы раундов задаются ниже.", "ev.round": "Раунд {n}", "ev.perRound": "на раунд", "ev.need2": "Для квиз-вечера нужно минимум два раунда с темой.", "ev.noDuel": "Квиз-вечер работает во всех режимах, кроме дуэли.", "ev.short": "Квиз-вечер ({n} раундов)", "ev.intro": "Добро пожаловать на квиз-вечер! Раундов: {n}: {cats}. Начинаем раунд 1: {cat}.", "ev.head": "Раунд {n}/{of}", "ev.break": "Раунд {n} окончен! {lead} Дальше раунд {m}: {cat}.", "ev.score": "У тебя {p} очков.", "ev.tie": "Ничья.", "ev.lead": "Лидирует {name}: {p} очков.", "auto.up": "Вы молодцы – теперь будет сложнее ({d}).", "auto.down": "Вопросы станут чуть легче ({d}).", "sm.title": "ИИ-ведущий", "sm.on": "Ведущий проводит игру", "sm.hint": "Приветствует игроков по имени, комментирует каждый ответ и в конце произносит речь для победителя. Лучше всего с озвучкой.", "sm.pro": "ИИ-ведущий входит в Quiz-Party Pro.", "sm.needKey": "Ведущему нужен ключ Gemini – настрой его в «Вопросы».", "ex.btn": "Объясни подробнее", "ex.wait": "ИИ пишет объяснение …", "ex.close": "Закрыть", "ex.gone": "Для этого вопроса объяснения больше нет.", "ex.pro": "Объяснения доступны, если у ведущего есть Quiz-Party Pro.", "ex.fail": "Объяснение не получилось.", "kw.ready": "ИИ настроен", "kw.readyTxt": "Твой ключ сохранён на этом телефоне.", "kw.change": "Изменить", "kw.title": "Настроить ИИ – один раз, около 2 минут", "kw.intro": "Бесплатно. Нужен только аккаунт Google.", "kw.s1": "Войти в Google", "kw.s1t": "Открой Google AI Studio и войди в аккаунт Google. В первый раз прими условия.", "kw.s2": "Создать и скопировать ключ", "kw.s2t": "Нажми <b>«Create API key»</b>. Если спросят: выбери проект или создай новый. Затем нажми <b>значок копирования</b> у ключа.", "kw.s3": "Вставить сюда и проверить", "kw.s3t": "Вернись в приложение, нажми «Вставить», затем «Проверить и сохранить ключ».", "kw.safe": "🔒 Ключ хранится только на этом телефоне. Не передавай его и не показывай на скриншотах.", "kw.adv": "Дополнительно: модель ИИ", "pro.free": "Бесплатно: вопросы ИИ на любую тему (со своим ключом Gemini) по возрасту, встроенные вопросы и свои квизы – до {q} вопросов и {p} игроков. Pro: до {q2} вопросов и {p2} игроков, ИИ-ведущий, квиз-вечер с раундами, авто-сложность, «Объясни подробнее» и квизы ИИ из заметок, текста или фото."},
+  es: {"own.hint": "Tu propio quiz, p. ej. para un cumpleaños: escribe las preguntas tú o deja que la IA las cree.", "own.new": "+ Crear quiz nuevo", "own.none": "Aún no tienes quiz propio – ¡crea el primero!", "own.edit": "Editar", "own.count": "{n} preguntas", "own.title": "Quiz propio", "own.name": "Nombre del quiz", "own.name.ph": "p. ej. 80 cumpleaños de la abuela", "own.aiTitle": "Crear preguntas con IA", "own.modeFacts": "Notas", "own.modeText": "Texto", "own.modePhoto": "Foto", "own.hint.facts": "Escribe unas notas sobre una persona, un grupo o un evento – la IA crea preguntas con ellas.", "own.hint.text": "Pega un texto, p. ej. apuntes o un artículo – la IA crea un quiz.", "own.hint.photo": "Fotografía una página, un cuaderno, un cartel o una carta – la IA crea un quiz.", "own.ph.facts": "p. ej. la abuela Eva cumple 80, 3 hijos, vive en Sevilla desde 1970, fue maestra, le encantan las rosas …", "own.ph.text": "Pega aquí el texto …", "own.ph.photo": "", "own.proOnly": "Crear preguntas con IA (de notas, texto o foto) es parte de Quiz-Party Pro. Escribir preguntas tú mismo siempre es posible.", "own.photoPick": "Hacer o elegir una foto", "own.photoBad": "No se pudo abrir la imagen.", "own.needKey": "La IA necesita una clave gratuita de Google. Se queda solo en este móvil.", "own.needFacts": "Primero escribe unas notas o pega un texto.", "own.needPhoto": "Primero elige una foto.", "own.aiBtn": "Crear preguntas", "own.aiBusy": "La IA escribe tus preguntas … (unos 10–40 segundos)", "own.aiDone": "✓ {n} preguntas creadas – revísalas y cambia lo que no encaje.", "own.aiNone": "La IA no dio preguntas útiles. Prueba con más notas.", "own.add": "+ Escribir pregunta", "own.q": "Pregunta {n}", "own.q.ph": "Pregunta", "own.right": "✓ Respuesta correcta", "own.wrong": "Respuesta incorrecta", "own.qDel": "Borrar pregunta", "own.del": "Borrar quiz", "own.delAsk": "¿Seguro que quieres borrar este quiz?", "own.save": "Guardar", "own.discard": "¿Descartar cambios?", "own.errEmpty": "Añade al menos una pregunta.", "own.errQ": "Pregunta {n}: escribe la pregunta, la correcta y tres incorrectas.", "own.errDup": "Pregunta {n}: las cuatro respuestas deben ser distintas.", "own.pick": "Elige un quiz propio en «Preguntas» o crea uno.", "own.untitled": "Mi quiz", "own.saved": "Guardado ✓", "donate.btn": "Apoyar con PayPal", "donate.txt": "¿Te gusta Quiz-Party? Una propina voluntaria desde {min} ayuda a seguir mejorando la app. ¡Gracias!", "end.donTxt": "Quiz-Party lo hace un solo desarrollador, sin anuncios ni recopilación de datos. Cada apoyo ayuda.", "pro.hostFull": "{name} no pudo unirse: gratis hasta {n} jugadores, con Pro hasta 12.", "diff.auto": "Automática", "pro.feature": "Es una función Pro. Se desbloquea con una clave Pro.", "ev.title": "Noche de quiz por rondas", "ev.on": "Varias rondas con temas distintos", "ev.add": "+ Añadir ronda", "ev.hint": "Tras cada ronda hay una clasificación. El número de «Preguntas» de arriba es por ronda.", "ev.catHint": "En la noche de quiz eliges abajo el tema de cada ronda.", "ev.round": "Ronda {n}", "ev.perRound": "por ronda", "ev.need2": "La noche de quiz necesita al menos dos rondas con tema.", "ev.noDuel": "La noche de quiz funciona en todos los modos salvo el duelo.", "ev.short": "Noche de quiz ({n} rondas)", "ev.intro": "¡Bienvenidos a la noche de quiz! {n} rondas: {cats}. Empezamos con la ronda 1: {cat}.", "ev.head": "Ronda {n}/{of}", "ev.break": "¡Fin de la ronda {n}! {lead} Sigue la ronda {m}: {cat}.", "ev.score": "Tienes {p} puntos.", "ev.tie": "Hay empate.", "ev.lead": "Va en cabeza {name} con {p} puntos.", "auto.up": "¡Lo hacéis genial! Ahora será más difícil ({d}).", "auto.down": "Las preguntas serán algo más fáciles ({d}).", "sm.title": "Presentador IA", "sm.on": "El presentador conduce el juego", "sm.hint": "Saluda a los jugadores por su nombre, comenta cada respuesta con una frase y al final da un discurso al ganador. Mejor con «Leer en voz alta».", "sm.pro": "El presentador IA es parte de Quiz-Party Pro.", "sm.needKey": "El presentador necesita una clave de Gemini – configúrala en «Preguntas».", "ex.btn": "Explícamelo mejor", "ex.wait": "La IA está escribiendo una explicación …", "ex.close": "Cerrar", "ex.gone": "Ya no hay explicación para esta pregunta.", "ex.pro": "Las explicaciones están disponibles si el anfitrión tiene Quiz-Party Pro.", "ex.fail": "La explicación no funcionó.", "kw.ready": "La IA está lista", "kw.readyTxt": "Tu clave está guardada en este móvil.", "kw.change": "Cambiar", "kw.title": "Configurar la IA – una vez, unos 2 minutos", "kw.intro": "Gratis. Solo necesitas una cuenta de Google.", "kw.s1": "Entrar en Google", "kw.s1t": "Abre Google AI Studio e inicia sesión con tu cuenta de Google. La primera vez acepta las condiciones.", "kw.s2": "Crear y copiar la clave", "kw.s2t": "Toca <b>«Create API key»</b>. Si lo pide: elige un proyecto o deja que cree uno. Luego toca el <b>icono de copiar</b> junto a la clave.", "kw.s3": "Pegarla aquí y probar", "kw.s3t": "Vuelve a esta app, toca «Pegar» y luego «Probar y guardar clave».", "kw.safe": "🔒 La clave se queda solo en este móvil. No la compartas ni la muestres en capturas.", "kw.adv": "Avanzado: modelo de IA", "pro.free": "Gratis: preguntas de IA sobre cualquier tema (con tu clave de Gemini), adaptadas a la edad, preguntas integradas y quizzes propios – hasta {q} preguntas y {p} jugadores. Pro: hasta {q2} preguntas y {p2} jugadores, presentador IA, noche de quiz por rondas, dificultad automática, «Explícamelo mejor» y quizzes con IA a partir de notas, texto o foto."},
+  fr: {"own.hint": "Ton propre quiz, p. ex. pour un anniversaire : écris les questions toi-même ou laisse l'IA les créer.", "own.new": "+ Créer un nouveau quiz", "own.none": "Pas encore de quiz perso – crée le premier !", "own.edit": "Modifier", "own.count": "{n} questions", "own.title": "Mon quiz", "own.name": "Nom du quiz", "own.name.ph": "p. ex. 80 ans de mamie", "own.aiTitle": "Créer des questions avec l'IA", "own.modeFacts": "Notes", "own.modeText": "Texte", "own.modePhoto": "Photo", "own.hint.facts": "Écris quelques notes sur une personne, un groupe ou un événement – l'IA en fait des questions.", "own.hint.text": "Colle un texte, p. ex. un cours ou un article – l'IA en fait un quiz.", "own.hint.photo": "Photographie une page de livre, un cahier, un panneau ou un menu – l'IA en fait un quiz.", "own.ph.facts": "p. ex. Mamie Ève fête ses 80 ans, 3 enfants, vit à Lyon depuis 1970, était institutrice, adore les roses …", "own.ph.text": "Colle le texte ici …", "own.ph.photo": "", "own.proOnly": "Créer des questions avec l'IA (notes, texte ou photo) fait partie de Quiz-Party Pro. Écrire tes questions toi-même reste toujours possible.", "own.photoPick": "Prendre ou choisir une photo", "own.photoBad": "Impossible d'ouvrir l'image.", "own.needKey": "L'IA a besoin d'une clé Google gratuite. Elle reste uniquement sur ce téléphone.", "own.needFacts": "Écris d'abord quelques notes ou colle un texte.", "own.needPhoto": "Choisis d'abord une photo.", "own.aiBtn": "Créer les questions", "own.aiBusy": "L'IA écrit tes questions … (environ 10–40 secondes)", "own.aiDone": "✓ {n} questions créées – relis-les et corrige ce qui ne va pas.", "own.aiNone": "L'IA n'a pas fourni de questions utilisables. Essaie avec plus de notes.", "own.add": "+ Écrire une question", "own.q": "Question {n}", "own.q.ph": "Question", "own.right": "✓ Bonne réponse", "own.wrong": "Mauvaise réponse", "own.qDel": "Supprimer la question", "own.del": "Supprimer le quiz", "own.delAsk": "Vraiment supprimer ce quiz ?", "own.save": "Enregistrer", "own.discard": "Abandonner les modifications ?", "own.errEmpty": "Ajoute au moins une question.", "own.errQ": "Question {n} : saisis la question, la bonne réponse et trois mauvaises.", "own.errDup": "Question {n} : les quatre réponses doivent être différentes.", "own.pick": "Choisis un quiz perso dans « Questions » ou crées-en un.", "own.untitled": "Mon quiz", "own.saved": "Enregistré ✓", "donate.btn": "Soutenir avec PayPal", "donate.txt": "Tu aimes Quiz-Party ? Un pourboire volontaire dès {min} aide à faire évoluer l'appli. Merci !", "end.donTxt": "Quiz-Party est créé par un seul développeur – sans pub ni collecte de données. Chaque soutien aide.", "pro.hostFull": "{name} n'a pas pu rejoindre : gratuit jusqu'à {n} joueurs, avec Pro jusqu'à 12.", "diff.auto": "Automatique", "pro.feature": "C'est une fonction Pro. Une clé Pro la débloque.", "ev.title": "Soirée quiz en manches", "ev.on": "Plusieurs manches sur différents thèmes", "ev.add": "+ Ajouter une manche", "ev.hint": "Après chaque manche, un classement intermédiaire. Le nombre de « Questions » ci-dessus est par manche.", "ev.catHint": "Pour une soirée quiz, tu choisis le thème de chaque manche ci-dessous.", "ev.round": "Manche {n}", "ev.perRound": "par manche", "ev.need2": "Une soirée quiz demande au moins deux manches avec un thème.", "ev.noDuel": "La soirée quiz marche dans tous les modes sauf le duel.", "ev.short": "Soirée quiz ({n} manches)", "ev.intro": "Bienvenue à la soirée quiz ! {n} manches : {cats}. On commence par la manche 1 : {cat}.", "ev.head": "Manche {n}/{of}", "ev.break": "Fin de la manche {n} ! {lead} Place à la manche {m} : {cat}.", "ev.score": "Tu as {p} points.", "ev.tie": "C'est l'égalité.", "ev.lead": "{name} mène avec {p} points.", "auto.up": "Vous êtes forts – ça devient plus dur ({d}).", "auto.down": "Les questions deviennent un peu plus faciles ({d}).", "sm.title": "Animateur IA", "sm.on": "L'animateur présente la partie", "sm.hint": "Salue les joueurs par leur nom, commente chaque réponse d'une petite phrase et fait un discours au gagnant. Idéal avec « Lire à voix haute ».", "sm.pro": "L'animateur IA fait partie de Quiz-Party Pro.", "sm.needKey": "L'animateur a besoin d'une clé Gemini – configure-la dans « Questions ».", "ex.btn": "Explique-moi", "ex.wait": "L'IA écrit une explication …", "ex.close": "Fermer", "ex.gone": "Il n'y a plus d'explication pour cette question.", "ex.pro": "Les explications sont disponibles si l'hôte a Quiz-Party Pro.", "ex.fail": "L'explication n'a pas fonctionné.", "kw.ready": "L'IA est prête", "kw.readyTxt": "Ta clé est enregistrée sur ce téléphone.", "kw.change": "Changer", "kw.title": "Configurer l'IA – une fois, environ 2 minutes", "kw.intro": "Gratuit. Il suffit d'un compte Google.", "kw.s1": "Se connecter à Google", "kw.s1t": "Ouvre Google AI Studio et connecte-toi avec ton compte Google. La première fois, accepte les conditions.", "kw.s2": "Créer et copier la clé", "kw.s2t": "Touche <b>« Create API key »</b>. Si demandé : choisis un projet ou laisse-le en créer un. Puis touche l'<b>icône copier</b> à côté de la clé.", "kw.s3": "La coller ici et tester", "kw.s3t": "Reviens dans l'appli, touche « Coller » puis « Tester et enregistrer la clé ».", "kw.safe": "🔒 La clé reste uniquement sur ce téléphone. Ne la partage pas et ne la montre pas sur des captures.", "kw.adv": "Avancé : modèle d'IA", "pro.free": "Gratuit : questions IA sur tous les sujets (avec ta clé Gemini), adaptées à l'âge, questions intégrées et tes propres quiz – jusqu'à {q} questions et {p} joueurs. Pro : jusqu'à {q2} questions et {p2} joueurs, animateur IA, soirée quiz en manches, difficulté automatique, « Explique-moi » et quiz IA à partir de notes, d'un texte ou d'une photo."},
+  it: {"own.hint": "Il tuo quiz, ad es. per un compleanno: scrivi tu le domande o lascia che le crei l'IA.", "own.new": "+ Crea nuovo quiz", "own.none": "Ancora nessun quiz personale – crea il primo!", "own.edit": "Modifica", "own.count": "{n} domande", "own.title": "Quiz personale", "own.name": "Nome del quiz", "own.name.ph": "es. 80 anni della nonna", "own.aiTitle": "Crea domande con l'IA", "own.modeFacts": "Appunti", "own.modeText": "Testo", "own.modePhoto": "Foto", "own.hint.facts": "Scrivi qualche appunto su una persona, un gruppo o un evento – l'IA ne fa domande.", "own.hint.text": "Incolla un testo, ad es. materiale di studio o un articolo – l'IA ne fa un quiz.", "own.hint.photo": "Fotografa una pagina, un quaderno, un cartello o un menu – l'IA ne fa un quiz.", "own.ph.facts": "es. nonna Eva compie 80 anni, 3 figli, vive a Milano dal 1970, era maestra, ama le rose …", "own.ph.text": "Incolla qui il testo …", "own.ph.photo": "", "own.proOnly": "Creare domande con l'IA (da appunti, testo o foto) fa parte di Quiz-Party Pro. Scrivere domande da te è sempre possibile.", "own.photoPick": "Scatta o scegli una foto", "own.photoBad": "Impossibile aprire l'immagine.", "own.needKey": "L'IA ha bisogno di una chiave Google gratuita. Resta solo su questo telefono.", "own.needFacts": "Prima scrivi qualche appunto o incolla un testo.", "own.needPhoto": "Prima scegli una foto.", "own.aiBtn": "Crea domande", "own.aiBusy": "L'IA scrive le tue domande … (circa 10–40 secondi)", "own.aiDone": "✓ {n} domande create – controllale e cambia ciò che non va.", "own.aiNone": "L'IA non ha dato domande utili. Prova con più appunti.", "own.add": "+ Scrivi una domanda", "own.q": "Domanda {n}", "own.q.ph": "Domanda", "own.right": "✓ Risposta giusta", "own.wrong": "Risposta sbagliata", "own.qDel": "Elimina domanda", "own.del": "Elimina quiz", "own.delAsk": "Eliminare davvero questo quiz?", "own.save": "Salva", "own.discard": "Annullare le modifiche?", "own.errEmpty": "Aggiungi almeno una domanda.", "own.errQ": "Domanda {n}: inserisci la domanda, la risposta giusta e tre sbagliate.", "own.errDup": "Domanda {n}: le quattro risposte devono essere diverse.", "own.pick": "Scegli un quiz personale in «Domande» o creane uno.", "own.untitled": "Il mio quiz", "own.saved": "Salvato ✓", "donate.btn": "Sostieni con PayPal", "donate.txt": "Ti piace Quiz-Party? Una mancia volontaria da {min} aiuta a migliorare l'app. Grazie!", "end.donTxt": "Quiz-Party è fatto da un solo sviluppatore – senza pubblicità né raccolta dati. Ogni sostegno aiuta.", "pro.hostFull": "{name} non è potuto entrare: gratis fino a {n} giocatori, con Pro fino a 12.", "diff.auto": "Automatica", "pro.feature": "È una funzione Pro. La sblocchi con una chiave Pro.", "ev.title": "Serata quiz a manche", "ev.on": "Più manche con temi diversi", "ev.add": "+ Aggiungi manche", "ev.hint": "Dopo ogni manche c'è una classifica parziale. Il numero in «Domande» sopra vale per manche.", "ev.catHint": "Nella serata quiz scegli qui sotto il tema di ogni manche.", "ev.round": "Manche {n}", "ev.perRound": "per manche", "ev.need2": "La serata quiz richiede almeno due manche con un tema.", "ev.noDuel": "La serata quiz funziona in tutte le modalità tranne il duello.", "ev.short": "Serata quiz ({n} manche)", "ev.intro": "Benvenuti alla serata quiz! {n} manche: {cats}. Si parte con la manche 1: {cat}.", "ev.head": "Manche {n}/{of}", "ev.break": "Fine della manche {n}! {lead} Ora la manche {m}: {cat}.", "ev.score": "Hai {p} punti.", "ev.tie": "È parità.", "ev.lead": "In testa c'è {name} con {p} punti.", "auto.up": "Siete bravissimi – ora si fa più difficile ({d}).", "auto.down": "Le domande diventano un po' più facili ({d}).", "sm.title": "Presentatore IA", "sm.on": "Il presentatore conduce il gioco", "sm.hint": "Saluta i giocatori per nome, commenta ogni risposta con una battuta e alla fine fa un discorso per il vincitore. Ideale con «Leggi ad alta voce».", "sm.pro": "Il presentatore IA fa parte di Quiz-Party Pro.", "sm.needKey": "Il presentatore ha bisogno di una chiave Gemini – impostala in «Domande».", "ex.btn": "Spiegamelo meglio", "ex.wait": "L'IA sta scrivendo una spiegazione …", "ex.close": "Chiudi", "ex.gone": "Per questa domanda non c'è più una spiegazione.", "ex.pro": "Le spiegazioni ci sono se l'host ha Quiz-Party Pro.", "ex.fail": "La spiegazione non è riuscita.", "kw.ready": "L'IA è pronta", "kw.readyTxt": "La tua chiave è salvata su questo telefono.", "kw.change": "Cambia", "kw.title": "Configura l'IA – una volta, circa 2 minuti", "kw.intro": "Gratis. Serve solo un account Google.", "kw.s1": "Accedi a Google", "kw.s1t": "Apri Google AI Studio e accedi con il tuo account Google. La prima volta accetta le condizioni.", "kw.s2": "Crea e copia la chiave", "kw.s2t": "Tocca <b>«Create API key»</b>. Se richiesto: scegli un progetto o lascia crearne uno nuovo. Poi tocca l'<b>icona copia</b> accanto alla chiave.", "kw.s3": "Incollala qui e prova", "kw.s3t": "Torna nell'app, tocca «Incolla» e poi «Prova e salva la chiave».", "kw.safe": "🔒 La chiave resta solo su questo telefono. Non condividerla e non mostrarla negli screenshot.", "kw.adv": "Avanzate: modello IA", "pro.free": "Gratis: domande IA su qualsiasi tema (con la tua chiave Gemini), adatte all'età, domande integrate e quiz personali – fino a {q} domande e {p} giocatori. Pro: fino a {q2} domande e {p2} giocatori, presentatore IA, serata quiz a manche, difficoltà automatica, «Spiegamelo meglio» e quiz IA da appunti, testo o foto."},
+  tr: {"own.hint": "Kendi quizin, örneğin bir doğum günü için: soruları kendin yaz ya da yapay zekâya hazırlat.", "own.new": "+ Yeni quiz oluştur", "own.none": "Henüz kendi quizin yok – ilkini oluştur!", "own.edit": "Düzenle", "own.count": "{n} soru", "own.title": "Kendi quizin", "own.name": "Quizin adı", "own.name.ph": "örn. Babaannemin 80. yaşı", "own.aiTitle": "Yapay zekâ ile soru oluştur", "own.modeFacts": "Notlar", "own.modeText": "Metin", "own.modePhoto": "Fotoğraf", "own.hint.facts": "Bir kişi, grup veya etkinlik hakkında birkaç not yaz – yapay zekâ bunlardan soru hazırlar.", "own.hint.text": "Bir metin yapıştır, örn. ders notu veya makale – yapay zekâ quiz hazırlar.", "own.hint.photo": "Bir kitap sayfasının, defterin, tabelanın veya menünün fotoğrafını çek – yapay zekâ quiz hazırlar.", "own.ph.facts": "örn. Eva nine 80 yaşında, 3 çocuğu var, 1970'den beri İzmir'de yaşıyor, öğretmendi, gülleri sever …", "own.ph.text": "Metni buraya yapıştır …", "own.ph.photo": "", "own.proOnly": "Yapay zekâ ile soru oluşturma (notlardan, metinden veya fotoğraftan) Quiz-Party Pro'da var. Soruları kendin yazmak her zaman mümkün.", "own.photoPick": "Fotoğraf çek veya seç", "own.photoBad": "Görüntü açılamadı.", "own.needKey": "Yapay zekâ için Google'dan ücretsiz bir anahtar gerekir. Sadece bu telefonda kalır.", "own.needFacts": "Önce birkaç not yaz veya metin yapıştır.", "own.needPhoto": "Önce bir fotoğraf seç.", "own.aiBtn": "Soruları oluştur", "own.aiBusy": "Yapay zekâ soruları yazıyor … (yaklaşık 10–40 saniye)", "own.aiDone": "✓ {n} soru oluşturuldu – göz at ve uymayanı değiştir.", "own.aiNone": "Yapay zekâ kullanılabilir soru vermedi. Daha fazla notla dene.", "own.add": "+ Soruyu kendin yaz", "own.q": "Soru {n}", "own.q.ph": "Soru", "own.right": "✓ Doğru cevap", "own.wrong": "Yanlış cevap", "own.qDel": "Soruyu sil", "own.del": "Quizi sil", "own.delAsk": "Bu quiz gerçekten silinsin mi?", "own.save": "Kaydet", "own.discard": "Değişiklikler atılsın mı?", "own.errEmpty": "En az bir soru ekle.", "own.errQ": "Soru {n}: soruyu, doğru cevabı ve üç yanlış cevabı gir.", "own.errDup": "Soru {n}: dört cevap birbirinden farklı olmalı.", "own.pick": "„Sorular“ bölümünde kendi quizini seç veya yeni oluştur.", "own.untitled": "Quizim", "own.saved": "Kaydedildi ✓", "donate.btn": "PayPal ile destekle", "donate.txt": "Quiz-Party'yi sevdin mi? {min} ve üzeri gönüllü bir bahşiş uygulamanın gelişmesine yardım eder. Teşekkürler!", "end.donTxt": "Quiz-Party'yi tek bir geliştirici yapıyor – reklamsız, veri toplamadan. Her destek yardımcı olur.", "pro.hostFull": "{name} katılamadı: ücretsiz sürümde {n} oyuncu, Pro ile 12'ye kadar.", "diff.auto": "Otomatik", "pro.feature": "Bu bir Pro özelliği. Bir Pro anahtarıyla açılır.", "ev.title": "Turlu quiz gecesi", "ev.on": "Farklı konularda birkaç tur", "ev.add": "+ Tur ekle", "ev.hint": "Her turdan sonra ara sonuç gösterilir. Yukarıdaki „Sorular“ sayısı tur başınadır.", "ev.catHint": "Quiz gecesinde her turun konusunu aşağıda belirlersin.", "ev.round": "Tur {n}", "ev.perRound": "tur başına", "ev.need2": "Quiz gecesi için konusu olan en az iki tur gerekir.", "ev.noDuel": "Quiz gecesi düello hariç tüm modlarda çalışır.", "ev.short": "Quiz gecesi ({n} tur)", "ev.intro": "Quiz gecesine hoş geldiniz! {n} tur: {cats}. 1. tur ile başlıyoruz: {cat}.", "ev.head": "Tur {n}/{of}", "ev.break": "{n}. tur bitti! {lead} Sırada {m}. tur: {cat}.", "ev.score": "{p} puanın var.", "ev.tie": "Eşitlik var.", "ev.lead": "{p} puanla önde {name} var.", "auto.up": "Çok iyisiniz – şimdi zorlaşıyor ({d}).", "auto.down": "Sorular biraz kolaylaşıyor ({d}).", "sm.title": "Yapay zekâ sunucu", "sm.on": "Sunucu oyunu yönetsin", "sm.hint": "Oyuncuları adlarıyla selamlar, her cevaba espriyle yorum yapar ve sonunda kazanan için konuşma yapar. En güzeli „Sesli oku“ ile.", "sm.pro": "Yapay zekâ sunucu Quiz-Party Pro'nun parçası.", "sm.needKey": "Sunucu için Gemini anahtarı gerekir – „Sorular“ bölümünde ayarla.", "ex.btn": "Bana daha iyi anlat", "ex.wait": "Yapay zekâ bir açıklama yazıyor …", "ex.close": "Kapat", "ex.gone": "Bu soru için artık açıklama yok.", "ex.pro": "Açıklamalar, host Quiz-Party Pro kullanıyorsa vardır.", "ex.fail": "Açıklama oluşturulamadı.", "kw.ready": "Yapay zekâ hazır", "kw.readyTxt": "Anahtarın bu telefonda kayıtlı.", "kw.change": "Değiştir", "kw.title": "Yapay zekâyı kur – bir kez, yaklaşık 2 dakika", "kw.intro": "Ücretsiz. Sadece bir Google hesabı gerekir.", "kw.s1": "Google'a giriş yap", "kw.s1t": "Google AI Studio'yu aç ve Google hesabınla giriş yap. İlk seferde koşulları onayla.", "kw.s2": "Anahtar oluştur ve kopyala", "kw.s2t": "<b>„Create API key“</b> düğmesine dokun. Sorulursa bir proje seç ya da yenisini oluşturt. Sonra anahtarın yanındaki <b>kopyala simgesine</b> dokun.", "kw.s3": "Buraya yapıştır ve test et", "kw.s3t": "Uygulamaya dön, „Yapıştır“a ve ardından „Anahtarı test et ve kaydet“e dokun.", "kw.safe": "🔒 Anahtar sadece bu telefonda kalır. Kimseyle paylaşma, ekran görüntülerinde gösterme.", "kw.adv": "Gelişmiş: yapay zekâ modeli", "pro.free": "Ücretsiz: her konuda yaşa uygun yapay zekâ soruları (kendi Gemini anahtarınla), hazır sorular ve kendi quizlerin – en fazla {q} soru ve {p} oyuncu. Pro: en fazla {q2} soru ve {p2} oyuncu, yapay zekâ sunucu, turlu quiz gecesi, otomatik zorluk, „Bana daha iyi anlat“ ve notlardan, metinden veya fotoğraftan yapay zekâ quizleri."},
+  ar: {"own.hint": "اختبارك الخاص، مثلاً لعيد ميلاد: اكتب الأسئلة بنفسك أو دع الذكاء الاصطناعي ينشئها.", "own.new": "+ إنشاء اختبار جديد", "own.none": "لا يوجد اختبار خاص بعد – أنشئ أول اختبار!", "own.edit": "تعديل", "own.count": "{n} أسئلة", "own.title": "اختبارك الخاص", "own.name": "اسم الاختبار", "own.name.ph": "مثلاً عيد ميلاد الجدة الثمانون", "own.aiTitle": "إنشاء أسئلة بالذكاء الاصطناعي", "own.modeFacts": "ملاحظات", "own.modeText": "نص", "own.modePhoto": "صورة", "own.hint.facts": "اكتب بعض الملاحظات عن شخص أو مجموعة أو مناسبة – وسيحوّلها الذكاء الاصطناعي إلى أسئلة.", "own.hint.text": "الصق نصاً، مثل مادة دراسية أو مقال – وسيصنع منه الذكاء الاصطناعي اختباراً.", "own.hint.photo": "صوّر صفحة كتاب أو دفتراً أو لافتة أو قائمة طعام – وسيصنع منها الذكاء الاصطناعي اختباراً.", "own.ph.facts": "مثلاً: الجدة إيفا تبلغ 80 عاماً، لديها 3 أبناء، تعيش في عمّان منذ 1970، كانت معلمة، تحب الورود …", "own.ph.text": "الصق النص هنا …", "own.ph.photo": "", "own.proOnly": "إنشاء الأسئلة بالذكاء الاصطناعي (من ملاحظات أو نص أو صورة) جزء من Quiz-Party Pro. يمكنك دائماً كتابة الأسئلة بنفسك.", "own.photoPick": "التقط صورة أو اخترها", "own.photoBad": "تعذّر فتح الصورة.", "own.needKey": "يحتاج الذكاء الاصطناعي إلى مفتاح مجاني من Google. يبقى على هذا الهاتف فقط.", "own.needFacts": "اكتب بعض الملاحظات أو الصق نصاً أولاً.", "own.needPhoto": "اختر صورة أولاً.", "own.aiBtn": "إنشاء الأسئلة", "own.aiBusy": "الذكاء الاصطناعي يكتب أسئلتك … (حوالي 10–40 ثانية)", "own.aiDone": "✓ تم إنشاء {n} أسئلة – راجعها وعدّل ما لا يناسب.", "own.aiNone": "لم يقدّم الذكاء الاصطناعي أسئلة صالحة. جرّب بملاحظات أكثر.", "own.add": "+ اكتب سؤالاً بنفسك", "own.q": "السؤال {n}", "own.q.ph": "السؤال", "own.right": "✓ الإجابة الصحيحة", "own.wrong": "إجابة خاطئة", "own.qDel": "حذف السؤال", "own.del": "حذف الاختبار", "own.delAsk": "هل تريد حذف هذا الاختبار فعلاً؟", "own.save": "حفظ", "own.discard": "تجاهل التغييرات؟", "own.errEmpty": "أضف سؤالاً واحداً على الأقل.", "own.errQ": "السؤال {n}: أدخل السؤال والإجابة الصحيحة وثلاث إجابات خاطئة.", "own.errDup": "السؤال {n}: يجب أن تختلف الإجابات الأربع.", "own.pick": "اختر اختباراً خاصاً في «الأسئلة» أو أنشئ واحداً.", "own.untitled": "اختباري", "own.saved": "تم الحفظ ✓", "donate.btn": "ادعم عبر PayPal", "donate.txt": "هل يعجبك Quiz-Party؟ إكرامية اختيارية من {min} تساعد في تطوير التطبيق. شكراً!", "end.donTxt": "يطوّر Quiz-Party مطوّر واحد – بلا إعلانات ولا جمع بيانات. كل دعم يساعد.", "pro.hostFull": "لم يتمكن {name} من الانضمام: النسخة المجانية حتى {n} لاعبين، ومع Pro حتى 12.", "diff.auto": "تلقائي", "pro.feature": "هذه ميزة Pro. يفتحها مفتاح Pro.", "ev.title": "أمسية اختبارات بجولات", "ev.on": "عدة جولات بمواضيع مختلفة", "ev.add": "+ إضافة جولة", "ev.hint": "بعد كل جولة تظهر النتيجة المؤقتة. العدد في «الأسئلة» أعلاه لكل جولة.", "ev.catHint": "في أمسية الاختبارات تحدد موضوع كل جولة في الأسفل.", "ev.round": "الجولة {n}", "ev.perRound": "لكل جولة", "ev.need2": "تحتاج أمسية الاختبارات إلى جولتين على الأقل بموضوع.", "ev.noDuel": "أمسية الاختبارات تعمل في كل الأنماط ما عدا المبارزة.", "ev.short": "أمسية اختبارات ({n} جولات)", "ev.intro": "أهلاً بكم في أمسية الاختبارات! {n} جولات: {cats}. نبدأ بالجولة 1: {cat}.", "ev.head": "الجولة {n}/{of}", "ev.break": "انتهت الجولة {n}! {lead} التالية الجولة {m}: {cat}.", "ev.score": "لديك {p} نقاط.", "ev.tie": "النتيجة متعادلة.", "ev.lead": "في الصدارة {name} بـ {p} نقاط.", "auto.up": "أنتم رائعون – الآن تصبح الأسئلة أصعب ({d}).", "auto.down": "ستصبح الأسئلة أسهل قليلاً ({d}).", "sm.title": "مقدّم بالذكاء الاصطناعي", "sm.on": "المقدّم يدير اللعبة", "sm.hint": "يرحّب باللاعبين بأسمائهم، ويعلّق على كل إجابة بعبارة طريفة، ويلقي كلمة للفائز في النهاية. الأجمل مع «القراءة بصوت عالٍ».", "sm.pro": "المقدّم بالذكاء الاصطناعي جزء من Quiz-Party Pro.", "sm.needKey": "يحتاج المقدّم إلى مفتاح Gemini – أعدّه في «الأسئلة».", "ex.btn": "اشرح لي أكثر", "ex.wait": "الذكاء الاصطناعي يكتب شرحاً …", "ex.close": "إغلاق", "ex.gone": "لم يعد هناك شرح لهذا السؤال.", "ex.pro": "تتوفر الشروح إذا كان لدى المضيف Quiz-Party Pro.", "ex.fail": "لم ينجح الشرح.", "kw.ready": "الذكاء الاصطناعي جاهز", "kw.readyTxt": "مفتاحك محفوظ على هذا الهاتف.", "kw.change": "تغيير", "kw.title": "إعداد الذكاء الاصطناعي – مرة واحدة، حوالي دقيقتين", "kw.intro": "مجاني. تحتاج فقط إلى حساب Google.", "kw.s1": "سجّل الدخول إلى Google", "kw.s1t": "افتح Google AI Studio وسجّل الدخول بحساب Google. في المرة الأولى وافق على الشروط.", "kw.s2": "أنشئ المفتاح وانسخه", "kw.s2t": "اضغط <b>«Create API key»</b>. إذا طُلب منك: اختر مشروعاً أو دعه ينشئ مشروعاً جديداً. ثم اضغط <b>رمز النسخ</b> بجانب المفتاح.", "kw.s3": "الصقه هنا واختبره", "kw.s3t": "عد إلى التطبيق واضغط «لصق» ثم «اختبار المفتاح وحفظه».", "kw.safe": "🔒 يبقى المفتاح على هذا الهاتف فقط. لا تشاركه ولا تُظهره في لقطات الشاشة.", "kw.adv": "متقدّم: نموذج الذكاء الاصطناعي", "pro.free": "مجاناً: أسئلة بالذكاء الاصطناعي في أي موضوع (بمفتاح Gemini الخاص بك) مناسبة للعمر، وأسئلة مدمجة واختباراتك الخاصة – حتى {q} أسئلة و{p} لاعبين. Pro: حتى {q2} سؤالاً و{p2} لاعباً، ومقدّم بالذكاء الاصطناعي، وأمسية اختبارات بجولات، وصعوبة تلقائية، و«اشرح لي أكثر»، واختبارات بالذكاء الاصطناعي من ملاحظات أو نص أو صورة."},
+  zh: {"own.hint": "你自己的测验，比如为生日准备：自己写问题，或让 AI 来生成。", "own.new": "+ 创建新测验", "own.none": "还没有自制测验——创建第一个吧！", "own.edit": "编辑", "own.count": "{n} 道题", "own.title": "自制测验", "own.name": "测验名称", "own.name.ph": "例如：奶奶的 80 岁生日", "own.aiTitle": "用 AI 生成问题", "own.modeFacts": "要点", "own.modeText": "文本", "own.modePhoto": "照片", "own.hint.facts": "写几条关于某个人、团体或活动的要点——AI 会把它们变成测验题。", "own.hint.text": "粘贴一段文本，例如学习资料或文章——AI 会生成测验。", "own.hint.photo": "拍一张书页、笔记本、标牌或菜单的照片——AI 会生成测验。", "own.ph.facts": "例如：伊娃奶奶 80 岁，3 个孩子，1970 年起住在上海，曾是老师，喜欢玫瑰 …", "own.ph.text": "在此粘贴文本 …", "own.ph.photo": "", "own.proOnly": "用 AI 生成问题（来自要点、文本或照片）属于 Quiz-Party Pro。自己写问题始终可用。", "own.photoPick": "拍照或选择照片", "own.photoBad": "无法打开图片。", "own.needKey": "AI 需要一个免费的 Google 密钥，它只保存在这部手机上。", "own.needFacts": "请先写几条要点或粘贴文本。", "own.needPhoto": "请先选择一张照片。", "own.aiBtn": "生成问题", "own.aiBusy": "AI 正在编写问题 …（约 10–40 秒）", "own.aiDone": "✓ 已生成 {n} 道题——快速检查并修改不合适的地方。", "own.aiNone": "AI 没有给出可用的问题。请尝试写更多要点。", "own.add": "+ 自己写一道题", "own.q": "第 {n} 题", "own.q.ph": "问题", "own.right": "✓ 正确答案", "own.wrong": "错误答案", "own.qDel": "删除问题", "own.del": "删除测验", "own.delAsk": "确定要删除这个测验吗？", "own.save": "保存", "own.discard": "放弃更改？", "own.errEmpty": "请至少添加一道题。", "own.errQ": "第 {n} 题：请填写问题、正确答案和三个错误答案。", "own.errDup": "第 {n} 题：四个答案必须互不相同。", "own.pick": "请在“问题”中选择一个自制测验或新建一个。", "own.untitled": "我的测验", "own.saved": "已保存 ✓", "donate.btn": "通过 PayPal 支持", "donate.txt": "喜欢 Quiz-Party 吗？{min} 起的自愿小费能帮助应用继续发展。谢谢！", "end.donTxt": "Quiz-Party 由一位开发者独立制作——无广告、不收集数据。每一份支持都有帮助。", "pro.hostFull": "{name} 无法加入：免费版最多 {n} 名玩家，Pro 最多 12 名。", "diff.auto": "自动", "pro.feature": "这是 Pro 功能，可用 Pro 密钥解锁。", "ev.title": "分轮测验之夜", "ev.on": "多轮，不同主题", "ev.add": "+ 添加一轮", "ev.hint": "每轮结束后显示中途比分。上方“问题”的数量为每轮题数。", "ev.catHint": "测验之夜的每轮主题在下方设置。", "ev.round": "第 {n} 轮", "ev.perRound": "每轮", "ev.need2": "测验之夜至少需要两轮主题。", "ev.noDuel": "测验之夜适用于除对决外的所有模式。", "ev.short": "测验之夜（{n} 轮）", "ev.intro": "欢迎来到测验之夜！共 {n} 轮：{cats}。第 1 轮开始：{cat}。", "ev.head": "第 {n}/{of} 轮", "ev.break": "第 {n} 轮结束！{lead}接下来是第 {m} 轮：{cat}。", "ev.score": "你有 {p} 分。", "ev.tie": "目前平局。", "ev.lead": "{name} 以 {p} 分领先。", "auto.up": "你们太厉害了——接下来会更难（{d}）。", "auto.down": "问题会变得简单一些（{d}）。", "sm.title": "AI 主持人", "sm.on": "由主持人主持游戏", "sm.hint": "叫出玩家的名字打招呼，用俏皮话点评每个答案，最后为获胜者致辞。配合“朗读”效果最佳。", "sm.pro": "AI 主持人属于 Quiz-Party Pro。", "sm.needKey": "主持人需要 Gemini 密钥——请在“问题”中设置。", "ex.btn": "给我详细讲讲", "ex.wait": "AI 正在写解释 …", "ex.close": "关闭", "ex.gone": "这道题已没有解释。", "ex.pro": "主持人拥有 Quiz-Party Pro 时才提供解释。", "ex.fail": "解释生成失败。", "kw.ready": "AI 已设置好", "kw.readyTxt": "你的密钥已保存在这部手机上。", "kw.change": "更改", "kw.title": "设置 AI——只需一次，约 2 分钟", "kw.intro": "免费。只需要一个 Google 账号。", "kw.s1": "登录 Google", "kw.s1t": "打开 Google AI Studio，用 Google 账号登录。首次使用时同意条款。", "kw.s2": "创建并复制密钥", "kw.s2t": "点按 <b>“Create API key”</b>。如有提示：选择一个项目或让它新建一个。然后点按密钥旁的<b>复制图标</b>。", "kw.s3": "粘贴到这里并测试", "kw.s3t": "回到本应用，点按“粘贴”，然后点按“测试并保存密钥”。", "kw.safe": "🔒 密钥只保存在这部手机上。不要分享，也不要出现在截图中。", "kw.adv": "高级：AI 模型", "pro.free": "免费：任意主题、适合年龄的 AI 问题（使用你自己的 Gemini 密钥）、内置问题和自制测验——最多 {q} 题、{p} 名玩家。Pro：最多 {q2} 题、{p2} 名玩家，AI 主持人、分轮测验之夜、自动难度、“给我详细讲讲”，以及用 AI 从要点、文本或照片生成测验。"},
+  ja: {"own.hint": "オリジナルクイズ（誕生日などに）：問題を自分で書くか、AIに作ってもらおう。", "own.new": "+ 新しいクイズを作成", "own.none": "オリジナルクイズはまだありません――最初の1つを作ろう！", "own.edit": "編集", "own.count": "{n}問", "own.title": "オリジナルクイズ", "own.name": "クイズ名", "own.name.ph": "例：おばあちゃんの80歳の誕生日", "own.aiTitle": "AIで問題を作成", "own.modeFacts": "メモ", "own.modeText": "テキスト", "own.modePhoto": "写真", "own.hint.facts": "人やグループ、イベントについてメモを書くと、AIがクイズにします。", "own.hint.text": "学習内容や記事などのテキストを貼り付けると、AIがクイズにします。", "own.hint.photo": "本のページ、ノート、看板、メニューを撮影すると、AIがクイズにします。", "own.ph.facts": "例：エヴァおばあちゃんは80歳、子ども3人、1970年から大阪在住、元教師、バラが好き …", "own.ph.text": "ここにテキストを貼り付け …", "own.ph.photo": "", "own.proOnly": "AIでの問題作成（メモ・テキスト・写真から）はQuiz-Party Proの機能です。自分で問題を書くのはいつでもできます。", "own.photoPick": "写真を撮る・選ぶ", "own.photoBad": "画像を開けませんでした。", "own.needKey": "AIにはGoogleの無料キーが必要です。キーはこのスマホにだけ保存されます。", "own.needFacts": "まずメモを書くかテキストを貼り付けてください。", "own.needPhoto": "まず写真を選んでください。", "own.aiBtn": "問題を作成", "own.aiBusy": "AIが問題を作成中 …（約10～40秒）", "own.aiDone": "✓ {n}問できました――ざっと確認して、合わないところを直してください。", "own.aiNone": "使える問題が作れませんでした。メモを増やしてみてください。", "own.add": "+ 自分で問題を書く", "own.q": "第{n}問", "own.q.ph": "問題", "own.right": "✓ 正解", "own.wrong": "不正解", "own.qDel": "問題を削除", "own.del": "クイズを削除", "own.delAsk": "このクイズを本当に削除しますか？", "own.save": "保存", "own.discard": "変更を破棄しますか？", "own.errEmpty": "問題を1つ以上追加してください。", "own.errQ": "第{n}問：問題、正解、不正解3つを入力してください。", "own.errDup": "第{n}問：4つの答えはすべて違う必要があります。", "own.pick": "「問題」でオリジナルクイズを選ぶか、新しく作ってください。", "own.untitled": "マイクイズ", "own.saved": "保存しました ✓", "donate.btn": "PayPalで応援する", "donate.txt": "Quiz-Partyを気に入ってくれましたか？{min}からの任意のチップがアプリ開発の支えになります。ありがとう！", "end.donTxt": "Quiz-Partyは一人の開発者が作っています――広告なし、データ収集なし。どんな応援も励みになります。", "pro.hostFull": "{name}は参加できませんでした：無料版は{n}人まで、Proなら12人まで。", "diff.auto": "自動", "pro.feature": "これはPro機能です。Proキーで解除できます。", "ev.title": "ラウンド制クイズナイト", "ev.on": "テーマ別に複数ラウンド", "ev.add": "+ ラウンドを追加", "ev.hint": "各ラウンドの後に途中経過が出ます。上の「問題」の数は1ラウンドあたりです。", "ev.catHint": "クイズナイトでは各ラウンドのテーマを下で決めます。", "ev.round": "ラウンド{n}", "ev.perRound": "1ラウンドあたり", "ev.need2": "クイズナイトにはテーマ付きのラウンドが2つ以上必要です。", "ev.noDuel": "クイズナイトは対決以外のすべてのモードで使えます。", "ev.short": "クイズナイト（{n}ラウンド）", "ev.intro": "クイズナイトへようこそ！全{n}ラウンド：{cats}。ラウンド1は{cat}から！", "ev.head": "ラウンド{n}/{of}", "ev.break": "ラウンド{n}終了！{lead}次はラウンド{m}：{cat}。", "ev.score": "{p}点です。", "ev.tie": "同点です。", "ev.lead": "{name}が{p}点でトップです。", "auto.up": "みんなすごい――ここから難しくなります（{d}）。", "auto.down": "問題を少しやさしくします（{d}）。", "sm.title": "AI司会者", "sm.on": "司会者がゲームを進行", "sm.hint": "プレイヤーを名前で迎え、答えごとにひと言コメントし、最後に優勝者へスピーチをします。「読み上げ」と一緒がおすすめ。", "sm.pro": "AI司会者はQuiz-Party Proの機能です。", "sm.needKey": "司会者にはGeminiキーが必要です――「問題」で設定してください。", "ex.btn": "もっと詳しく教えて", "ex.wait": "AIが解説を書いています …", "ex.close": "閉じる", "ex.gone": "この問題の解説はもうありません。", "ex.pro": "解説はホストがQuiz-Party Proのときに使えます。", "ex.fail": "解説を作れませんでした。", "kw.ready": "AIの設定は完了", "kw.readyTxt": "キーはこのスマホに保存されています。", "kw.change": "変更", "kw.title": "AIを設定――1回だけ、約2分", "kw.intro": "無料。GoogleアカウントだけあればOK。", "kw.s1": "Googleにログイン", "kw.s1t": "Google AI Studioを開き、Googleアカウントでログイン。初回は利用規約に同意します。", "kw.s2": "キーを作成してコピー", "kw.s2t": "<b>「Create API key」</b>をタップ。聞かれたらプロジェクトを選ぶか新規作成。新しいキーの横の<b>コピーアイコン</b>をタップ。", "kw.s3": "ここに貼り付けてテスト", "kw.s3t": "このアプリに戻り「貼り付け」、続けて「キーをテストして保存」をタップ。", "kw.safe": "🔒 キーはこのスマホにだけ保存されます。人に教えたり、スクリーンショットに写したりしないでください。", "kw.adv": "詳細：AIモデル", "pro.free": "無料：年齢に合わせたあらゆるテーマのAI問題（自分のGeminiキーで）、内蔵問題、オリジナルクイズ――最大{q}問・{p}人。Pro：最大{q2}問・{p2}人、AI司会者、ラウンド制クイズナイト、自動難易度、「もっと詳しく教えて」、メモ・テキスト・写真からのAIクイズ作成。"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
 const CORE_LANGS = ["de", "en"];
@@ -781,7 +828,6 @@ function proRender() {
   if (typeof installRender === "function") try { installRender(); } catch (e) {}
   const u = shopUrl();
   $("proBuy").classList.toggle("hidden", !u); if (u) { $("proBuy").href = u; $("proBuy").textContent = tr("pro.buy") + (shopPrice() ? " – " + shopPrice() : "") + " ↗"; }
-  $("gemProOnly").classList.add("hidden");   // KI-Fragen gibt es für alle (eigener Schlüssel)
   donateRender();
 }
 const $ = (id) => document.getElementById(id);
@@ -853,7 +899,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id, tab) { ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -1393,7 +1439,7 @@ async function keepAwake() {
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
 }
 
-if (params.has("debug")) window.__qp = { SND, TTS, get BANK() { return BANK; }, get CATS() { return cats(); }, get BANK_EN() { return BANK_EN; }, bankFor: (...a) => bankFor(...a), bankTake: (...a) => bankTake(...a), geminiQuestions: (...a) => geminiQuestions(...a), translateQs: (...a) => translateQs(...a), PIPER_VOICES, PIPER_DEFAULTS, voicesFor, piperVoice, piperSynth: (...a) => piperSynth(...a), piperUrl: (...a) => piperUrl(...a) };
+if (params.has("debug")) window.__qp = { SND, TTS, get PRO() { return PRO; }, get BANK() { return BANK; }, get CATS() { return cats(); }, get BANK_EN() { return BANK_EN; }, bankFor: (...a) => bankFor(...a), bankTake: (...a) => bankTake(...a), geminiQuestions: (...a) => geminiQuestions(...a), translateQs: (...a) => translateQs(...a), PIPER_VOICES, PIPER_DEFAULTS, voicesFor, piperVoice, piperSynth: (...a) => piperSynth(...a), piperUrl: (...a) => piperUrl(...a) };
 $("audioBanner").onclick = () => { actx(); resumeAudio(); setTimeout(audioState, 300); };
 
 /* ============================================================ Eingebaute Fragen */
@@ -1932,13 +1978,17 @@ function readCfg() {
     mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
     pub: $("pubRoom").checked, hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
     tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src, age: S.age, ownId: S.ownId || "",
+    sm: !!(S.sm && PRO.ok), evening: !!(S.ev && PRO.ok), evCats: (S.evCats || []).map(x => String(x || "").replace(/[<>]/g, "").trim().slice(0, 60)).filter(Boolean).slice(0, 6),
     voicePiper: $("voicePiper").value, piperSpeed: Number($("piperSpeed").value) || 1
   };
   if (c.source === "own") { const q = ownGet(c.ownId); if (q) c.category = q.name; }
+  if (c.evening && c.evCats[0]) c.category = c.evCats[0];
+  if (c.difficulty === "auto" && !PRO.ok) c.difficulty = "mittel";
   return c;
 }
 const S = load("zq_cfg", {}) || {};
-S.diff = DIFFS[S.difficulty] ? S.difficulty : "mittel"; S.mode = MODES[S.mode] ? S.mode : "buzzer"; S.type = S.type === "frei" ? "frei" : "mc";
+S.diff = DIFFS[S.difficulty] || S.difficulty === "auto" ? S.difficulty : "mittel";
+S.sm = !!S.sm; S.ev = !!S.evening; S.evCats = Array.isArray(S.evCats) && S.evCats.length >= 2 ? S.evCats.slice(0, 6) : null; S.mode = MODES[S.mode] ? S.mode : "buzzer"; S.type = S.type === "frei" ? "frei" : "mc";
 S.src = ["gemini", "bank", "own"].includes(S.source) ? S.source : (load("zq_key", "") ? "gemini" : "bank");
 S.age = ["kids", "juniors", "teens", "adults", "mixed"].includes(S.age) ? S.age : "adults";
 
@@ -1947,7 +1997,18 @@ function segRender(el, opts, cur, onPick) {
   $(el).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; onPick(b.dataset.k); };
 }
 function renderSetup() {
-  segRender("diffSeg", DIFFS, S.diff, k => { S.diff = k; renderSetup(); });
+  segRender("diffSeg", Object.assign({}, DIFFS, { auto: tr("diff.auto") + (PRO.ok ? "" : " ★") }), S.diff, k => { if (k === "auto" && !PRO.ok) return proNudge(); S.diff = k; renderSetup(); });
+  if (S.diff === "auto" && !PRO.ok) S.diff = "mittel";
+  // Pro-Funktionen: Quiz-Abend und Showmaster
+  if (!PRO.ok) { S.ev = false; S.sm = false; }
+  if (!S.evCats) S.evCats = [$("cat").value || tr("cat.general"), tr("cat.history"), tr("cat.film")];
+  $("evOn").checked = S.ev; $("smOn").checked = S.sm;
+  $("evPro").classList.toggle("on", PRO.ok); $("smPro").classList.toggle("on", PRO.ok);
+  $("evBox").classList.toggle("hidden", !S.ev);
+  $("evCatHint").classList.toggle("hidden", !S.ev);
+  $("cat").classList.toggle("hidden", S.ev); $("catChips").classList.toggle("hidden", S.ev);
+  if (S.ev && !$("evList").contains(document.activeElement)) evRender();
+  $("smHint").textContent = tr(!PRO.ok ? "sm.pro" : hasGemKey() ? "sm.hint" : "sm.needKey");
   segRender("modeSeg", MODES, S.mode, k => { S.mode = k; renderSetup(); });
   segRender("typeSeg", { mc: tr("setup.typeMc"), frei: tr("setup.typeFree") }, S.type, k => { S.type = k; renderSetup(); });
   $("lanCard").classList.toggle("hidden", !NATIVE || !!H.ready);
@@ -1955,19 +2016,22 @@ function renderSetup() {
     segRender("lanSeg", { net: tr("lan.net"), local: tr("lan.local") }, LAN.mode, k => { LAN.mode = k; try { localStorage.setItem("zq_lan", k); } catch (e) {} renderSetup(); });
     $("lanHint").textContent = tr(LAN.mode === "local" ? "lan.localHint" : "lan.netHint");
   }
-  segRender("srcSeg", { gemini: tr("setup.srcGemini"), bank: tr("setup.srcBank"), own: tr("setup.srcOwn") }, S.src, k => { S.src = k; renderSetup(); });
+  segRender("srcSeg", { gemini: tr("setup.srcGemini"), bank: tr("setup.srcBank"), own: tr("setup.srcOwn") }, S.src, k => { S.src = k; if (k === "own") { ownListRender(); const q = ownGet(S.ownId); if (q) $("cat").value = q.name; } renderSetup(); });
   segRender("ageSeg", AGES(), S.age, k => { S.age = k; renderSetup(); });
   $("ownBox").style.display = S.src === "own" ? "flex" : "none";
   if (S.src === "own") ownListRender();
   $("modeHint").textContent = MODE_HINT[S.mode];
-  $("roundsHint").textContent = tr(S.mode === "reihum" ? "setup.perPlayer" : S.mode === "duell" ? "setup.perDuel" : "setup.total") + (PRO.ok ? "" : " · " + tr("pro.roundsFree", { n: FREE.questions }));
+  $("roundsHint").textContent = tr(S.ev ? "ev.perRound" : S.mode === "reihum" ? "setup.perPlayer" : S.mode === "duell" ? "setup.perDuel" : "setup.total") + (PRO.ok ? "" : " · " + tr("pro.roundsFree", { n: FREE.questions }));
   $("rounds").max = maxRounds(); if (Number($("rounds").value) > maxRounds()) $("rounds").value = maxRounds();
   proRender();
   $("geminiBox").style.display = S.src === "gemini" ? "flex" : "none";
+  if ($("keyWiz").parentNode !== $("ownKeyBox")) keyWizRender("");
   $("bankBox").style.display = S.src === "bank" ? "block" : "none";
   $("hostName").classList.toggle("hidden", !$("hostPlays").checked);
   const cv = qNorm($("cat").value);
-  $("catChips").innerHTML = cats().map(c => `<button type="button" class="chip ${qNorm(c) === cv ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  const isOwn = S.src === "own";
+  $("catChips").innerHTML = cats().map(c => `<button type="button" class="chip ${!isOwn && qNorm(c) === cv ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")
+    + ownAll().slice().reverse().map(q => `<button type="button" class="chip own ${isOwn && q.id === S.ownId ? "on" : ""}" data-own="${esc(q.id)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>${esc(q.name)}</button>`).join("");
 }
 function initSetup() {
   $("cat").value = S.category || tr("cat.general");
@@ -1986,8 +2050,24 @@ function initSetup() {
   $("turnSrv").value = load("zq_turn", "") || "";
   renderSetup();
 }
-$("catChips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; $("cat").value = b.dataset.c; renderSetup(); };
-$("cat").oninput = renderSetup;
+const srcNoOwn = () => { if (S.src === "own") S.src = hasGemKey() ? "gemini" : "bank"; };
+$("catChips").onclick = (e) => {
+  const o = e.target.closest("[data-own]");
+  if (o) { const q = ownGet(o.dataset.own); if (!q) return; S.src = "own"; S.ownId = q.id; $("cat").value = q.name; renderSetup(); return; }
+  const b = e.target.closest("[data-c]"); if (!b) return; srcNoOwn(); $("cat").value = b.dataset.c; renderSetup();
+};
+$("cat").oninput = () => { srcNoOwn(); renderSetup(); };
+function proNudge() { toast(tr("pro.feature")); $("proCard").open = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
+function evRender() {
+  $("catList").innerHTML = cats().map(c => `<option value="${esc(c)}">`).join("");
+  $("evList").innerHTML = S.evCats.map((c, i) => `<div class="evr"><span>${esc(tr("ev.round", { n: i + 1 }))}</span><input type="text" maxlength="60" list="catList" data-ev="${i}" value="${esc(c)}"><button type="button" data-evdel="${i}" aria-label="×" ${S.evCats.length <= 2 ? "disabled style=\"opacity:.3\"" : ""}>✕</button></div>`).join("");
+  $("bEvAdd").classList.toggle("hidden", S.evCats.length >= 6);
+}
+$("evOn").onchange = () => { if (!PRO.ok) { $("evOn").checked = false; return proNudge(); } S.ev = $("evOn").checked; if (S.ev && S.src === "own") S.src = hasGemKey() ? "gemini" : "bank"; renderSetup(); evRender(); };
+$("smOn").onchange = () => { if (!PRO.ok) { $("smOn").checked = false; return proNudge(); } S.sm = $("smOn").checked; renderSetup(); };
+$("evList").oninput = (e) => { const i = e.target.dataset.ev; if (i != null) S.evCats[Number(i)] = e.target.value; };
+$("evList").onclick = (e) => { const b = e.target.closest("[data-evdel]"); if (!b || S.evCats.length <= 2) return; S.evCats.splice(Number(b.dataset.evdel), 1); evRender(); };
+$("bEvAdd").onclick = () => { if (S.evCats.length >= 6) return; const used = S.evCats.map(qNorm); S.evCats.push(cats().find(c => !used.includes(qNorm(c))) || ""); evRender(); const l = $("evList").querySelectorAll("input"); l[l.length - 1].focus(); };
 $("hostPlays").onchange = renderSetup;
 document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
   const want = (Number($("rounds").value) || 5) + Number(b.dataset.step);
@@ -2031,7 +2111,7 @@ async function runDiagnose(key) {
     put(tr("diag.models", { list: tm.slice(0, 6).join(", ") || tr("diag.none") }));
     try {
       await gemini('Answer only as JSON: {"ok":true}', "Answer only with JSON.", 25000, 150000);
-      report("text"); put(tr("diag.answers", { m: load("zq_autoModel", "") }));
+      report("text"); put(tr("diag.answers", { m: load("zq_autoModel", "") })); KW.edit = false; fillLangSel(); keyWizRender($("keyWiz").parentNode === $("ownKeyBox") ? "own" : "");
       S.src = "gemini";
       // Echter Probelauf wie im Spiel: 3 Quizfragen zur eingestellten Kategorie
       put(tr("diag.probe", { cat: String($("cat").value || "").trim() || tr("cat.general") }));
@@ -2095,6 +2175,8 @@ $("bOpen").onclick = () => {
   const c = saveSetup();
   $("setupErr").textContent = "";
   if (c.hostPlays && !c.hostName) { $("setupErr").textContent = tr("setup.needName"); setTab("room"); $("hostName").focus(); return; }
+  if (c.evening && c.evCats.length < 2) { $("setupErr").textContent = tr("ev.need2"); setTab("quiz"); return; }
+  if (c.evening && c.mode === "duell") { $("setupErr").textContent = tr("ev.noDuel"); setTab("quiz"); return; }
   if (c.source === "own" && !ownGet(c.ownId)) { $("setupErr").textContent = tr("own.pick"); setTab("questions"); return; }
   if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = tr("setup.needKey"); setTab("questions"); return; }
   H.cfg = c; H.voice = c.tts;
@@ -2282,7 +2364,7 @@ function renderLobby() {
   $("lobbyCount").textContent = n ? tr("lobby.players", { n }) : tr("ui.lobbyCount");
   $("lobbyPlayers").innerHTML = n ? G.players.map((p, i) => `<span class="pl ${p.online ? "" : "offl"}">${avatar(p.name, i)}${esc(p.name)}${p.id === HOST_ID ? ` (Host)<button class="x" data-kick="${HOST_ID}" aria-label="×">×</button>` : `<button class="x" data-kick="${esc(p.id)}" aria-label="${esc(tr("lobby.kickAria", { name: p.name }))}">×</button>`}</span>`).join("") : `<span class="hint">${esc(tr("lobby.empty"))}</span>`;
   const c = H.cfg;
-  $("lobbyInfo").textContent = `${c.category} · ${DIFFS[c.difficulty]} · ${MODES[c.mode]} · ${c.type === "mc" ? "A–D" : tr("lobby.free")} · ` + tr(c.mode === "reihum" ? "lobby.nPerPlayer" : c.mode === "duell" ? "lobby.nPerDuel" : "lobby.nQuestions", { n: c.rounds }) + (n === 1 && c.mode !== "reihum" ? " · " + tr("lobby.soloTurns") : "");
+  $("lobbyInfo").textContent = `${c.evening ? tr("ev.short", { n: c.evCats.length }) + ": " + c.evCats.join(", ") : c.category} · ${DIFFS[c.difficulty] || tr("diff.auto")} · ${MODES[c.mode]} · ${c.type === "mc" ? "A–D" : tr("lobby.free")} · ` + tr(c.mode === "reihum" ? "lobby.nPerPlayer" : c.mode === "duell" ? "lobby.nPerDuel" : "lobby.nQuestions", { n: c.rounds }) + (n === 1 && c.mode !== "reihum" ? " · " + tr("lobby.soloTurns") : "");
   $("bStart").disabled = n < 1;
   const sb = $("selfBox"), showSelf = !c.hostPlays && G.phase === "lobby";
   if (showSelf && sb.classList.contains("hidden") && !$("selfName").value) $("selfName").value = c.hostName || (load("zq_cfg", {}) || {}).hostName || "";
@@ -2374,6 +2456,7 @@ function hostMsg(conn, d) {
   let pid = null; for (const [k, c] of H.conns) if (c === conn) pid = k;
   if (!pid) return;
   if (d.t === "answer") submit(pid, d.value, d.qid);
+  if (d.t === "explain") hostExplain(Number(d.qid)).then(r => { try { conn.send(Object.assign({ t: "explain", qid: d.qid }, r)); } catch (e) {} });
   else if (d.t === "leave") {
     H.conns.delete(pid);
     if (G.phase === "lobby") { G.players = G.players.filter(x => x.id !== pid); renderLobby(); }
@@ -2395,7 +2478,8 @@ function pub(forPid) {
   }
   return {
     phase: G.phase, code: H.code, you: forPid, spectator: !!G.spect.find(s => s.id === forPid),
-    cfg: { mode: G.mode || c.mode, type: c.type, category: c.category, difficulty: c.difficulty, rounds: c.rounds, answerSeconds: c.answerSeconds },
+    cfg: { mode: G.mode || c.mode, type: c.type, category: (evAt(G, Math.max(0, (G.qNo || 1) - 1)) || {}).cat || c.category, difficulty: G.auto ? AUTO_LV[G.auto.lvl] : c.difficulty, rounds: c.rounds, answerSeconds: c.answerSeconds },
+    ev: G.ev && G.qNo ? { n: evAt(G, G.qNo - 1).n, of: G.ev.cats.length } : null, auto: !!G.auto, sm: G.smLine || "", exOk: !!(PRO.ok && hasGemKey()),
     players: G.players.map(p => ({ id: p.id, name: p.name, score: p.score, online: p.id === HOST_ID ? true : !!p.online, out: G.eliminated.includes(p.id) })),
     qNo: G.qNo, total: G.total, msg: G.msg,
     cur: cur ? {
@@ -2457,6 +2541,13 @@ function startGame() {
     G.queue = order.slice(2);
   }
   if (c.source === "own") { const oq = ownGet(c.ownId); const n2 = oq ? ownPlayable(oq, c.type).length : 0; if (G.mode !== "duell" && n2) G.total = Math.min(G.total, n2); }
+  // Quiz-Abend: mehrere Runden mit eigenen Themen (nicht im Duell und nicht mit eigenem Quiz)
+  G.ev = c.evening && PRO.ok && G.mode !== "duell" && c.source !== "own" && c.evCats.length >= 2 ? { cats: c.evCats.slice(), per: G.total } : null;
+  if (G.ev) G.total = G.ev.per * G.ev.cats.length;
+  G.auto = c.difficulty === "auto" && PRO.ok ? { lvl: c.age === "kids" || c.age === "juniors" ? 0 : 1, hist: [] } : null;
+  G.hist = {}; H.exp = {};
+  G.sm = null; G.smLine = ""; G.smUsed = {};
+  H.smP = smOn() ? smPrep(c, G).catch(e => { console.warn("Showmaster", e); return null; }) : null;
   G.phase = "loading"; G.msg = c.source === "gemini" ? tr("gem.thinking") : tr("game.shuffling");
   if (c.source === "bank") {
     // Eingebaute Fragen gibt es nur zu den festen Themen – bei eigenen Kategorien deutlich sagen, was stattdessen kommt
@@ -2469,21 +2560,31 @@ function startGame() {
   }
   broadcast();
   const seq = G.seq;
-  const intro = tr("game.intro", { cat: c.category, diff: DIFFS[c.difficulty], mode: MODES[G.mode] });
+  const intro = G.ev ? tr("ev.intro", { n: G.ev.cats.length, cats: joinNames(G.ev.cats), cat: G.ev.cats[0] }) : tr("game.intro", { cat: c.category, diff: DIFFS[c.difficulty] || tr("diff.auto"), mode: MODES[G.mode] });
   let introDone = false, ready = false;
   const go = () => { if (H.G.seq === seq && introDone && ready) nextQuestion(); };
-  speak(intro, () => { introDone = true; go(); }, H.voice);
+  const doIntro = (t) => { if (H.G.seq !== seq) return; speak(t, () => { introDone = true; go(); }, H.voice); };
+  if (H.smP) {
+    // Showmaster: eigene Begrüßung, wenn sie rechtzeitig fertig ist (sonst die normale)
+    let fired = false;
+    const fire = (t) => { if (fired) return; fired = true; if (t) { G.smLine = t; broadcast(); } doIntro(t ? (G.ev ? intro + " " + t : t) : intro); };
+    H.smP.then(sm => { G.sm = sm; fire(sm && sm.intro); });
+    setTimeout(() => fire(), 9000);
+  } else doIntro(intro);
   // Sobald die erste Frage fertig geschrieben ist, geht es los – der Rest kommt währenddessen
   let started = false;
   const first = () => { if (started || H.G.seq !== seq) return; started = true; ready = true; prefetchNext(); go(); };
-  generate(Math.min(G.total + 2, 10), first).then(ok => {
+  generate(G.auto ? 3 : Math.min(G.total + 2, 10), first).then(ok => {
     if (H.G.seq !== seq) return;
     if (!ok && !started) { G.phase = "lobby"; G.msg = ""; show("sLobby"); renderLobby(); broadcast(); toast(tr("game.noQuestions")); return; }
     first(); refill();
   });
 }
 async function generate(count, onFirst) {
-  const G = H.G, c = H.cfg;
+  const G = H.G, c0 = H.cfg;
+  const rd = evAt(G, G.questions.length);
+  const c = Object.assign({}, c0, rd ? { category: rd.cat } : {}, G.auto ? { difficulty: AUTO_LV[G.auto.lvl] } : {});
+  if (rd) count = Math.max(1, Math.min(count, rd.left));
   if (G.genBusy) return false;
   G.genBusy = true;
   const gen = G.gen;
@@ -2556,11 +2657,20 @@ async function generate(count, onFirst) {
   G.questions.push(...got.filter(x => !x.pushed));
   return got.length > 0;
 }
+const AUTO_LV = ["leicht", "mittel", "schwer"];
+// Quiz-Abend: zu welcher Runde gehört Frage Nr. i (0-basiert)?
+function evAt(G, i) {
+  if (!G.ev) return null;
+  const r = Math.min(G.ev.cats.length - 1, Math.floor(i / G.ev.per));
+  return { n: r + 1, of: G.ev.cats.length, cat: G.ev.cats[r], left: (r + 1) * G.ev.per - i };
+}
+function smOn() { const c = H.cfg || {}; return !!(c.sm && PRO.ok && hasGemKey()); }
 function refill() {
   const G = H.G;
   if (G.genBusy || (G.genFails > 3 && Date.now() < GEM.downUntil)) return;
   const need = (G.mode === "duell" ? G.total + 4 : G.total) - G.questions.length;
   if (need <= 0 && (G.mode !== "duell" || G.questions.length - G.qNo >= 2)) return;
+  if (G.auto) { if (G.questions.length - G.qNo >= 2) return; return generate(Math.min(3, Math.max(1, need))); }
   generate(Math.max(3, Math.min(12, need > 0 ? need : 4)));
 }
 function nextQuestion() {
@@ -2586,7 +2696,8 @@ function nextQuestion() {
   else eligible = G.players.map(p => p.id);
   G.cur = Object.assign({}, next, { id: G.seq * 1000 + G.qNo, eligible, forPlayer, locked: [], answers: {}, resolved: false, endsAt: 0, running: false, dur: 0 });
   G.phase = "question"; G.reveal = null;
-  G.msg = "";
+  G.msg = ""; G.smLine = "";
+  G.hist[G.cur.id] = { q: next.question, a: c.type === "mc" ? next.options[next.correct] : next.answer, info: next.info || "", lang: next.lang || LANG };
   rememberQuestion(next, c.category);
   broadcast();
   const cur = G.cur;
@@ -2715,14 +2826,31 @@ function resolve(reason, pid) {
   else head = tr("rev.timeUp");
   const results = {};
   Object.entries(cur.answers).forEach(([id, a]) => { results[id] = { name: name(id), text: a.text, correct: !!a.correct }; });
-  G.reveal = { head, right, info: cur.info || "", results, reason, winner: reason === "richtig" ? pid : null };
+  G.reveal = { head, right, info: cur.info || "", results, reason, winner: reason === "richtig" ? pid : null, qid: cur.id };
+  // Automatische Schwierigkeit: Anteil richtiger Antworten der letzten Fragen
+  if (G.auto && reason !== "skip") {
+    const winN = G.mode === "alle" ? cur.eligible.filter(id => cur.answers[id] && cur.answers[id].correct).length : (reason === "richtig" ? 1 : 0);
+    const share = G.mode === "alle" ? winN / Math.max(1, cur.eligible.length) : winN;
+    G.auto.hist.push(share);
+    const h = G.auto.hist.slice(-3), avg = h.reduce((a, b) => a + b, 0) / h.length;
+    if (h.length >= 2 && avg >= 0.75 && G.auto.lvl < 2) { G.auto.lvl++; G.auto.hist = []; G.reveal.lvl = tr("auto.up", { d: DIFFS[AUTO_LV[G.auto.lvl]] }); }
+    else if (h.length >= 2 && avg <= 0.25 && G.auto.lvl > 0) { G.auto.lvl--; G.auto.hist = []; G.reveal.lvl = tr("auto.down", { d: DIFFS[AUTO_LV[G.auto.lvl]] }); }
+  }
+  // Showmaster: passender Spruch
+  G.smLine = "";
+  if (G.sm && reason !== "skip") {
+    const winners = G.mode === "alle" ? cur.eligible.filter(id => cur.answers[id] && cur.answers[id].correct) : (reason === "richtig" ? [pid] : []);
+    const kind = winners.length && winners.length === cur.eligible.length && cur.eligible.length > 1 ? "allRight" : winners.length ? "right" : reason === "falsch" ? "wrong" : "nobody";
+    G.smLine = smPick(kind, { name: winners.length ? joinNames(winners.map(name)) : name(pid) });
+  }
   G.msg = "";
   G.lastSound = sound; G.soundSeq = (G.soundSeq || 0) + 1;
   if (c.sfx && sound) sfx(sound);
   broadcast();
   const seq = G.seq;
   // KI-Stimme: die Lösung wurde schon beim Fragen erzeugt – sofort abspielbar (wer richtig lag, zeigen Bildschirm und Ton)
-  const say = revealSpeech(cur);   // wurde schon beim Fragen vorberechnet – sofort abspielbar
+  let say = revealSpeech(cur);   // wurde schon beim Fragen vorberechnet – sofort abspielbar
+  if (G.smLine) say = Array.isArray(say) ? say.concat([[G.smLine, LANG]]) : say + " " + G.smLine;
   G.revealWait = true;
   const next = () => { if (H.G.seq !== seq || H.G.cur !== cur || !G.revealWait) return; G.revealWait = false; afterQuestion(); };
   setTimeout(() => { if (H.G.seq === seq && H.G.cur === cur) speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500); }, H.voice); }, c.sfx && sound ? 1100 : 0);
@@ -2761,7 +2889,19 @@ function afterQuestion() {
     return nextQuestion();
   }
   if (G.qNo >= G.total) return finish();
+  if (G.ev && G.qNo % G.ev.per === 0) return roundBreak();
   nextQuestion();
+}
+function roundBreak() {
+  const G = H.G, seq = G.seq;
+  const done = G.qNo / G.ev.per, nx = evAt(G, G.qNo);
+  const list = G.players.slice().sort((a, b) => b.score - a.score), top = list[0];
+  const lead = list.length < 2 ? tr("ev.score", { p: top.score }) : list[1].score === top.score ? tr("ev.tie") : tr("ev.lead", { name: top.name, p: top.score });
+  G.phase = "loading"; G.cur = null;
+  G.msg = tr("ev.break", { n: done, lead, m: nx.n, cat: nx.cat });
+  G.smLine = G.sm ? smPick("round", { cat: nx.cat, name: top.name }) : "";
+  broadcast();
+  speak(G.smLine ? G.msg + " " + G.smLine : G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 1500 : 6000), H.voice);
 }
 function finish() {
   const G = H.G, c = H.cfg;
@@ -2780,11 +2920,18 @@ function finish() {
     G.winners = win;
     text = top === 0 ? tr("end.zero") : win.length > 1 ? trp("end.draw", top, { names: joinNames(win) }) : trp("end.win", top, { name: win[0] });
   }
-  G.msg = text;
+  G.msg = text; G.smLine = "";
   G.lastSound = "end"; G.soundSeq = (G.soundSeq || 0) + 1;
   if (c.sfx) sfx("end");
   broadcast();
-  speak(text, null, H.voice);
+  const seq = G.seq;
+  const speech = G.sm ? smSpeech(list).catch(() => "") : null;
+  speak(text, () => {
+    if (!speech) return;
+    let used = false;
+    const go = (t) => { if (used || H.G.seq !== seq || H.G.phase !== "end") return; used = true; if (!t) return; G.smLine = t; broadcast(); speak(t, null, H.voice); };
+    speech.then(go); setTimeout(() => go(""), 15000);
+  }, H.voice);
 }
 $("bNext").onclick = () => {
   const G = H.G; if (!G) return;
@@ -2938,6 +3085,7 @@ function playerMsg(d) {
   if (d.t === "err") { P.joined = false; return joinFail(d.msg); }
   if (d.t === "kicked") { try { sessionStorage.removeItem("zq_joined"); } catch (e) {} clearInterval(P.ping); P.kicked = true; P.joined = false; try { P.conn.close(); } catch (e) {} show("sJoin"); joinFail(tr("join.kicked")); return; }
   if (d.t === "msg") { toast(d.msg); return; }
+  if (d.t === "explain") { exShow(d); return; }
   if (d.t === "state") {
     if (!P.joined) { P.joined = true; $("bJoin").disabled = false; $("bJoin").textContent = tr("ui.bJoin"); try { sessionStorage.setItem("zq_joined", P.code); } catch (e) {} }
     P.s = d.s;
@@ -3079,8 +3227,10 @@ function renderGame(s, isHost) {
   // Kopfzeile
   const mode = s.cfg.mode;
   if (s.duel && mode === "duell") $("gHead").textContent = `${tr("view.duel")}: ${s.duel.a} ${s.duel.sa} : ${s.duel.sb} ${s.duel.b}`;
-  else $("gHead").textContent = s.total ? tr("view.qOf", { n: s.qNo, total: s.total }) : "";
-  $("gMode").textContent = `${s.cfg.category} · ${MODES[mode] || ""}` + (s.qsrc === "bank" ? " · " + tr("view.bankQ") : "");
+  else $("gHead").textContent = (s.ev ? tr("ev.head", { n: s.ev.n, of: s.ev.of }) + " · " : "") + (s.total ? tr("view.qOf", { n: s.qNo, total: s.total }) : "");
+  $("gMode").textContent = `${s.cfg.category} · ${MODES[mode] || ""}` + (s.auto ? " · " + (DIFFS[s.cfg.difficulty] || "") : "") + (s.qsrc === "bank" ? " · " + tr("view.bankQ") : "");
+  $("gSm").classList.toggle("hidden", !s.sm || s.phase === "lobby");
+  $("gSmTxt").textContent = s.sm || "";
   if (cur) {
     const isMine = playing && cur.eligible.includes(me);
     const locked = cur.locked.includes(me);
@@ -3133,7 +3283,9 @@ function renderGame(s, isHost) {
     const r = s.reveal;
     if (r && (s.phase === "reveal" || s.phase === "end")) {
       const res = Object.entries(r.results).map(([, a]) => `<span class="${a.correct ? "y" : "n"}">${esc(a.name)}: ${esc(a.text)}</span>`).join("");
-      $("gReveal").innerHTML = `<div style="font-weight:800;font-size:18px">${esc(r.head)}</div><div class="r">${esc(r.right)}</div>${r.info ? `<div class="i">${esc(r.info)}</div>` : ""}${res ? `<div class="res">${res}</div>` : ""}`;
+      $("gReveal").innerHTML = `<div style="font-weight:800;font-size:18px">${esc(r.head)}</div><div class="r">${esc(r.right)}</div>${r.info ? `<div class="i">${esc(r.info)}</div>` : ""}${res ? `<div class="res">${res}</div>` : ""}`
+        + (r.lvl ? `<div class="i" style="font-weight:700">${esc(r.lvl)}</div>` : "")
+        + (s.exOk && r.qid ? `<button type="button" class="btn small exb" data-ex="${r.qid}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><span>${esc(tr("ex.btn"))}</span></button>` : "");
       $("gReveal").classList.remove("hidden");
     } else $("gReveal").classList.add("hidden");
   } else { $("gOpts").innerHTML = ""; $("gFree").classList.add("hidden"); $("gTime").classList.add("hidden"); stopTick(); }
@@ -3184,6 +3336,74 @@ $("gOpts").onclick = (e) => {
   b.classList.add("pick");
   $("gOpts").querySelectorAll(".opt").forEach(x => x.disabled = true);
 };
+$("gReveal").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ex]"); if (!b) return;
+  const qid = Number(b.dataset.ex);
+  exShow({ qid, wait: true });
+  if (H.G) hostExplain(qid).then(r => exShow(Object.assign({ qid }, r)));
+  else if (P.conn && P.conn.open) P.conn.send({ t: "explain", qid });
+  else exShow({ qid, err: tr("net.noHost") });
+});
+// Erklärung als Blatt von unten – bleibt offen, auch wenn das Spiel weitergeht
+let exQid = null;
+function exShow(d) {
+  let sh = $("exSheet");
+  if (!d.wait && exQid !== d.qid) return;   // schon geschlossen
+  exQid = d.qid;
+  if (!sh) { sh = document.createElement("div"); sh.id = "exSheet"; sh.className = "sheet"; sh.onclick = (e) => { if (e.target === sh || e.target.closest("[data-close]")) { sh.remove(); exQid = null; } }; document.body.appendChild(sh); }
+  sh.innerHTML = `<div role="dialog" aria-modal="true"><div class="hint" style="font-weight:700"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg> ${esc(tr("ex.btn"))}</div>`
+    + (d.q ? `<div class="sq">${esc(d.q)}</div><div class="sa">✓ ${esc(d.a || "")}</div>` : "")
+    + (d.wait ? `<div class="spin" style="margin:10px auto"></div><div class="hint" style="text-align:center">${esc(tr("ex.wait"))}</div>` : d.err ? `<div class="err">${esc(d.err)}</div>` : `<div class="st">${esc(d.text || "")}</div>`)
+    + `<button type="button" class="btn" data-close>${esc(tr("ex.close"))}</button></div>`;
+}
+function hostExplain(qid) {
+  const G = H.G, h = G && G.hist && G.hist[qid];
+  if (!h) return Promise.resolve({ err: tr("ex.gone") });
+  if (!PRO.ok || !hasGemKey()) return Promise.resolve({ err: tr("ex.pro") });
+  H.exp = H.exp || {};
+  if (!H.exp[qid]) {
+    const langEn = (LANGS[h.lang] || LANGS.en).en, age = AGE_EN[(H.cfg || {}).age] || AGE_EN.adults;
+    H.exp[qid] = gemini(`Quiz question: "${h.q}"\nCorrect answer: "${h.a}"\n${h.info ? "Known fact: " + h.info + "\n" : ""}Explain in ${langEn}, for ${age}, in 3 to 5 short, lively sentences why this is the right answer, and add one surprising related fact. No markdown.\nAnswer only as JSON: {"text":"…"}`,
+      "You explain quiz answers clearly and correctly. If you are not sure about a detail, leave it out. Answer only with JSON.", 30000, 60000)
+      .then(d => ({ q: h.q, a: h.a, text: String((d && (d.text || d.explanation)) || "").trim().slice(0, 1200) || tr("ex.fail") }))
+      .catch(e => { delete H.exp[qid]; return { q: h.q, a: h.a, err: tr("ex.fail") + (e && e.message ? " (" + e.message + ")" : "") }; });
+  }
+  return H.exp[qid];
+}
+// ---------- KI-Showmaster: Sprüche einmal pro Spiel holen (spart Anfragen), Siegerrede am Ende
+async function smPrep(c, G) {
+  const langEn = LANGS[LANG] ? LANGS[LANG].en : "English", age = AGE_EN[c.age] || AGE_EN.adults;
+  const names = G.players.map(p => p.name);
+  const d = await gemini(`You are the charming, witty host of a live party quiz show. Speak ${langEn}. Audience: ${age}.\n`
+    + `Topic: ${G.ev ? G.ev.cats.join(", ") + " (one round per topic)" : c.category}. Players: ${names.join(", ")}.\n`
+    + `Write: intro = an energetic welcome in 2 short sentences that greets the players by name and names the topic.\n`
+    + `right = 8 different short one-liners (max 12 words) when {name} answered correctly.\nwrong = 8 when {name} answered wrong (kind, never mean).\n`
+    + `allRight = 4 when everybody was right.\nnobody = 6 when nobody got it right.\nround = 4 to announce the next round about {cat} (mention {cat}).\n`
+    + `Keep the placeholders {name} and {cat} literally. Family-friendly. Lines are read aloud, so no emojis.\n`
+    + `Answer only as JSON: {"intro":"…","right":["…"],"wrong":["…"],"allRight":["…"],"nobody":["…"],"round":["…"]}`,
+    "You write short, funny, warm lines for a quiz show host. Answer only with JSON.", 25000, 30000);
+  if (!d || typeof d !== "object") return null;
+  const clean = (a) => (Array.isArray(a) ? a : []).map(x => String(x || "").replace(/[<>*_#]/g, "").trim()).filter(x => x && x.length < 160);
+  const sm = { intro: String(d.intro || "").replace(/[<>*_#]/g, "").trim().slice(0, 300) };
+  ["right", "wrong", "allRight", "nobody", "round"].forEach(k => sm[k] = clean(d[k]));
+  return sm;
+}
+function smPick(kind, v) {
+  const G = H.G, list = (G.sm && G.sm[kind]) || [];
+  if (!list.length) return "";
+  G.smUsed[kind] = G.smUsed[kind] || [];
+  let free = list.map((_, i) => i).filter(i => !G.smUsed[kind].includes(i));
+  if (!free.length) { G.smUsed[kind] = []; free = list.map((_, i) => i); }
+  const i = free[Math.floor(Math.random() * free.length)]; G.smUsed[kind].push(i);
+  return list[i].replace(/\{name\}/g, v.name || "").replace(/\{cat\}/g, v.cat || "");
+}
+async function smSpeech(list) {
+  const c = H.cfg, langEn = LANGS[LANG] ? LANGS[LANG].en : "English", age = AGE_EN[c.age] || AGE_EN.adults;
+  const d = await gemini(`You are the host of a party quiz show, speaking ${langEn} to ${age}. The game is over. Final scores: ${list.map(p => p.name + " " + p.score).join(", ")} (of ${H.G.qNo} questions).\n`
+    + `Write a short, warm and funny closing speech (3 to 4 sentences, max 70 words): crown the winner, give the others a friendly shout-out, thank everyone. Read aloud, so no emojis or markdown.\nAnswer only as JSON: {"speech":"…"}`,
+    "You write warm, funny lines for a quiz show host. Answer only with JSON.", 20000, 25000);
+  return String((d && d.speech) || "").replace(/[<>*_#]/g, "").trim().slice(0, 600);
+}
 $("bFree").onclick = () => { const v = $("freeIn").value.trim(); if (!v) return; sendAnswer(v); $("gFree").classList.add("hidden"); };
 $("freeIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("bFree").click(); } };
 function sendAnswer(v) {
@@ -3195,7 +3415,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24a";
+const APP_VERSION = "2026-12-24b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -3358,7 +3578,7 @@ function ownListRender() {
 }
 $("ownList").onclick = (e) => {
   const ed = e.target.closest("[data-edit]"); if (ed) { ownOpen(ed.dataset.edit); return; }
-  const r = e.target.closest("[data-pick]"); if (r) { S.ownId = r.dataset.pick; ownListRender(); }
+  const r = e.target.closest("[data-pick]"); if (r) { S.ownId = r.dataset.pick; const q = ownGet(S.ownId); if (q) $("cat").value = q.name; renderSetup(); }
 };
 $("bOwnNew").onclick = () => ownOpen("");
 function ownOpen(id) {
@@ -3381,12 +3601,14 @@ function ownAiRender() {
   $("ownPhotoBox").classList.toggle("hidden", m !== "photo");
   $("ownAiPro").classList.toggle("on", PRO.ok);
   $("ownAiCard").classList.toggle("locked", !PRO.ok);
-  $("ownKeyBox").classList.toggle("hidden", !PRO.ok || hasGemKey());
+  const needKey = PRO.ok && !hasGemKey();
+  $("ownKeyBox").classList.toggle("hidden", !needKey);
+  if (needKey) keyWizRender("own");
 }
 function ownQsRender() {
   const qs = OWN.edit.qs;
   $("ownQs").innerHTML = qs.map((q, i) => `<div class="card oq" data-i="${i}">
-    <div class="oqh"><b>${esc(tr("own.q", { n: i + 1 }))}</b><button type="button" class="x" data-del="${i}" aria-label="${esc(tr("own.qDel"))}">🗑</button></div>
+    <div class="oqh"><b>${esc(tr("own.q", { n: i + 1 }))}</b><button type="button" class="x" data-del="${i}" aria-label="${esc(tr("own.qDel"))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div>
     <textarea rows="2" data-f="q" placeholder="${esc(tr("own.q.ph"))}">${esc(q.q || "")}</textarea>
     <input type="text" class="ok" data-f="0" maxlength="80" placeholder="${esc(tr("own.right"))}" value="${esc((q.o || [])[0] || "")}">
     ${[1, 2, 3].map(k => `<input type="text" data-f="${k}" maxlength="80" placeholder="${esc(tr("own.wrong"))}" value="${esc((q.o || [])[k] || "")}">`).join("")}
@@ -3410,7 +3632,8 @@ $("bOwnAdd").onclick = () => {
 $("bOwnBack").onclick = () => { if (OWN.dirty && !confirm(tr("own.discard"))) return; show("sSetup", "questions"); renderSetup(); };
 $("bOwnDel").onclick = () => {
   if (!confirm(tr("own.delAsk"))) return;
-  store("zq_own", ownAll().filter(q => q.id !== OWN.edit.id)); if (S.ownId === OWN.edit.id) S.ownId = "";
+  store("zq_own", ownAll().filter(q => q.id !== OWN.edit.id));
+  if (S.ownId === OWN.edit.id) { S.ownId = ""; if (!ownAll().length) { srcNoOwn(); $("cat").value = tr("cat.general"); } else { const q = ownAll().slice(-1)[0]; S.ownId = q.id; $("cat").value = q.name; } }
   show("sSetup", "questions"); renderSetup();
 };
 $("bOwnSave").onclick = () => {
@@ -3428,13 +3651,21 @@ $("bOwnSave").onclick = () => {
   const all = ownAll(), i = all.findIndex(q => q.id === ed.id), rec = { id: ed.id, name: ed.name, qs: ed.qs, t: Date.now() };
   if (i >= 0) all[i] = rec; else all.push(rec);
   store("zq_own", all);
-  S.ownId = ed.id; S.src = "own"; OWN.dirty = false;
+  S.ownId = ed.id; S.src = "own"; OWN.dirty = false; $("cat").value = ed.name;
   store("zq_cfg", Object.assign(load("zq_cfg", {}) || {}, { ownId: ed.id, source: "own" }));
   toast(tr("own.saved")); show("sSetup", "questions"); renderSetup();
 };
-// Schlüssel direkt im Editor eintragen (gleiches Feld wie in „Fragen“)
-$("ownKey").oninput = () => { const k = $("ownKey").value.replace(/\s+/g, ""); store("zq_key", k); $("gkey").value = k; fillLangSel(); };
-$("bOwnPaste").onclick = async () => { try { const t = String(await navigator.clipboard.readText() || "").replace(/\s+/g, ""); if (t) { $("ownKey").value = t; $("ownKey").oninput(); return; } } catch (e) {} $("ownKey").focus(); toast(tr("ui.keyPasteHint")); };
+// Schlüssel-Assistent: einer für beide Stellen („Fragen“ und Editor) – wird jeweils dorthin verschoben
+const KW = { edit: false };
+function keyWizRender(where) {
+  const box = $("keyWiz"), home = $("keyWizHome");
+  if (where === "own") { if (box.parentNode !== $("ownKeyBox")) $("ownKeyBox").appendChild(box); }
+  else if (box.parentNode !== home.parentNode || box.previousElementSibling !== home) home.after(box);
+  const has = hasGemKey();
+  $("keyOk").classList.toggle("hidden", !has || KW.edit);
+  $("keySteps").classList.toggle("hidden", has && !KW.edit);
+}
+$("bKeyChange").onclick = () => { KW.edit = true; keyWizRender($("keyWiz").parentNode === $("ownKeyBox") ? "own" : ""); $("gkey").focus(); };
 // Foto verkleinern (spart Datenmenge und Kontingent)
 $("ownPhoto").onchange = () => {
   const f = $("ownPhoto").files && $("ownPhoto").files[0]; if (!f) return;
@@ -3455,7 +3686,7 @@ $("bOwnAi").onclick = async () => {
   if (!PRO.ok) { msg.textContent = tr("own.proOnly"); $("proCard").open = true; return; }
   const src = $("ownFacts").value.trim();
   if (m === "photo" ? !OWN.photo : src.length < 10) { msg.textContent = tr(m === "photo" ? "own.needPhoto" : "own.needFacts"); return; }
-  if (!hasGemKey()) { $("ownKeyBox").classList.remove("hidden"); msg.textContent = tr("own.needKey"); return; }
+  if (!hasGemKey()) { ownAiRender(); msg.textContent = tr("own.needKey"); return; }
   const n = Number($("ownCount").value) || 10, langEn = LANGS[LANG] ? LANGS[LANG].en : "English", age = AGE_EN[S.age] || AGE_EN.adults;
   const what = m === "facts" ? `based ONLY on these notes about a person, group or event (do not invent facts that are not in the notes; if the notes run out, ask fun general questions closely related to their topics):\n"""${src.slice(0, 4000)}"""`
     : m === "text" ? `based ONLY on this text (use facts from the text, nothing else):\n"""${src.slice(0, 12000)}"""`
