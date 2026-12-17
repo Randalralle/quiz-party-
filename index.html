@@ -157,6 +157,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0
 .ep li{display:flex;gap:8px}.ep li::before{content:"✓";color:var(--ok);font-weight:900}
 .ep a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .ep .row a.btn{background:var(--card);color:var(--cink);border:2px solid var(--line)}
+textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--cink);font:inherit;font-size:16px;resize:vertical}
+#srcSeg{grid-template-columns:repeat(3,1fr)}#ownAiSeg{grid-template-columns:repeat(3,1fr)}#ageSeg{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}#srcSeg button{font-size:13.5px;padding:8px 4px}
+.ownrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--field);cursor:pointer}
+.ownrow.on{border-color:var(--selink);background:var(--sel)}
+.ownrow span{flex:1 1 auto;min-width:0}.ownrow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ownrow small{color:var(--mut)}
+.ownrow button{flex:0 0 auto;width:auto;min-height:38px;padding:6px 12px;font-size:14px}
+.oq{gap:8px}.oq .oqh{display:flex;align-items:center;justify-content:space-between}
+.oq input.ok{border-color:var(--ok)}
+.oq .x{background:none;border:0;color:var(--mut);font-size:18px;padding:4px 8px}
+#ownAiCard.locked textarea,#ownAiCard.locked #ownAiSeg{opacity:.55}
 .btn.gshare{display:flex;align-items:center;justify-content:center;gap:6px;background:#25d366;color:#fff;font-size:15px;padding:10px 6px;white-space:nowrap}
 .btn.gshare svg{flex:0 0 auto;width:20px;height:20px}
 #bApk{text-align:center}
@@ -313,6 +323,9 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div class="chips" id="catChips"></div>
       <label data-i18n="ui.t15" class="l">Schwierigkeit</label>
       <div class="seg" id="diffSeg"></div>
+      <label class="l" data-i18n="age.label">Für wen?</label>
+      <div class="seg" id="ageSeg"></div>
+      <div class="hint" data-i18n="age.hint">Die KI passt ihre Fragen an das Alter an.</div>
       <label class="l" for="rounds"><span data-i18n="ui.t16">Fragen</span> <span id="roundsHint" style="font-weight:400"></span></label>
       <div class="row" style="align-items:center">
         <button class="btn small" style="flex:0 0 52px" data-step="-1">−</button>
@@ -351,6 +364,11 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
         <button data-i18n="ui.diagCopy" class="btn small hidden" id="diagCopy">Bericht kopieren (für den Support)</button>
       </div>
       <div id="bankBox" class="hint"></div>
+      <div id="ownBox" style="display:none;flex-direction:column;gap:10px">
+        <div class="hint" data-i18n="own.hint">Dein eigenes Quiz, z. B. für einen Geburtstag: Schreib die Fragen selbst oder lass die KI sie erstellen.</div>
+        <div id="ownList" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button type="button" class="btn small blue" id="bOwnNew" data-i18n="own.new">+ Neues Quiz erstellen</button>
+      </div>
     </div>
     </div>
     <div class="tabp" data-tab="sound">
@@ -411,6 +429,39 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div class="setupbar">
       <div id="setupErr" class="err"></div>
       <div class="row"><button data-i18n="ui.bSetupBack" class="btn small" id="bSetupBack" style="flex:0 0 auto;width:auto;padding:8px 18px">Zurück</button><button data-i18n="ui.bOpen" class="btn go" id="bOpen" style="flex:1 1 auto">Raum öffnen</button></div>
+    </div>
+  </section>
+
+  <!-- Eigenes Quiz bearbeiten -->
+  <section id="sOwn" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <h2 data-i18n="own.title">Eigenes Quiz</h2>
+      <label class="l" for="ownName" data-i18n="own.name">Name des Quiz</label>
+      <input type="text" id="ownName" maxlength="60" data-i18n-ph="own.name.ph" placeholder="z. B. Omas 80. Geburtstag">
+    </div>
+    <div class="card" id="ownAiCard">
+      <h2 class="ih" style="margin:0"><i aria-hidden="true">✨</i><span data-i18n="own.aiTitle" style="flex:1 1 auto">Fragen mit KI erstellen</span><span class="pbadge" id="ownAiPro">Pro</span></h2>
+      <div class="seg" id="ownAiSeg"></div>
+      <div class="hint" id="ownAiHint"></div>
+      <textarea id="ownFacts" rows="5"></textarea>
+      <div id="ownPhotoBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;align-items:center">
+        <img id="ownPhotoImg" alt="" class="hidden" style="max-width:100%;max-height:240px;border-radius:12px">
+        <label class="btn small" style="display:flex;align-items:center;justify-content:center;width:100%"><span data-i18n="own.photoPick">📷 Foto aufnehmen oder auswählen</span><input type="file" id="ownPhoto" accept="image/*" style="display:none"></label>
+      </div>
+      <div id="ownKeyBox" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+        <div class="hint" data-i18n="own.needKey">Für die KI brauchst du einen kostenlosen Schlüssel von Google. Er bleibt nur auf diesem Handy.</div>
+        <a class="btn small go" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span data-i18n="ui.keyGet">Kostenlosen Schlüssel bei Google holen</span>&nbsp;↗</a>
+        <div style="display:flex;gap:8px"><input type="text" id="ownKey" data-i18n-ph="ui.gkey.ph" placeholder="Schlüssel hier einfügen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="btn small" id="bOwnPaste" data-i18n="ui.keyPaste">Einfügen</button></div>
+      </div>
+      <div class="row" style="align-items:center"><select id="ownCount" style="flex:0 0 auto;width:auto"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option></select><button type="button" class="btn small go" id="bOwnAi" data-i18n="own.aiBtn" style="flex:1 1 auto">Fragen erstellen</button></div>
+      <div class="hint" id="ownAiMsg" style="white-space:pre-line"></div>
+    </div>
+    <div id="ownQs" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button type="button" class="btn small" id="bOwnAdd" data-i18n="own.add">+ Frage selbst schreiben</button>
+    <button type="button" class="btn ghost small hidden" id="bOwnDel" data-i18n="own.del">Quiz löschen</button>
+    <div class="setupbar">
+      <div id="ownErr" class="err"></div>
+      <div class="row"><button type="button" class="btn small" id="bOwnBack" data-i18n="ui.bSetupBack" style="flex:0 0 auto;width:auto;padding:8px 18px">Zurück</button><button type="button" class="btn go" id="bOwnSave" data-i18n="own.save" style="flex:1 1 auto">Speichern</button></div>
     </div>
   </section>
 
@@ -630,6 +681,23 @@ Object.entries({
   zh: {"share.only": "分享应用"},
   ja: {"share.only": "アプリをシェア"},
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"setup.srcOwn": "Eigenes Quiz", "age.label": "Für wen?", "age.hint": "Die KI passt ihre Fragen an das Alter an.", "age.kids": "6–9 Jahre", "age.juniors": "10–13 Jahre", "age.teens": "Jugendliche", "age.adults": "Erwachsene", "age.mixed": "Ganze Familie", "own.hint": "Dein eigenes Quiz, z. B. für einen Geburtstag: Schreib die Fragen selbst oder lass die KI sie erstellen.", "own.new": "+ Neues Quiz erstellen", "own.none": "Noch kein eigenes Quiz – erstelle dein erstes!", "own.edit": "Bearbeiten", "own.count": "{n} Fragen", "own.title": "Eigenes Quiz", "own.name": "Name des Quiz", "own.name.ph": "z. B. Omas 80. Geburtstag", "own.aiTitle": "Fragen mit KI erstellen", "own.modeFacts": "Stichpunkte", "own.modeText": "Text", "own.modePhoto": "Foto", "own.hint.facts": "Schreib ein paar Stichpunkte über eine Person, eine Gruppe oder ein Ereignis – die KI macht Quizfragen daraus.", "own.hint.text": "Füge einen Text ein, z. B. Lernstoff oder einen Artikel – die KI macht ein Quiz daraus.", "own.hint.photo": "Fotografiere eine Buchseite, ein Heft, ein Schild oder eine Speisekarte – die KI macht ein Quiz daraus.", "own.ph.facts": "z. B. Oma Eva wird 80, 3 Kinder, wohnt seit 1970 in Köln, war Lehrerin, liebt Rosen und Kreuzworträtsel …", "own.ph.text": "Text hier einfügen …", "own.ph.photo": "", "own.proOnly": "Fragen mit KI erstellen (aus Stichpunkten, Text oder Foto) gibt es in Quiz-Party Pro. Fragen selbst schreiben kannst du immer.", "own.photoPick": "📷 Foto aufnehmen oder auswählen", "own.photoBad": "Das Bild konnte nicht geöffnet werden.", "own.needKey": "Für die KI brauchst du einen kostenlosen Schlüssel von Google. Er bleibt nur auf diesem Handy.", "own.needFacts": "Schreib zuerst ein paar Stichpunkte oder füge einen Text ein.", "own.needPhoto": "Wähle zuerst ein Foto aus.", "own.aiBtn": "Fragen erstellen", "own.aiBusy": "Die KI schreibt deine Fragen … (etwa 10–40 Sekunden)", "own.aiDone": "✓ {n} Fragen erstellt – schau sie kurz durch und ändere, was nicht passt.", "own.aiNone": "Die KI hat keine brauchbaren Fragen geliefert. Versuch es mit mehr Stichpunkten.", "own.add": "+ Frage selbst schreiben", "own.q": "Frage {n}", "own.q.ph": "Frage", "own.right": "✓ Richtige Antwort", "own.wrong": "Falsche Antwort", "own.qDel": "Frage löschen", "own.del": "Quiz löschen", "own.delAsk": "Dieses Quiz wirklich löschen?", "own.save": "Speichern", "own.discard": "Änderungen verwerfen?", "own.errEmpty": "Füge mindestens eine Frage hinzu.", "own.errQ": "Frage {n}: Bitte die Frage, die richtige und drei falsche Antworten eintragen.", "own.errDup": "Frage {n}: Die vier Antworten müssen sich unterscheiden.", "own.pick": "Wähle unter „Fragen“ ein eigenes Quiz aus oder erstelle eins.", "own.untitled": "Mein Quiz", "own.saved": "Gespeichert ✓"},
+  en: {"setup.srcOwn": "Own quiz", "age.label": "Who is playing?", "age.hint": "The AI adapts its questions to the age.", "age.kids": "Age 6–9", "age.juniors": "Age 10–13", "age.teens": "Teens", "age.adults": "Adults", "age.mixed": "Whole family", "own.hint": "Your own quiz, e.g. for a birthday: write the questions yourself or let the AI create them.", "own.new": "+ Create new quiz", "own.none": "No own quiz yet – create your first one!", "own.edit": "Edit", "own.count": "{n} questions", "own.title": "Own quiz", "own.name": "Quiz name", "own.name.ph": "e.g. Grandma's 80th birthday", "own.aiTitle": "Create questions with AI", "own.modeFacts": "Notes", "own.modeText": "Text", "own.modePhoto": "Photo", "own.hint.facts": "Write a few notes about a person, a group or an event – the AI turns them into quiz questions.", "own.hint.text": "Paste a text, e.g. study material or an article – the AI turns it into a quiz.", "own.hint.photo": "Take a photo of a book page, notebook, sign or menu – the AI turns it into a quiz.", "own.ph.facts": "e.g. Grandma Eva turns 80, 3 children, lives in Cologne since 1970, was a teacher, loves roses and crosswords …", "own.ph.text": "Paste text here …", "own.ph.photo": "", "own.proOnly": "Creating questions with AI (from notes, text or a photo) is part of Quiz-Party Pro. You can always write questions yourself.", "own.photoPick": "📷 Take or choose a photo", "own.photoBad": "The image could not be opened.", "own.needKey": "The AI needs a free key from Google. It stays on this phone only.", "own.needFacts": "First write a few notes or paste a text.", "own.needPhoto": "First choose a photo.", "own.aiBtn": "Create questions", "own.aiBusy": "The AI is writing your questions … (about 10–40 seconds)", "own.aiDone": "✓ {n} questions created – have a quick look and change anything that doesn't fit.", "own.aiNone": "The AI did not return usable questions. Try more notes.", "own.add": "+ Write a question yourself", "own.q": "Question {n}", "own.q.ph": "Question", "own.right": "✓ Correct answer", "own.wrong": "Wrong answer", "own.qDel": "Delete question", "own.del": "Delete quiz", "own.delAsk": "Really delete this quiz?", "own.save": "Save", "own.discard": "Discard changes?", "own.errEmpty": "Add at least one question.", "own.errQ": "Question {n}: please enter the question, the correct answer and three wrong answers.", "own.errDup": "Question {n}: the four answers must be different.", "own.pick": "Choose an own quiz under “Questions” or create one.", "own.untitled": "My quiz", "own.saved": "Saved ✓"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({
+  de: {"donate.btn": "Mit PayPal unterstützen", "donate.txt": "Dir gefällt Quiz-Party? Mit einem freiwilligen Trinkgeld ab {min} hilfst du, die App weiterzuentwickeln. Danke!", "end.donTxt": "Quiz-Party wird von einem einzelnen Entwickler gemacht – ohne Werbung und ohne Datensammelei. Jede Unterstützung hilft, dass es weitergeht.", "pro.free": "Gratis: KI-Fragen zu jedem Thema (mit deinem eigenen Gemini-Schlüssel), eingebaute Fragen und eigene Quizze – bis zu {q} Fragen und {p} Spieler. Pro: bis zu {q2} Fragen und {p2} Spieler und eigene Quizze per KI aus Stichpunkten, Text oder Foto.", "pro.hostFull": "{name} konnte nicht beitreten: Gratis sind {n} Spieler möglich, mit Pro bis zu 12.", "end.f1": "Quiz per KI aus Stichpunkten, Text oder Foto", "end.f3": "Kein Abo, keine Werbung"},
+  en: {"donate.btn": "Support with PayPal", "donate.txt": "Enjoying Quiz-Party? A voluntary tip from {min} helps keep the app growing. Thank you!", "end.donTxt": "Quiz-Party is made by a single developer – no ads, no data collection. Every bit of support helps keep it going.", "pro.free": "Free: AI questions on any topic (with your own Gemini key), built-in questions and your own quizzes – up to {q} questions and {p} players. Pro: up to {q2} questions and {p2} players, plus AI-made quizzes from notes, text or a photo.", "pro.hostFull": "{name} could not join: the free version allows {n} players, Pro up to 12.", "end.f1": "AI quizzes from notes, text or a photo", "end.f3": "No subscription, no ads"},
+  pl: {"setup.srcOwn": "Własny quiz", "age.label": "Dla kogo?", "age.hint": "AI dopasowuje pytania do wieku.", "age.kids": "6–9 lat", "age.juniors": "10–13 lat", "age.teens": "Nastolatki", "age.adults": "Dorośli", "age.mixed": "Cała rodzina", "pro.free": "Za darmo: pytania AI na każdy temat (z własnym kluczem Gemini), wbudowane pytania i własne quizy – do {q} pytań i {p} graczy. Pro: do {q2} pytań i {p2} graczy oraz quizy AI z notatek, tekstu lub zdjęcia."},
+  ru: {"setup.srcOwn": "Свой квиз", "age.label": "Для кого?", "age.hint": "ИИ подбирает вопросы по возрасту.", "age.kids": "6–9 лет", "age.juniors": "10–13 лет", "age.teens": "Подростки", "age.adults": "Взрослые", "age.mixed": "Вся семья", "pro.free": "Бесплатно: вопросы ИИ на любую тему (со своим ключом Gemini), встроенные вопросы и свои квизы – до {q} вопросов и {p} игроков. Pro: до {q2} вопросов и {p2} игроков и квизы от ИИ из заметок, текста или фото."},
+  es: {"setup.srcOwn": "Quiz propio", "age.label": "¿Para quién?", "age.hint": "La IA adapta las preguntas a la edad.", "age.kids": "6–9 años", "age.juniors": "10–13 años", "age.teens": "Adolescentes", "age.adults": "Adultos", "age.mixed": "Toda la familia", "pro.free": "Gratis: preguntas de IA sobre cualquier tema (con tu propia clave de Gemini), preguntas integradas y quizzes propios – hasta {q} preguntas y {p} jugadores. Pro: hasta {q2} preguntas y {p2} jugadores, y quizzes con IA a partir de notas, texto o una foto."},
+  fr: {"setup.srcOwn": "Mon quiz", "age.label": "Pour qui ?", "age.hint": "L'IA adapte les questions à l'âge.", "age.kids": "6–9 ans", "age.juniors": "10–13 ans", "age.teens": "Ados", "age.adults": "Adultes", "age.mixed": "Toute la famille", "pro.free": "Gratuit : questions IA sur tous les sujets (avec ta propre clé Gemini), questions intégrées et tes propres quiz – jusqu'à {q} questions et {p} joueurs. Pro : jusqu'à {q2} questions et {p2} joueurs, et des quiz IA à partir de notes, d'un texte ou d'une photo."},
+  it: {"setup.srcOwn": "Quiz personale", "age.label": "Per chi?", "age.hint": "L'IA adatta le domande all'età.", "age.kids": "6–9 anni", "age.juniors": "10–13 anni", "age.teens": "Ragazzi", "age.adults": "Adulti", "age.mixed": "Tutta la famiglia", "pro.free": "Gratis: domande IA su qualsiasi tema (con la tua chiave Gemini), domande integrate e quiz personali – fino a {q} domande e {p} giocatori. Pro: fino a {q2} domande e {p2} giocatori, e quiz IA da appunti, testo o foto."},
+  tr: {"setup.srcOwn": "Kendi quizin", "age.label": "Kimin için?", "age.hint": "Yapay zekâ soruları yaşa göre ayarlar.", "age.kids": "6–9 yaş", "age.juniors": "10–13 yaş", "age.teens": "Gençler", "age.adults": "Yetişkinler", "age.mixed": "Tüm aile", "pro.free": "Ücretsiz: her konuda yapay zekâ soruları (kendi Gemini anahtarınla), hazır sorular ve kendi quizlerin – en fazla {q} soru ve {p} oyuncu. Pro: en fazla {q2} soru ve {p2} oyuncu, ayrıca notlardan, metinden veya fotoğraftan yapay zekâ quizleri."},
+  ar: {"setup.srcOwn": "اختبارك الخاص", "age.label": "لمن؟", "age.hint": "يكيّف الذكاء الاصطناعي الأسئلة حسب العمر.", "age.kids": "6–9 سنوات", "age.juniors": "10–13 سنة", "age.teens": "مراهقون", "age.adults": "بالغون", "age.mixed": "العائلة كلها", "pro.free": "مجاناً: أسئلة بالذكاء الاصطناعي في أي موضوع (بمفتاح Gemini الخاص بك)، وأسئلة مدمجة واختباراتك الخاصة – حتى {q} أسئلة و{p} لاعبين. Pro: حتى {q2} سؤالاً و{p2} لاعباً، واختبارات بالذكاء الاصطناعي من ملاحظات أو نص أو صورة."},
+  zh: {"setup.srcOwn": "自制测验", "age.label": "给谁玩？", "age.hint": "AI 会根据年龄调整问题。", "age.kids": "6–9 岁", "age.juniors": "10–13 岁", "age.teens": "青少年", "age.adults": "成人", "age.mixed": "全家", "pro.free": "免费：任意主题的 AI 问题（使用你自己的 Gemini 密钥）、内置问题和自制测验——最多 {q} 题、{p} 名玩家。Pro：最多 {q2} 题、{p2} 名玩家，并可用 AI 从笔记、文本或照片生成测验。"},
+  ja: {"setup.srcOwn": "オリジナルクイズ", "age.label": "誰向け？", "age.hint": "AIが年齢に合わせて問題を作ります。", "age.kids": "6～9歳", "age.juniors": "10～13歳", "age.teens": "ティーン", "age.adults": "大人", "age.mixed": "家族みんな", "pro.free": "無料：どんなテーマでもAI問題（自分のGeminiキーで）、内蔵問題、オリジナルクイズ – 最大{q}問・{p}人。Pro：最大{q2}問・{p2}人、さらにメモ・文章・写真からAIでクイズ作成。"},
+}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Fragenkataloge gibt es auf Deutsch und Englisch. Andere Sprachen nur, wenn auf diesem Handy ein Gemini-Schlüssel
 // eingetragen ist – dann werden die eingebauten englischen Fragen live übersetzt (oder Gemini schreibt sie gleich in der Sprache).
 const CORE_LANGS = ["de", "en"];
@@ -652,6 +720,8 @@ const MODES = keyed(["reihum", "buzzer", "alle", "duell"], "mode.");
 const MODE_HINT = keyed(["reihum", "buzzer", "alle", "duell"], "modeHint.");
 const DIFFS = keyed(["leicht", "mittel", "schwer"], "diff.");
 // Für Gemini immer auf Englisch beschrieben (versteht es am besten)
+const AGE_EN = { kids: "children aged 6 to 9 – very simple words, short questions, topics children know (animals, fairy tales, school, cartoons); the difficulty setting is relative to this age", juniors: "children aged 10 to 13 – school knowledge, simple language", teens: "teenagers aged 14 to 17", adults: "adults", mixed: "a mixed group from children to grandparents – questions everyone can enjoy, no special knowledge needed" };
+const AGES = () => ({ kids: tr("age.kids"), juniors: tr("age.juniors"), teens: tr("age.teens"), adults: tr("age.adults"), mixed: tr("age.mixed") });
 const DIFF_EN = { leicht: "easy – for children from about 8 years and casual players", mittel: "medium – good general knowledge of adults", schwer: "hard – for quiz experts, including details and specialist knowledge" };
 const CAT_KEYS = ["general", "geo", "animals", "nature", "science", "tech", "history", "sport", "film", "art", "food", "language"];
 function cats(lang) { return CAT_KEYS.map(k => tr("cat." + k, null, lang)); }
@@ -711,7 +781,7 @@ function proRender() {
   if (typeof installRender === "function") try { installRender(); } catch (e) {}
   const u = shopUrl();
   $("proBuy").classList.toggle("hidden", !u); if (u) { $("proBuy").href = u; $("proBuy").textContent = tr("pro.buy") + (shopPrice() ? " – " + shopPrice() : "") + " ↗"; }
-  $("gemProOnly").classList.toggle("hidden", PRO.ok);
+  $("gemProOnly").classList.add("hidden");   // KI-Fragen gibt es für alle (eigener Schlüssel)
   donateRender();
 }
 const $ = (id) => document.getElementById(id);
@@ -783,7 +853,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id) { ["sHome", "sSetup", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); if (id === "sSetup") setTab("quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -1668,7 +1738,9 @@ async function withModels(kind, fn, budgetMs, opts) {
 }
 async function gemini(prompt, system, timeoutMs, budgetMs, opts) {
   return withModels("text", async (model, left) => {
-    const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 1 } };
+    const parts = [{ text: prompt }];
+    if (opts && opts.image) parts.push({ inline_data: { mime_type: opts.image.mime, data: opts.image.data } });
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 1 } };
     // Neue Modelle „denken“ lange nach – für Quizfragen unnötig. Flash-Modelle ohne langes Nachdenken (schneller);
     // kennt ein Modell die Einstellung nicht, einfach ohne noch einmal.
     const fast = /flash/.test(model) && !/(^|-)tts/.test(model) && !GEM.noThink[model];
@@ -1742,7 +1814,7 @@ async function geminiQuestions(count, cfg, already, onQ) {
     : `Spread the questions over different subtopics of the category and use these angles: ${shuffle(ANGLES).slice(0, 6).join(", ")}. At most two questions per angle.\n`;
   const prompt =
     `Create ${topics.length || n} new quiz questions. Write EVERYTHING (questions, options, answers, aliases, info) in ${langEn}.\n` +
-    `Category: ${cfg.category}\nDifficulty: ${DIFF_EN[cfg.difficulty] || DIFF_EN.mittel}\n` +
+    `Category: ${cfg.category}\nDifficulty: ${DIFF_EN[cfg.difficulty] || DIFF_EN.mittel}\nAudience: ${AGE_EN[cfg.age] || AGE_EN.adults}\n` +
     `Random number for this round: ${Math.floor(Math.random() * 1000000)} – use it to pick unusual, non-obvious topics.\n` +
     plan +
     "Avoid the standard questions found in every quiz (e.g. capital of France, largest animal, fastest animal).\n" +
@@ -1859,14 +1931,16 @@ function readCfg() {
     difficulty: S.diff, rounds: Math.max(1, Math.min(maxRounds(), Number($("rounds").value) || 5)),
     mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
     pub: $("pubRoom").checked, hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
-    tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src,
+    tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src, age: S.age, ownId: S.ownId || "",
     voicePiper: $("voicePiper").value, piperSpeed: Number($("piperSpeed").value) || 1
   };
+  if (c.source === "own") { const q = ownGet(c.ownId); if (q) c.category = q.name; }
   return c;
 }
 const S = load("zq_cfg", {}) || {};
 S.diff = DIFFS[S.difficulty] ? S.difficulty : "mittel"; S.mode = MODES[S.mode] ? S.mode : "buzzer"; S.type = S.type === "frei" ? "frei" : "mc";
-S.src = S.source === "gemini" || S.source === "bank" ? S.source : (load("zq_key", "") ? "gemini" : "bank");
+S.src = ["gemini", "bank", "own"].includes(S.source) ? S.source : (load("zq_key", "") ? "gemini" : "bank");
+S.age = ["kids", "juniors", "teens", "adults", "mixed"].includes(S.age) ? S.age : "adults";
 
 function segRender(el, opts, cur, onPick) {
   $(el).innerHTML = Object.entries(opts).map(([k, v]) => `<button type="button" data-k="${esc(k)}" class="${k === cur ? "on" : ""}">${esc(v)}</button>`).join("");
@@ -1881,7 +1955,10 @@ function renderSetup() {
     segRender("lanSeg", { net: tr("lan.net"), local: tr("lan.local") }, LAN.mode, k => { LAN.mode = k; try { localStorage.setItem("zq_lan", k); } catch (e) {} renderSetup(); });
     $("lanHint").textContent = tr(LAN.mode === "local" ? "lan.localHint" : "lan.netHint");
   }
-  segRender("srcSeg", { gemini: tr("setup.srcGemini") + (PRO.ok ? "" : " · Pro"), bank: tr("setup.srcBank") }, S.src, k => { S.src = k; renderSetup(); });
+  segRender("srcSeg", { gemini: tr("setup.srcGemini"), bank: tr("setup.srcBank"), own: tr("setup.srcOwn") }, S.src, k => { S.src = k; renderSetup(); });
+  segRender("ageSeg", AGES(), S.age, k => { S.age = k; renderSetup(); });
+  $("ownBox").style.display = S.src === "own" ? "flex" : "none";
+  if (S.src === "own") ownListRender();
   $("modeHint").textContent = MODE_HINT[S.mode];
   $("roundsHint").textContent = tr(S.mode === "reihum" ? "setup.perPlayer" : S.mode === "duell" ? "setup.perDuel" : "setup.total") + (PRO.ok ? "" : " · " + tr("pro.roundsFree", { n: FREE.questions }));
   $("rounds").max = maxRounds(); if (Number($("rounds").value) > maxRounds()) $("rounds").value = maxRounds();
@@ -2018,7 +2095,7 @@ $("bOpen").onclick = () => {
   const c = saveSetup();
   $("setupErr").textContent = "";
   if (c.hostPlays && !c.hostName) { $("setupErr").textContent = tr("setup.needName"); setTab("room"); $("hostName").focus(); return; }
-  if (c.source === "gemini" && !PRO.ok) { $("setupErr").textContent = tr("pro.geminiOnly"); $("proCard").open = true; $("proCard").scrollIntoView({ behavior: "smooth" }); return; }
+  if (c.source === "own" && !ownGet(c.ownId)) { $("setupErr").textContent = tr("own.pick"); setTab("questions"); return; }
   if (c.source === "gemini" && !load("zq_key", "")) { $("setupErr").textContent = tr("setup.needKey"); setTab("questions"); return; }
   H.cfg = c; H.voice = c.tts;
   if (c.tts) { const pv = piperVoice(voicePrefs().piper); if (pv) piperEnsure(pv).then(() => piperFetch(tr("game.go"), pv, c.piperSpeed).catch(() => {})).catch(e => toast(tr("voice.failed", { why: e.message }))); }   // laden und „aufwärmen“
@@ -2379,8 +2456,9 @@ function startGame() {
     G.duel = { players: order.slice(0, 2), scores: {}, asked: 0 };
     G.queue = order.slice(2);
   }
+  if (c.source === "own") { const oq = ownGet(c.ownId); const n2 = oq ? ownPlayable(oq, c.type).length : 0; if (G.mode !== "duell" && n2) G.total = Math.min(G.total, n2); }
   G.phase = "loading"; G.msg = c.source === "gemini" ? tr("gem.thinking") : tr("game.shuffling");
-  if (c.source !== "gemini") {
+  if (c.source === "bank") {
     // Eingebaute Fragen gibt es nur zu den festen Themen – bei eigenen Kategorien deutlich sagen, was stattdessen kommt
     const exact = !!catKey(c.category);
     if (!exact) {
@@ -2412,6 +2490,11 @@ async function generate(count, onFirst) {
   let got = [];
   // Gemini → alle Modelle durchprobieren → klappt keins: eingebaute Offline-Fragen.
   // Nach einem Totalausfall 3 Minuten Pause für Gemini (dann sofort Offline-Fragen, kein langes Warten), danach neuer Versuch.
+  if (c.source === "own") {
+    got = ownTake(count, c, G.questions);
+    G.genBusy = false; G.questions.push(...got);
+    return got.length > 0;
+  }
   const useGem = c.source === "gemini" && Date.now() >= GEM.downUntil;
   if (useGem) {
     GEM.skipNow = false;
@@ -2946,7 +3029,7 @@ const ICO = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" 
 let endPromoKey = "";
 function endPromo(isHost) {
   const box = $("gPromo"), du = donateUrl(), su = shopUrl();
-  const showPro = isHost && !PRO.ok && !STORE;
+  const showPro = isHost && !PRO.ok && !STORE && !!shopUrl();   // ohne Kauf-Link (Pro nur geschenkt) keine Werbekarte
   const showHost = !isHost && !STORE;
   const key = [isHost, PRO.ok, LANG, du, su].join("|");
   if (key === endPromoKey && !box.classList.contains("hidden")) return;   // nicht bei jedem Update neu aufbauen
@@ -3112,7 +3195,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-23f";
+const APP_VERSION = "2026-12-24a";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
@@ -3252,6 +3335,147 @@ async function lobbyLoad() {
   finally { LOBBY.busy = false; }
 }
 $("bLobbyRefresh").onclick = () => lobbyLoad();
+// ---------- Eigene Quizze: selbst schreiben (alle) oder per KI aus Stichpunkten, Text oder Foto (Pro)
+const OWN = { edit: null, aiMode: "facts", photo: null };
+function ownAll() { const l = load("zq_own", []); return Array.isArray(l) ? l : []; }
+function ownGet(id) { return id ? ownAll().find(q => q.id === id) || null : null; }
+function ownOk(q, type) { const o = (q.o || []).map(x => String(x || "").trim()); return !!String(q.q || "").trim() && !!o[0] && (type === "frei" || (o.length === 4 && o.every(Boolean) && new Set(o.map(qNorm)).size === 4)); }
+function ownPlayable(quiz, type) { return (quiz.qs || []).filter(q => ownOk(q, type)); }
+function ownTake(n, c, already) {
+  const quiz = ownGet(c.ownId); if (!quiz) return [];
+  const pool = ownPlayable(quiz, c.type), asked = already.map(x => qNorm(x.question));
+  let pick = shuffle(pool.filter(q => !asked.includes(qNorm(q.q)))).slice(0, n);
+  if (!pick.length) pick = shuffle(pool).slice(0, n);   // alle schon gestellt (z. B. im Duell): von vorn
+  return pick.map(q => cleanQuestion({ question: q.q, options: q.o.slice(0, 4).map((x, i) => String(x || "").trim() || "–" + i), correct: 0, answer: q.o[0], aliases: [], info: q.i || "" }))
+    .filter(Boolean).map(x => Object.assign(x, { src: "own", lang: LANG }));
+}
+function ownListRender() {
+  const all = ownAll();
+  if (S.ownId && !all.some(q => q.id === S.ownId)) S.ownId = "";
+  if (!S.ownId && all.length) S.ownId = all[all.length - 1].id;
+  $("ownList").innerHTML = all.length ? all.slice().reverse().map(q => `<div class="ownrow ${q.id === S.ownId ? "on" : ""}" data-pick="${esc(q.id)}"><span><b>${esc(q.name)}</b><small>${esc(tr("own.count", { n: (q.qs || []).length }))}</small></span><button type="button" class="btn small" data-edit="${esc(q.id)}">${esc(tr("own.edit"))}</button></div>`).join("")
+    : `<div class="hint">${esc(tr("own.none"))}</div>`;
+}
+$("ownList").onclick = (e) => {
+  const ed = e.target.closest("[data-edit]"); if (ed) { ownOpen(ed.dataset.edit); return; }
+  const r = e.target.closest("[data-pick]"); if (r) { S.ownId = r.dataset.pick; ownListRender(); }
+};
+$("bOwnNew").onclick = () => ownOpen("");
+function ownOpen(id) {
+  const q = ownGet(id);
+  OWN.edit = q ? JSON.parse(JSON.stringify(q)) : { id: "q" + Date.now().toString(36), name: "", qs: [] };
+  OWN.edit.isNew = !q; OWN.dirty = false; OWN.photo = null;
+  $("ownName").value = OWN.edit.name; $("ownErr").textContent = ""; $("ownAiMsg").textContent = ""; $("ownFacts").value = "";
+  $("ownPhotoImg").classList.add("hidden"); $("ownPhoto").value = "";
+  $("bOwnDel").classList.toggle("hidden", !q);
+  ownAiRender(); ownQsRender();
+  show("sOwn");
+}
+function ownAiRender() {
+  segRender("ownAiSeg", { facts: tr("own.modeFacts"), text: tr("own.modeText"), photo: tr("own.modePhoto") }, OWN.aiMode, k => { OWN.aiMode = k; ownAiRender(); });
+  const m = OWN.aiMode;
+  $("ownAiHint").textContent = tr(PRO.ok ? "own.hint." + m : "own.proOnly");
+  $("ownFacts").classList.toggle("hidden", m === "photo");
+  $("ownFacts").placeholder = tr("own.ph." + m);
+  $("ownFacts").rows = m === "text" ? 8 : 5;
+  $("ownPhotoBox").classList.toggle("hidden", m !== "photo");
+  $("ownAiPro").classList.toggle("on", PRO.ok);
+  $("ownAiCard").classList.toggle("locked", !PRO.ok);
+  $("ownKeyBox").classList.toggle("hidden", !PRO.ok || hasGemKey());
+}
+function ownQsRender() {
+  const qs = OWN.edit.qs;
+  $("ownQs").innerHTML = qs.map((q, i) => `<div class="card oq" data-i="${i}">
+    <div class="oqh"><b>${esc(tr("own.q", { n: i + 1 }))}</b><button type="button" class="x" data-del="${i}" aria-label="${esc(tr("own.qDel"))}">🗑</button></div>
+    <textarea rows="2" data-f="q" placeholder="${esc(tr("own.q.ph"))}">${esc(q.q || "")}</textarea>
+    <input type="text" class="ok" data-f="0" maxlength="80" placeholder="${esc(tr("own.right"))}" value="${esc((q.o || [])[0] || "")}">
+    ${[1, 2, 3].map(k => `<input type="text" data-f="${k}" maxlength="80" placeholder="${esc(tr("own.wrong"))}" value="${esc((q.o || [])[k] || "")}">`).join("")}
+  </div>`).join("");
+}
+$("ownQs").oninput = (e) => {
+  const card = e.target.closest("[data-i]"), f = e.target.dataset.f; if (!card || f == null) return;
+  const q = OWN.edit.qs[Number(card.dataset.i)]; if (!q) return;
+  if (f === "q") q.q = e.target.value; else { q.o = q.o || ["", "", "", ""]; q.o[Number(f)] = e.target.value; }
+  OWN.dirty = true;
+};
+$("ownQs").onclick = (e) => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  OWN.edit.qs.splice(Number(b.dataset.del), 1); OWN.dirty = true; ownQsRender();
+};
+$("ownName").oninput = () => { OWN.edit.name = $("ownName").value; OWN.dirty = true; };
+$("bOwnAdd").onclick = () => {
+  OWN.edit.qs.push({ q: "", o: ["", "", "", ""] }); OWN.dirty = true; ownQsRender();
+  const last = $("ownQs").lastElementChild; if (last) { last.scrollIntoView({ behavior: "smooth", block: "center" }); last.querySelector("textarea").focus(); }
+};
+$("bOwnBack").onclick = () => { if (OWN.dirty && !confirm(tr("own.discard"))) return; show("sSetup", "questions"); renderSetup(); };
+$("bOwnDel").onclick = () => {
+  if (!confirm(tr("own.delAsk"))) return;
+  store("zq_own", ownAll().filter(q => q.id !== OWN.edit.id)); if (S.ownId === OWN.edit.id) S.ownId = "";
+  show("sSetup", "questions"); renderSetup();
+};
+$("bOwnSave").onclick = () => {
+  const ed = OWN.edit, err = $("ownErr");
+  ed.qs = ed.qs.filter(q => String(q.q || "").trim() || (q.o || []).some(x => String(x || "").trim()));
+  ed.qs.forEach(q => { q.q = String(q.q || "").trim().slice(0, 300); q.o = (q.o || []).slice(0, 4).map(x => String(x || "").trim().slice(0, 80)); while (q.o.length < 4) q.o.push(""); });
+  if (!ed.qs.length) { err.textContent = tr("own.errEmpty"); return; }
+  const bad = ed.qs.findIndex(q => !ownOk(q, "mc"));
+  if (bad >= 0) {
+    const q = ed.qs[bad], o = q.o.filter(Boolean);
+    err.textContent = tr(o.length === 4 && new Set(o.map(qNorm)).size < 4 ? "own.errDup" : "own.errQ", { n: bad + 1 });
+    ownQsRender(); const c = $("ownQs").children[bad]; if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+  }
+  ed.name = String($("ownName").value || "").replace(/[<>]/g, "").trim().slice(0, 60) || tr("own.untitled");
+  const all = ownAll(), i = all.findIndex(q => q.id === ed.id), rec = { id: ed.id, name: ed.name, qs: ed.qs, t: Date.now() };
+  if (i >= 0) all[i] = rec; else all.push(rec);
+  store("zq_own", all);
+  S.ownId = ed.id; S.src = "own"; OWN.dirty = false;
+  store("zq_cfg", Object.assign(load("zq_cfg", {}) || {}, { ownId: ed.id, source: "own" }));
+  toast(tr("own.saved")); show("sSetup", "questions"); renderSetup();
+};
+// Schlüssel direkt im Editor eintragen (gleiches Feld wie in „Fragen“)
+$("ownKey").oninput = () => { const k = $("ownKey").value.replace(/\s+/g, ""); store("zq_key", k); $("gkey").value = k; fillLangSel(); };
+$("bOwnPaste").onclick = async () => { try { const t = String(await navigator.clipboard.readText() || "").replace(/\s+/g, ""); if (t) { $("ownKey").value = t; $("ownKey").oninput(); return; } } catch (e) {} $("ownKey").focus(); toast(tr("ui.keyPasteHint")); };
+// Foto verkleinern (spart Datenmenge und Kontingent)
+$("ownPhoto").onchange = () => {
+  const f = $("ownPhoto").files && $("ownPhoto").files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const sc = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const d = cv.toDataURL("image/jpeg", 0.85); URL.revokeObjectURL(url);
+    OWN.photo = { mime: "image/jpeg", data: d.split(",")[1] };
+    $("ownPhotoImg").src = d; $("ownPhotoImg").classList.remove("hidden");
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast(tr("own.photoBad")); };
+  img.src = url;
+};
+$("bOwnAi").onclick = async () => {
+  const msg = $("ownAiMsg"), m = OWN.aiMode;
+  if (!PRO.ok) { msg.textContent = tr("own.proOnly"); $("proCard").open = true; return; }
+  const src = $("ownFacts").value.trim();
+  if (m === "photo" ? !OWN.photo : src.length < 10) { msg.textContent = tr(m === "photo" ? "own.needPhoto" : "own.needFacts"); return; }
+  if (!hasGemKey()) { $("ownKeyBox").classList.remove("hidden"); msg.textContent = tr("own.needKey"); return; }
+  const n = Number($("ownCount").value) || 10, langEn = LANGS[LANG] ? LANGS[LANG].en : "English", age = AGE_EN[S.age] || AGE_EN.adults;
+  const what = m === "facts" ? `based ONLY on these notes about a person, group or event (do not invent facts that are not in the notes; if the notes run out, ask fun general questions closely related to their topics):\n"""${src.slice(0, 4000)}"""`
+    : m === "text" ? `based ONLY on this text (use facts from the text, nothing else):\n"""${src.slice(0, 12000)}"""`
+    : `based ONLY on what can be seen or read in the attached photo (text, objects, details). If there is text in the photo, ask about its content.`;
+  $("bOwnAi").disabled = true; msg.textContent = tr("own.aiBusy");
+  try {
+    const d = await gemini(`Create ${n} quiz questions in ${langEn} ${what}\nAudience: ${age}\nEach item: q = the question (short, easy to read aloud), a = the correct answer (1 to 5 words), w = exactly 3 plausible but clearly wrong answers, i = one short interesting sentence for the reveal (max 15 words, optional).\nAnswer only as JSON: {"items":[{"q":"…","a":"…","w":["…","…","…"],"i":"…"}]}`,
+      "You write short, fun, family-friendly quiz questions. Answer only with JSON.", 60000, 120000, m === "photo" ? { image: OWN.photo } : undefined);
+    const items = (d && (d.items || d.questions)) || (Array.isArray(d) ? d : []);
+    const qs = items.map(x => ({ q: String(x.q || x.question || "").trim().slice(0, 300), o: [x.a || x.answer, ...(Array.isArray(x.w) ? x.w : [])].map(v => String(v || "").trim().slice(0, 80)).slice(0, 4), i: String(x.i || x.info || "").trim().slice(0, 200) }))
+      .filter(q => ownOk(q, "mc"));
+    if (!qs.length) throw new Error(tr("own.aiNone"));
+    const first = OWN.edit.qs.length;
+    OWN.edit.qs.push(...qs); OWN.dirty = true; ownQsRender();
+    if (!$("ownName").value.trim() && m !== "photo") { $("ownName").value = OWN.edit.name = src.split(/[,.\n]/)[0].trim().slice(0, 40); }
+    msg.textContent = tr("own.aiDone", { n: qs.length });
+    const c = $("ownQs").children[first]; if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { console.warn("own ai", e); msg.textContent = "✗ " + (e && e.message ? e.message : e); }
+  finally { $("bOwnAi").disabled = false; }
+};
 // ---------- Meldung bei neuen offenen Räumen (einstellbar)
 // Webseite/Web-App: echte Push-Meldung, auch wenn die Seite zu ist. Android-App: Hinweis, solange die App offen ist.
 const PUSH = { ep: "", seen: null };
