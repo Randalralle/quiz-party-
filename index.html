@@ -263,7 +263,13 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 
 /* ===== Desktop-PC (Maus + breiter Bildschirm): eigenes Layout, Handy bleibt unverändert ===== */
 .homeMain,.homeL,.homeR{display:contents}
-.deskbg{display:none}
+/* Verschwommene Farbflächen im Hintergrund – auf Handys kleiner, am PC groß (siehe .desk) */
+.deskbg{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.deskbg i{position:absolute;border-radius:50%;filter:blur(55px);opacity:.5;transform:translateZ(0)}
+.deskbg i:nth-child(1){width:70vw;height:70vw;left:-30vw;top:18%;background:var(--a)}
+.deskbg i:nth-child(2){width:80vw;height:80vw;right:-35vw;top:-20vw;background:var(--b)}
+.deskbg i:nth-child(3){width:65vw;height:65vw;right:-15vw;bottom:-25vw;background:var(--c)}
+.deskbg i:nth-child(4){width:60vw;height:60vw;left:-10vw;bottom:-30vw;background:var(--d);opacity:.38}
 .desk .deskbg{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .desk .deskbg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28}
 .desk .deskbg i:nth-child(1){width:460px;height:460px;left:-140px;top:12%;background:var(--a)}
@@ -3822,7 +3828,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24w";
+const APP_VERSION = "2026-12-24x";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
