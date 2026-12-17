@@ -39,8 +39,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo .lback{display:none;flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;place-items:center;margin-left:6px}
 .logo.away .lback{display:grid}
 #bLobbyRefresh{position:relative;width:44px!important;height:44px;min-height:44px;padding:0!important;border-radius:50%;display:grid;place-items:center}
-#bLobbyRefresh .rf{display:inline-block;line-height:1}#bLobbyRefresh.spin .rf{animation:lspin .7s linear infinite}
-#bLobbyRefresh::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;pointer-events:none}#bLobbyRefresh.spin::after{border-left-color:var(--mut);animation:lspin .7s linear infinite}@keyframes lspin{to{transform:rotate(360deg)}}
+#bLobbyRefresh .rf{display:inline-block;line-height:1}#bLobbyRefresh.busy .rf{animation:lspin .7s linear infinite}
+#bLobbyRefresh::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;pointer-events:none}#bLobbyRefresh.busy::after{border-left-color:var(--mut);animation:lspin .7s linear infinite}@keyframes lspin{to{transform:rotate(360deg)}}
 .logo:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#0e1433;font-style:normal;font-size:18px;transform:rotate(-8deg)}
 .net{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
@@ -83,6 +83,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 header .logo{flex:0 0 auto;white-space:nowrap}
 details.card:not([open]){gap:0}
 .lpill{display:flex;align-items:center;gap:2px;height:44px;padding:0 2px 0 10px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:var(--ink)}
+.lpill select:focus{outline:none}.lpill:has(select:focus-visible){box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .lpill select{width:auto;max-width:120px;padding:6px 4px;border:0;background:transparent;color:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis}
 .ih{display:flex;align-items:center;gap:10px}
 .ih i,.ntf i,.ptitle i{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--sel);color:var(--selink);font-style:normal}
@@ -211,6 +212,16 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .hdr{display:flex;align-items:center;gap:10px}
 .gear{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
 .gear svg{width:22px;height:22px}
+.hdr .gear+.gear{margin-inline-start:-2px}
+@media(max-width:400px){.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.hdr .gear svg{width:20px;height:20px}.lpill{padding-inline-start:6px}.lpill>svg{display:none}}
+@media(max-width:430px){header .logo{font-size:18px;gap:6px}.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.lpill{padding-inline-start:6px}.lpill>svg{display:none}}
+.infolist{display:grid;gap:10px}
+.infolist .fi{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:16px;background:var(--soft)}
+.infolist .fi .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:var(--card,rgba(255,255,255,.6));box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.infolist .fi b{display:block;margin-bottom:2px}
+.infolist .fi span{font-size:14px;line-height:1.4;opacity:.85}
+.desk .infolist{grid-template-columns:1fr 1fr}
+#confirmBox:not(.hidden){position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(92vw,480px);max-width:480px;margin:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.35)}
 .sw{display:flex;flex-wrap:wrap;gap:10px}
 .sw button{width:48px;height:48px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0;font-size:11px;font-weight:800;color:#fff}
 .sw button.on{box-shadow:0 0 0 3px var(--acc)}
@@ -221,7 +232,7 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .huebar::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--hue);border:4px solid #fff}
 input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.spin):not(.rf):not(#bLobbyRefresh){animation:none!important;transition:none!important}.spin{animation-duration:1.6s!important}}
 
 /* ===== Desktop-PC (Maus + breiter Bildschirm): eigenes Layout, Handy bleibt unverändert ===== */
 .homeMain,.homeL,.homeR{display:contents}
@@ -279,7 +290,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .desk .opt{min-height:76px;font-size:19px}
 .desk .ctl{grid-template-columns:repeat(4,1fr)}
 /* Schmale Seiten mittig */
-.desk #sJoin,.desk #sOwn,.desk #sDesign,.desk #confirmBox{width:100%;max-width:720px;align-self:center}
+.desk #sJoin,.desk #sOwn,.desk #sDesign,.desk #sInfo{width:100%;max-width:720px;align-self:center}
 .desk #sJoin{max-width:560px;padding-top:40px}
 /* Auswahllisten und Fenster als Dialog in der Mitte statt von unten */
 .desk .pk,.desk .sheet{align-items:center}
@@ -312,6 +323,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party<span class="lback" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span></div>
     <div class="hdr"><div class="net" id="net"></div>
       <label class="lpill" id="langPill" aria-label="Language"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSel"></select></label>
+      <button data-i18n-aria="info.aria" class="gear" id="bInfo" type="button" aria-label="Alle Funktionen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 8h.01" stroke-width="3"/></svg></button>
       <button data-i18n-aria="ui.bDesign.aria" class="gear" id="bDesign" aria-label="Design und Töne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
@@ -341,6 +353,14 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
   </section>
 
   <!-- Start -->
+  <!-- Alle Funktionen -->
+  <section id="sInfo" class="card hidden">
+    <h2 data-i18n="info.title">Das kann Quiz-Party</h2>
+    <div id="infoList" class="infolist"></div>
+    <div class="hint" data-i18n="info.foot">Einige Funktionen gehören zu Quiz-Party Pro.</div>
+    <button class="btn go" id="bInfoDone" type="button" data-i18n="info.done">Fertig</button>
+  </section>
+
   <section id="sHome" class="hero hidden">
     <div class="card hidden" id="frInbox" style="gap:8px;border:2px solid var(--acc)"></div>
     <div id="giftCard" class="card hidden" style="gap:8px;border:2px solid var(--acc)">
@@ -889,6 +909,8 @@ Object.entries({
   zh: {"fr.title": "测验好友", "fr.recv": "接收测验好友的邀请", "fr.hint": "和你一起玩过的人会自动成为你的测验好友，之后你们可以互相邀请进入房间。只保存一个匿名标识和玩家名，不保存电话号码。", "fr.none": "还没有测验好友。和别人玩一局，他们就会出现在这里。", "fr.push": "允许通知——应用关闭时也能收到邀请", "fr.pushOn": "邀请也会以通知形式送达 ✓", "fr.del": "移除", "inv.share": "分享邀请（WhatsApp、短信……）", "inv.shareText": "来和我玩 Quiz-Party！主题：{cat}。点击链接直接进入我的房间：", "inv.title": "邀请测验好友", "inv.send": "发送邀请", "inv.sent": "已向 {n} 位好友发送邀请", "inv.none": "没有送达任何人——好友需要开启邀请。", "inv.pick": "请至少选择一位测验好友。", "inv.fail": "邀请发送失败——请稍后再试。", "inv.banner": "{name} 邀请你：{cat}", "inv.join": "加入", "inv.inRoom": "已在房间中"},
   ja: {"fr.title": "クイズ仲間", "fr.recv": "クイズ仲間からの招待を受け取る", "fr.hint": "一緒に遊んだ人は自動的にクイズ仲間になり、お互いの部屋に招待できます。保存されるのは匿名IDとプレイヤー名だけで、電話番号は保存されません。", "fr.none": "まだクイズ仲間はいません。ほかの人と一度遊ぶとここに表示されます。", "fr.push": "通知を許可すると、アプリを閉じていても招待が届きます", "fr.pushOn": "招待は通知でも届きます ✓", "fr.del": "削除", "inv.share": "招待を共有（WhatsApp、SMS …）", "inv.shareText": "一緒にQuiz-Partyで遊ぼう！テーマ：{cat}。リンクをタップすると私の部屋に直接入れます：", "inv.title": "クイズ仲間を招待", "inv.send": "招待を送る", "inv.sent": "{n}人のクイズ仲間に招待を送りました", "inv.none": "誰にも届きませんでした。仲間が招待をオンにしている必要があります。", "inv.pick": "クイズ仲間を1人以上選んでください。", "inv.fail": "招待を送れませんでした。少ししてからもう一度お試しください。", "inv.banner": "{name}さんからの招待：{cat}", "inv.join": "参加する", "inv.inRoom": "すでに部屋にいます"}
 }).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// Info-Seite: alle Funktionen
+Object.entries({"de": {"info.aria": "Alle Funktionen", "info.title": "Das kann Quiz-Party", "info.foot": "Einige Funktionen gehören zu Quiz-Party Pro.", "info.done": "Fertig", "info.f1": "KI-Fragen zu jedem Thema|Gemini denkt sich neue Fragen zu jeder Kategorie aus – in der gewählten Schwierigkeit und Altersgruppe.", "info.f2": "Eingebaute Fragen|Fast 2.000 Fragen je Sprache auf Deutsch, Englisch, Russisch und Polnisch – sofort und ohne Schlüssel.", "info.f3": "Jeder in seiner Sprache|11 Sprachen. Mit eingeschalteter KI bekommt jeder Mitspieler die Fragen in seiner eigenen Sprache.", "info.f4": "Vier Spielmodi|Der Reihe nach, Wer zuerst, Alle antworten und Duell (K.O.).", "info.f5": "Antworten wählen oder schreiben|4 Antworten (A–D) oder freie Antwort – Tippfehler werden verziehen.", "info.f6": "Ohne Installation|Mitspieler scannen den QR-Code und spielen im Browser – auf Handy, Tablet oder PC.", "info.f7": "Offene Räume|Andere können deinem Raum beitreten, auch mitten im Spiel. Auf Wunsch meldet die App neue offene Räume.", "info.f8": "Freunde einladen|Einladung über WhatsApp & Co. teilen oder Quiz-Freunde direkt per Mitteilung einladen.", "info.f9": "Vorlesen und Musik|Fragen werden mit Offline-Stimmen vorgelesen, dazu Musik und Töne während der Antwortzeit.", "info.f10": "Quiz-Abend|Mehrere Runden mit Kategorien, KI-Showmaster, automatische Schwierigkeit und „Erklär's mir genauer“.", "info.f11": "Eigenes Quiz|Fragen selbst schreiben oder aus Stichpunkten, Text oder Foto erstellen lassen und speichern.", "info.f12": "Ohne Internet|Mit der Android-App spielt ihr im selben WLAN oder über den Hotspot – ganz ohne Internet.", "info.f13": "Dein Design|Hell oder dunkel, eigene Farbe, Schriftgröße und Lautstärke – für jedes Gerät einzeln."}, "en": {"info.aria": "All features", "info.title": "What Quiz-Party can do", "info.foot": "Some features are part of Quiz-Party Pro.", "info.done": "Done", "info.f1": "AI questions on any topic|Gemini creates new questions for any category – at the chosen difficulty and age group.", "info.f2": "Built-in questions|Almost 2,000 questions per language in German, English, Russian and Polish – instantly, no key needed.", "info.f3": "Everyone in their language|11 languages. With AI switched on, every player gets the questions in their own language.", "info.f4": "Four game modes|Take turns, Fastest wins, Everyone answers and Duel (knockout).", "info.f5": "Pick or type answers|4 answers (A–D) or free answer – typos are forgiven.", "info.f6": "No installation|Players scan the QR code and play in the browser – on phone, tablet or PC.", "info.f7": "Open rooms|Others can join your room, even mid-game. If you like, the app tells you about new open rooms.", "info.f8": "Invite friends|Share an invite via WhatsApp & co. or invite quiz friends directly with a notification.", "info.f9": "Read aloud and music|Questions are read out with offline voices, plus music and sounds while answering.", "info.f10": "Quiz night|Several rounds with categories, AI host, automatic difficulty and “Explain more”.", "info.f11": "Your own quiz|Write questions yourself or create them from notes, text or a photo, and save them.", "info.f12": "No internet|With the Android app you play on the same Wi-Fi or via hotspot – no internet at all.", "info.f13": "Your design|Light or dark, your own colour, font size and volume – separately on every device."}, "pl": {"info.aria": "Wszystkie funkcje", "info.title": "Co potrafi Quiz-Party", "info.foot": "Niektóre funkcje należą do Quiz-Party Pro.", "info.done": "Gotowe", "info.f1": "Pytania AI na każdy temat|Gemini wymyśla nowe pytania do każdej kategorii – w wybranym poziomie trudności i grupie wiekowej.", "info.f2": "Wbudowane pytania|Prawie 2000 pytań w każdym języku: niemieckim, angielskim, rosyjskim i polskim – od razu, bez klucza.", "info.f3": "Każdy w swoim języku|11 języków. Z włączoną AI każdy gracz dostaje pytania we własnym języku.", "info.f4": "Cztery tryby gry|Po kolei, Kto pierwszy, Wszyscy odpowiadają i Pojedynek (K.O.).", "info.f5": "Wybierz lub wpisz odpowiedź|4 odpowiedzi (A–D) albo odpowiedź własna – literówki są wybaczane.", "info.f6": "Bez instalacji|Gracze skanują kod QR i grają w przeglądarce – na telefonie, tablecie lub komputerze.", "info.f7": "Otwarte pokoje|Inni mogą dołączyć do twojego pokoju, nawet w trakcie gry. Na życzenie aplikacja powiadomi o nowych pokojach.", "info.f8": "Zaproś znajomych|Udostępnij zaproszenie przez WhatsApp itp. albo zaproś quizowych znajomych powiadomieniem.", "info.f9": "Czytanie na głos i muzyka|Pytania czytają głosy offline, do tego muzyka i dźwięki podczas odpowiadania.", "info.f10": "Wieczór quizowy|Kilka rund z kategoriami, prowadzący AI, automatyczna trudność i „Wyjaśnij dokładniej”.", "info.f11": "Własny quiz|Pisz pytania sam albo twórz je z notatek, tekstu lub zdjęcia i zapisuj.", "info.f12": "Bez internetu|Z aplikacją na Androida gracie w tej samej sieci Wi-Fi lub przez hotspot – bez internetu.", "info.f13": "Twój wygląd|Jasny lub ciemny, własny kolor, rozmiar czcionki i głośność – osobno na każdym urządzeniu."}, "ru": {"info.aria": "Все функции", "info.title": "Что умеет Quiz-Party", "info.foot": "Некоторые функции входят в Quiz-Party Pro.", "info.done": "Готово", "info.f1": "Вопросы от ИИ на любую тему|Gemini придумывает новые вопросы по любой категории – с выбранной сложностью и для нужного возраста.", "info.f2": "Встроенные вопросы|Почти 2000 вопросов на каждом языке: немецком, английском, русском и польском – сразу и без ключа.", "info.f3": "Каждый на своём языке|11 языков. С включённым ИИ каждый игрок получает вопросы на своём языке.", "info.f4": "Четыре режима|По очереди, Кто быстрее, Отвечают все и Дуэль (на вылет).", "info.f5": "Выбрать или написать ответ|4 варианта (A–D) или свободный ответ – опечатки прощаются.", "info.f6": "Без установки|Игроки сканируют QR-код и играют в браузере – на телефоне, планшете или компьютере.", "info.f7": "Открытые комнаты|Другие могут войти в твою комнату даже во время игры. По желанию приложение сообщит о новых комнатах.", "info.f8": "Пригласить друзей|Поделись приглашением через WhatsApp и др. или пригласи друзей по викторине уведомлением.", "info.f9": "Озвучка и музыка|Вопросы читают офлайн-голоса, а во время ответа играют музыка и звуки.", "info.f10": "Вечер викторины|Несколько раундов с категориями, ИИ-ведущий, автоматическая сложность и «Объясни подробнее».", "info.f11": "Своя викторина|Пиши вопросы сам или создавай их из заметок, текста или фото и сохраняй.", "info.f12": "Без интернета|С приложением для Android играйте в одной сети Wi-Fi или через точку доступа – без интернета.", "info.f13": "Твой дизайн|Светлая или тёмная тема, свой цвет, размер шрифта и громкость – на каждом устройстве отдельно."}, "es": {"info.aria": "Todas las funciones", "info.title": "Lo que puede hacer Quiz-Party", "info.foot": "Algunas funciones forman parte de Quiz-Party Pro.", "info.done": "Listo", "info.f1": "Preguntas con IA sobre cualquier tema|Gemini crea preguntas nuevas para cualquier categoría, con la dificultad y edad elegidas.", "info.f2": "Preguntas integradas|Casi 2.000 preguntas por idioma en alemán, inglés, ruso y polaco: al instante y sin clave.", "info.f3": "Cada uno en su idioma|11 idiomas. Con la IA activada, cada jugador recibe las preguntas en su propio idioma.", "info.f4": "Cuatro modos de juego|Por turnos, El más rápido, Todos responden y Duelo (eliminatoria).", "info.f5": "Elegir o escribir respuestas|4 respuestas (A–D) o respuesta libre; se perdonan las erratas.", "info.f6": "Sin instalación|Los jugadores escanean el código QR y juegan en el navegador: en móvil, tableta o PC.", "info.f7": "Salas abiertas|Otros pueden unirse a tu sala, incluso a mitad de partida. Si quieres, la app avisa de nuevas salas.", "info.f8": "Invitar a amigos|Comparte una invitación por WhatsApp y otros, o invita a tus amigos del quiz con una notificación.", "info.f9": "Lectura en voz alta y música|Las preguntas se leen con voces sin conexión, con música y sonidos mientras se responde.", "info.f10": "Noche de quiz|Varias rondas con categorías, presentador IA, dificultad automática y «Explícamelo mejor».", "info.f11": "Tu propio quiz|Escribe preguntas o créalas a partir de notas, texto o una foto, y guárdalas.", "info.f12": "Sin internet|Con la app de Android jugáis en la misma wifi o por punto de acceso, sin internet.", "info.f13": "Tu diseño|Claro u oscuro, color propio, tamaño de letra y volumen, en cada dispositivo por separado."}, "fr": {"info.aria": "Toutes les fonctions", "info.title": "Ce que Quiz-Party sait faire", "info.foot": "Certaines fonctions font partie de Quiz-Party Pro.", "info.done": "Terminé", "info.f1": "Questions IA sur tous les thèmes|Gemini invente de nouvelles questions pour chaque catégorie, selon la difficulté et l'âge choisis.", "info.f2": "Questions intégrées|Près de 2 000 questions par langue en allemand, anglais, russe et polonais – tout de suite, sans clé.", "info.f3": "Chacun dans sa langue|11 langues. Avec l'IA activée, chaque joueur reçoit les questions dans sa propre langue.", "info.f4": "Quatre modes de jeu|Chacun son tour, Le plus rapide, Tout le monde répond et Duel (élimination).", "info.f5": "Choisir ou écrire|4 réponses (A–D) ou réponse libre – les fautes de frappe sont pardonnées.", "info.f6": "Sans installation|Les joueurs scannent le QR code et jouent dans le navigateur – sur téléphone, tablette ou PC.", "info.f7": "Salles ouvertes|D'autres peuvent rejoindre ta salle, même en cours de partie. Si tu veux, l'app signale les nouvelles salles.", "info.f8": "Inviter des amis|Partage une invitation via WhatsApp & co. ou invite tes amis du quiz par notification.", "info.f9": "Lecture et musique|Les questions sont lues par des voix hors ligne, avec musique et sons pendant la réponse.", "info.f10": "Soirée quiz|Plusieurs manches avec catégories, animateur IA, difficulté automatique et « Explique-moi ».", "info.f11": "Ton propre quiz|Écris tes questions ou crée-les à partir de notes, d'un texte ou d'une photo, et enregistre-les.", "info.f12": "Sans internet|Avec l'app Android, jouez sur le même Wi-Fi ou via un point d'accès – sans internet.", "info.f13": "Ton design|Clair ou sombre, couleur perso, taille du texte et volume – séparément sur chaque appareil."}, "it": {"info.aria": "Tutte le funzioni", "info.title": "Cosa sa fare Quiz-Party", "info.foot": "Alcune funzioni fanno parte di Quiz-Party Pro.", "info.done": "Fatto", "info.f1": "Domande IA su ogni tema|Gemini inventa nuove domande per ogni categoria, con difficoltà ed età scelte.", "info.f2": "Domande integrate|Quasi 2.000 domande per lingua in tedesco, inglese, russo e polacco – subito e senza chiave.", "info.f3": "Ognuno nella sua lingua|11 lingue. Con l'IA attiva ogni giocatore riceve le domande nella propria lingua.", "info.f4": "Quattro modalità|A turno, Chi primo, Rispondono tutti e Duello (eliminazione).", "info.f5": "Scegli o scrivi|4 risposte (A–D) o risposta libera – gli errori di battitura sono perdonati.", "info.f6": "Senza installazione|I giocatori scansionano il QR code e giocano nel browser – su telefono, tablet o PC.", "info.f7": "Stanze aperte|Altri possono entrare nella tua stanza, anche a partita iniziata. Se vuoi, l'app avvisa delle nuove stanze.", "info.f8": "Invita amici|Condividi un invito via WhatsApp & co. o invita gli amici del quiz con una notifica.", "info.f9": "Lettura e musica|Le domande vengono lette da voci offline, con musica e suoni durante la risposta.", "info.f10": "Serata quiz|Più round con categorie, presentatore IA, difficoltà automatica e «Spiegamelo meglio».", "info.f11": "Il tuo quiz|Scrivi le domande o creale da appunti, testo o foto, e salvale.", "info.f12": "Senza internet|Con l'app Android giocate sulla stessa Wi-Fi o tramite hotspot – senza internet.", "info.f13": "Il tuo design|Chiaro o scuro, colore personale, dimensione del testo e volume – su ogni dispositivo."}, "tr": {"info.aria": "Tüm özellikler", "info.title": "Quiz-Party neler yapabilir", "info.foot": "Bazı özellikler Quiz-Party Pro'ya aittir.", "info.done": "Tamam", "info.f1": "Her konuda yapay zekâ soruları|Gemini her kategori için seçilen zorluk ve yaş grubunda yeni sorular üretir.", "info.f2": "Yerleşik sorular|Almanca, İngilizce, Rusça ve Lehçe'de dil başına yaklaşık 2.000 soru – anahtar gerekmeden.", "info.f3": "Herkes kendi dilinde|11 dil. Yapay zekâ açıkken her oyuncu soruları kendi dilinde alır.", "info.f4": "Dört oyun modu|Sırayla, İlk bilen, Herkes cevaplar ve Düello (eleme).", "info.f5": "Seç ya da yaz|4 şık (A–D) veya serbest cevap – yazım hataları affedilir.", "info.f6": "Kurulum yok|Oyuncular QR kodu tarar ve tarayıcıda oynar – telefon, tablet veya bilgisayarda.", "info.f7": "Açık odalar|Başkaları odana oyun sırasında bile katılabilir. İstersen uygulama yeni odaları bildirir.", "info.f8": "Arkadaş davet et|Daveti WhatsApp vb. ile paylaş ya da quiz arkadaşlarını bildirimle davet et.", "info.f9": "Sesli okuma ve müzik|Sorular çevrimdışı seslerle okunur; cevap süresinde müzik ve sesler çalar.", "info.f10": "Quiz gecesi|Kategorili birkaç tur, yapay zekâ sunucu, otomatik zorluk ve „Daha ayrıntılı anlat“.", "info.f11": "Kendi quizin|Soruları kendin yaz ya da notlardan, metinden veya fotoğraftan oluştur ve kaydet.", "info.f12": "İnternetsiz|Android uygulamasıyla aynı Wi-Fi'de veya hotspot üzerinden internetsiz oynayın.", "info.f13": "Senin tasarımın|Açık veya koyu, kendi rengin, yazı boyutu ve ses – her cihazda ayrı."}, "ar": {"info.aria": "كل الميزات", "info.title": "ماذا يستطيع Quiz-Party", "info.foot": "بعض الميزات جزء من Quiz-Party Pro.", "info.done": "تم", "info.f1": "أسئلة بالذكاء الاصطناعي في أي موضوع|يبتكر Gemini أسئلة جديدة لأي فئة بالصعوبة والفئة العمرية المختارة.", "info.f2": "أسئلة مدمجة|قرابة 2000 سؤال لكل لغة بالألمانية والإنجليزية والروسية والبولندية – فورًا وبدون مفتاح.", "info.f3": "كلٌّ بلغته|11 لغة. عند تشغيل الذكاء الاصطناعي يحصل كل لاعب على الأسئلة بلغته.", "info.f4": "أربعة أنماط لعب|بالدور، الأسرع، الجميع يجيب، والمبارزة (إقصاء).", "info.f5": "اختر أو اكتب|4 إجابات (A–D) أو إجابة حرة – تُغتفر الأخطاء الإملائية.", "info.f6": "بدون تثبيت|يمسح اللاعبون رمز QR ويلعبون في المتصفح – على الهاتف أو الجهاز اللوحي أو الحاسوب.", "info.f7": "غرف مفتوحة|يمكن للآخرين الانضمام إلى غرفتك حتى أثناء اللعب، ويمكن للتطبيق إعلامك بالغرف الجديدة.", "info.f8": "دعوة الأصدقاء|شارك دعوة عبر واتساب وغيره أو ادعُ أصدقاء المسابقة بإشعار مباشر.", "info.f9": "قراءة وموسيقى|تُقرأ الأسئلة بأصوات تعمل دون إنترنت، مع موسيقى وأصوات أثناء الإجابة.", "info.f10": "أمسية مسابقات|عدة جولات بفئات، ومقدم بالذكاء الاصطناعي، وصعوبة تلقائية و«اشرح لي أكثر».", "info.f11": "مسابقتك الخاصة|اكتب الأسئلة بنفسك أو أنشئها من ملاحظات أو نص أو صورة واحفظها.", "info.f12": "بدون إنترنت|مع تطبيق أندرويد تلعبون على نفس شبكة Wi-Fi أو عبر نقطة اتصال – بلا إنترنت.", "info.f13": "تصميمك|فاتح أو داكن، لونك الخاص، حجم الخط ومستوى الصوت – لكل جهاز على حدة."}, "zh": {"info.aria": "全部功能", "info.title": "Quiz-Party 能做什么", "info.foot": "部分功能属于 Quiz-Party Pro。", "info.done": "完成", "info.f1": "任意主题的 AI 题目|Gemini 为任何类别生成新题目，难度和年龄段可选。", "info.f2": "内置题库|德语、英语、俄语和波兰语每种语言近 2000 道题——无需密钥，立即开玩。", "info.f3": "每人用自己的语言|11 种语言。开启 AI 后，每位玩家都能用自己的语言看到题目。", "info.f4": "四种模式|轮流答题、抢答、全员作答和对决（淘汰赛）。", "info.f5": "选择或输入答案|4 个选项（A–D）或自由作答——拼写错误也能识别。", "info.f6": "无需安装|玩家扫描二维码即可在浏览器中游戏——手机、平板或电脑均可。", "info.f7": "公开房间|其他人可以加入你的房间，游戏中途也可以。可选择接收新公开房间的通知。", "info.f8": "邀请好友|通过 WhatsApp 等分享邀请，或用通知直接邀请你的答题好友。", "info.f9": "朗读与音乐|题目由离线语音朗读，答题时还有音乐和音效。", "info.f10": "答题之夜|多轮分类比赛、AI 主持人、自动难度和“详细讲讲”。", "info.f11": "自制题目|自己出题，或从笔记、文字或照片生成题目并保存。", "info.f12": "无需网络|使用 Android 应用，在同一 Wi-Fi 或热点下即可离线游戏。", "info.f13": "你的设计|浅色或深色、自选颜色、字号和音量——每台设备单独设置。"}, "ja": {"info.aria": "すべての機能", "info.title": "Quiz-Partyでできること", "info.foot": "一部の機能はQuiz-Party Proに含まれます。", "info.done": "完了", "info.f1": "どんなテーマでもAI問題|Geminiが選んだ難易度と年齢層で、あらゆるカテゴリの新しい問題を作ります。", "info.f2": "内蔵の問題|ドイツ語・英語・ロシア語・ポーランド語で各約2,000問。キー不要ですぐ遊べます。", "info.f3": "みんな自分の言語で|11言語。AIをオンにすると、各プレイヤーが自分の言語で問題を受け取れます。", "info.f4": "4つのモード|順番に、早い者勝ち、全員回答、デュエル（勝ち抜き）。", "info.f5": "選ぶか入力するか|4択（A–D）または自由回答。タイプミスも許容します。", "info.f6": "インストール不要|QRコードを読み取ってブラウザで参加。スマホ、タブレット、PCに対応。", "info.f7": "公開ルーム|ゲーム途中でも他の人が参加できます。新しい公開ルームの通知も受け取れます。", "info.f8": "友だちを招待|WhatsAppなどで招待を共有、またはクイズ友だちに通知で直接招待。", "info.f9": "読み上げと音楽|オフライン音声で問題を読み上げ、回答中は音楽と効果音が流れます。", "info.f10": "クイズナイト|カテゴリ付きの複数ラウンド、AI司会、自動難易度、「もっと詳しく」。", "info.f11": "オリジナルクイズ|問題を自分で作るか、メモ・文章・写真から作成して保存できます。", "info.f12": "ネット不要|Androidアプリなら同じWi-Fiやテザリングでネットなしで遊べます。", "info.f13": "自分好みのデザイン|ライト/ダーク、好きな色、文字サイズ、音量を端末ごとに設定。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1057,7 +1079,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); $("bInfo").classList.toggle("hidden", id !== "sHome"); $("sInfo").classList.add("hidden"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -1065,7 +1087,7 @@ function setTab(k) {
 document.querySelectorAll("#setupTabs [data-tab]").forEach(b => b.onclick = () => { setTab(b.dataset.tab); const t = $("setupTabs"); if (t.getBoundingClientRect().top <= 1) window.scrollTo({ top: window.scrollY + t.parentElement.querySelector(".tabp.on").getBoundingClientRect().top - t.offsetHeight - 14 }); });
 function setNet(state, text) { $("net").innerHTML = state ? `<span class="dot ${state}"></span>${esc(text)}` : ""; }
 let confirmCb = null;
-function ask(text, cb) { $("confirmTxt").textContent = text; confirmCb = cb; $("confirmBox").classList.remove("hidden"); $("confirmBox").scrollIntoView({ behavior: "smooth", block: "center" }); }
+function ask(text, cb) { $("confirmTxt").textContent = text; confirmCb = cb; $("confirmBox").classList.remove("hidden"); try { $("bNo").focus({ preventScroll: true }); } catch (e) {} }
 $("bNo").onclick = () => { $("confirmBox").classList.add("hidden"); confirmCb = null; };
 $("bYes").onclick = () => { $("confirmBox").classList.add("hidden"); const c = confirmCb; confirmCb = null; if (c) c(); };
 
@@ -1211,6 +1233,7 @@ let designBack = null;
 // Logo antippen: zurück zur Startseite (im laufenden Raum/Spiel erst nachfragen, dann sauber neu laden)
 function goHome() {
   if (!$("sDesign").classList.contains("hidden")) $("sDesign").classList.add("hidden");
+  $("sInfo").classList.add("hidden");
   // Aus den Einstellungen eines offenen Raums: zurück in die Lobby statt neu laden
   if (!$("sSetup").classList.contains("hidden") && typeof H !== "undefined" && H.peer) { show("sLobby"); renderLobby(); return; }
   const busy = (typeof H !== "undefined" && (H.peer || H.G)) || (typeof P !== "undefined" && (P.joined || P.conn));
@@ -1227,11 +1250,25 @@ $("logoHome").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.p
 $("bDesign").onclick = () => {
   const open = !$("sDesign").classList.contains("hidden");
   if (open) return $("bDesignDone").click();
-  renderDesign();
+  renderDesign(); $("sInfo").classList.add("hidden");
   $("sDesign").classList.remove("hidden");
   designBack = window.scrollY; window.scrollTo(0, 0);
 };
 $("bDesignDone").onclick = () => { $("sDesign").classList.add("hidden"); if (designBack != null) window.scrollTo(0, designBack); };
+// Info: alle Funktionen auf einen Blick
+const INFO_IC = ["🤖", "📚", "🌍", "🎮", "✍️", "📱", "🚪", "💌", "🎙️", "🏆", "📝", "📶", "🎨"];
+function renderInfo() {
+  $("infoList").innerHTML = INFO_IC.map((ic, i) => { const [t, d] = String(tr("info.f" + (i + 1))).split("|");
+    return `<div class="fi"><div class="ic" aria-hidden="true">${ic}</div><div><b>${esc(t)}</b><span>${esc(d || "")}</span></div></div>`; }).join("");
+}
+let infoBack = null;
+$("bInfo").onclick = () => {
+  if (!$("sInfo").classList.contains("hidden")) return $("bInfoDone").click();
+  renderInfo(); $("sDesign").classList.add("hidden");
+  $("sInfo").classList.remove("hidden");
+  infoBack = window.scrollY; window.scrollTo(0, 0);
+};
+$("bInfoDone").onclick = () => { $("sInfo").classList.add("hidden"); if (infoBack != null) window.scrollTo(0, infoBack); };
 
 /* ============================================================ Töne, Vorlesen, Wachhalten */
 const SND = { ctx: null };
@@ -3702,7 +3739,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24q";
+const APP_VERSION = "2026-12-24r";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -3751,6 +3788,7 @@ function setLang(l, persist) {
   LANG = l;
   if (persist) store("zq_lang", l);
   applyI18n();
+  if (!$("sInfo").classList.contains("hidden")) renderInfo();
   if (oldCat) $("cat").value = tr("cat." + oldCat);
   const tv = $("track").value;
   $("track").innerHTML = Object.entries(TRACKS).map(([k, t]) => `<option value="${k}">${esc(t.n)}</option>`).join("");
@@ -3847,10 +3885,10 @@ async function lobbyLoad() {
   finally { LOBBY.busy = false; }
 }
 $("bLobbyRefresh").onclick = async () => {
-  const b = $("bLobbyRefresh"); if (b.classList.contains("spin")) return;
-  b.classList.add("spin"); const t0 = Date.now();
+  const b = $("bLobbyRefresh"); if (b.classList.contains("busy")) return;
+  b.classList.add("busy"); const t0 = Date.now();
   await lobbyLoad();
-  setTimeout(() => b.classList.remove("spin"), Math.max(0, 700 - (Date.now() - t0)));
+  setTimeout(() => b.classList.remove("busy"), Math.max(0, 700 - (Date.now() - t0)));
 };
 // ---------- Eigene Quizze: selbst schreiben (alle) oder per KI aus Stichpunkten, Text oder Foto (Pro)
 const OWN = { edit: null, aiMode: "facts", photo: null };
