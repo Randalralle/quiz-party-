@@ -1166,6 +1166,8 @@ function voicePrefs(lang) {
 const TTS = { cache: new Map(), src: null };
 // Ohne Stimme: so lange warten, wie man zum Lesen braucht
 function readMs(text) { return Math.min(9000, 1200 + String(text).length * 55); }
+// Ohne Vorlesen: Zeit zum Lesen des Showmaster-Texts (sonst 0)
+function smReadMs() { const G = H.G; return !H.voice && G && G.smLine ? Math.min(12000, 2000 + G.smLine.length * 65) : 0; }
 let speakSeq = 0;
 let speakGen = 0;
 function speak(text, cb, enabled, lang) {
@@ -2563,7 +2565,7 @@ function startGame() {
   const intro = G.ev ? tr("ev.intro", { n: G.ev.cats.length, cats: joinNames(G.ev.cats), cat: G.ev.cats[0] }) : tr("game.intro", { cat: c.category, diff: DIFFS[c.difficulty] || tr("diff.auto"), mode: MODES[G.mode] });
   let introDone = false, ready = false;
   const go = () => { if (H.G.seq === seq && introDone && ready) nextQuestion(); };
-  const doIntro = (t) => { if (H.G.seq !== seq) return; speak(t, () => { introDone = true; go(); }, H.voice); };
+  const doIntro = (t) => { if (H.G.seq !== seq) return; speak(t, () => setTimeout(() => { introDone = true; go(); }, smReadMs()), H.voice); };
   if (H.smP) {
     // Showmaster: eigene Begrüßung, wenn sie rechtzeitig fertig ist (sonst die normale)
     let fired = false;
@@ -2853,7 +2855,7 @@ function resolve(reason, pid) {
   if (G.smLine) say = Array.isArray(say) ? say.concat([[G.smLine, LANG]]) : say + " " + G.smLine;
   G.revealWait = true;
   const next = () => { if (H.G.seq !== seq || H.G.cur !== cur || !G.revealWait) return; G.revealWait = false; afterQuestion(); };
-  setTimeout(() => { if (H.G.seq === seq && H.G.cur === cur) speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500); }, H.voice); }, c.sfx && sound ? 1100 : 0);
+  setTimeout(() => { if (H.G.seq === seq && H.G.cur === cur) speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500 + smReadMs()); }, H.voice); }, c.sfx && sound ? 1100 : 0);
   G.revealNext = next;
 }
 function afterQuestion() {
@@ -2901,7 +2903,7 @@ function roundBreak() {
   G.msg = tr("ev.break", { n: done, lead, m: nx.n, cat: nx.cat });
   G.smLine = G.sm ? smPick("round", { cat: nx.cat, name: top.name }) : "";
   broadcast();
-  speak(G.smLine ? G.msg + " " + G.smLine : G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 1500 : 6000), H.voice);
+  speak(G.smLine ? G.msg + " " + G.smLine : G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 1500 : 6000 + smReadMs()), H.voice);
 }
 function finish() {
   const G = H.G, c = H.cfg;
@@ -3415,7 +3417,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-24b";
+const APP_VERSION = "2026-12-24c";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 (function updateCheck() {
