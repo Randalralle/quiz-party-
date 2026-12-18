@@ -466,7 +466,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <summary><span class="ntf"><button type="button" class="icbtn" id="bScanGo" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button><span data-i18n="ui.t11">Mitspielen</span></span></summary>
       <div class="frbody">
       <div data-i18n="ui.t12" class="hint">Scanne den QR-Code am Host-Handy oder gib den Raumcode ein.</div>
-      <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0;min-width:0"><button type="button" class="btn small camb" id="bScan" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M13 13h1.5v1.5H13zM16 16h1v1h-1z"/></svg></button><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
+      <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0;min-width:0"><button type="button" class="btn small blue camb" id="bScan" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M13 13h1.5v1.5H13zM16 16h1v1h-1z"/></svg></button><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
       </div>
     </details>
     <div class="card hidden" id="lobbyCard" style="gap:8px">
@@ -3860,7 +3860,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25d";
+const APP_VERSION = "2026-12-25e";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
