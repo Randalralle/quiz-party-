@@ -476,6 +476,15 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <div class="l" data-i18n="ui.t35">Vorlesen</div>
       <label class="switch" id="dTtsRow"><span data-i18n="ptts.on">Fragen auf diesem Handy vorlesen</span><input type="checkbox" id="dTts"></label>
       <div class="hint" id="dTtsHint" data-i18n="ptts.hint">Wenn du mitspielst, liest dein Handy jede Frage in deiner Sprache vor. Die Stimme wird einmalig heruntergeladen und läuft danach ohne Internet. Für das Host-Handy stellst du das Vorlesen beim Quiz unter „Ton“ ein.</div>
+      <div id="dVoiceBox" style="display:flex;flex-direction:column;gap:8px">
+        <label data-i18n="ui.t37" class="l" for="dVoice" style="font-weight:600">Stimme</label>
+        <select id="dVoice"></select>
+        <div class="hint hidden" id="dVoiceNone" data-i18n="voice.noneLang">Für diese Sprache gibt es noch keine Offline-Stimme. Die Fragen werden nur angezeigt.</div>
+        <button data-i18n="ui.bPiperLoad" class="btn small blue" id="dVoiceLoad" type="button">Diese Stimme herunterladen</button>
+        <div class="hint" id="dVoiceMsg" style="white-space:pre-line"></div>
+        <div data-i18n="ui.t39" class="hint">Die Stimmen laufen komplett auf diesem Handy – ohne Internet, kostenlos. Jede Stimme wird einmalig heruntergeladen (am besten im WLAN) und bleibt gespeichert. Mit ✓ markierte Stimmen sind schon da.</div>
+        <button data-i18n="ui.bPiperDel" class="btn small" id="dVoiceDel" type="button">Heruntergeladene Stimmen löschen</button>
+      </div>
     </div>
     <div id="dChatBox" style="display:flex;flex-direction:column;gap:8px">
       <div class="l" data-i18n="ui.chatHead">Chat</div>
@@ -1448,6 +1457,7 @@ function renderDesign() {
   if ($("cqSel")) cqRender();
   if ($("dQuiet")) $("dQuiet").checked = load("zq_quietGame", true) !== false;
   if ($("dTts")) $("dTts").checked = !!load("zq_ptts", false);
+  try { fillDesignVoices(); } catch (e) {}
   if ($("dNotifyOn")) { $("dNotifyBox").classList.toggle("hidden", $("notifyRow").classList.contains("hidden") || !lobbyOk()); $("dNotifyOn").checked = $("notifyOn").checked; }
   const cl = $("creditsList");
   if (cl) cl.innerHTML = PIPER_VOICES.map(v => "<b>" + esc(v.name) + "</b> (" + v.lang + ", Piper " + esc(v.id) + "): " + esc(v.lic)).join("<br>")
@@ -1483,7 +1493,7 @@ $("dLight").onchange = () => { D.light = Number($("dLight").value); saveDesign()
 $("dVol").oninput = () => { D.vol = Number($("dVol").value); store("zq_design", D); $("dVolTxt").textContent = D.vol + " %"; if (SND.master) SND.master.gain.value = D.vol / 100; };
 $("dVol").onchange = () => { actx(); sfx("join"); };
 $("bTestSnd").onclick = async () => { actx(); await Promise.all([loadSnd("right"), loadSnd("wrong")]); sfx("right"); setTimeout(() => sfx("wrong"), 1600); };
-$("bTestVoice").onclick = () => { actx(); speak(tr("voice.sample"), null, true); };
+$("bTestVoice").onclick = () => { actx(); speak(tr("voice.sample"), null, true, LANG); };
 let designBack = null;
 // Logo antippen: zurück zur Startseite (im laufenden Raum/Spiel erst nachfragen, dann sauber neu laden)
 function goHome() {
@@ -1506,7 +1516,7 @@ $("logoHome").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.p
 $("bDesign").onclick = () => {
   const open = !$("sDesign").classList.contains("hidden");
   if (open) return $("bDesignDone").click();
-  renderDesign(); $("sInfo").classList.add("hidden");
+  renderDesign(); try { piperRefresh(); } catch (e) {} $("sInfo").classList.add("hidden");
   $("sDesign").classList.remove("hidden");
   designBack = window.scrollY; window.scrollTo(0, 0);
 };
@@ -1850,7 +1860,21 @@ async function piperRefresh() {
   fillPiperVoices();
 }
 // Stimmenliste für die gewählte Spielsprache
+// Stimmenliste in „Design und Töne“ (eigene Sprache dieses Handys)
+function fillDesignVoices() {
+  const sel = $("dVoice"); if (!sel) return;
+  const lang = LANG, list = voicesFor(lang), btn = $("dVoiceLoad");
+  const cur = voiceMap()[lang] || defaultVoice(lang);
+  sel.innerHTML = list.map(v => `<option value="${v.k}">${PIPER.have[v.id] ? "✓ " : ""}${esc(voiceName(v))}${PIPER.have[v.id] ? "" : " · " + v.mb + " MB"}</option>`).join("");
+  sel.disabled = !list.length; sel.classList.toggle("hidden", !list.length);
+  $("dVoiceNone").classList.toggle("hidden", !!list.length);
+  const v = piperVoice(cur, lang);
+  if (v) sel.value = v.k;
+  btn.classList.toggle("hidden", !v);
+  if (v && !btn.disabled) { btn.textContent = PIPER.have[v.id] ? tr("voice.onPhone") : tr("voice.download", { mb: v.mb }); btn.classList.toggle("blue", !PIPER.have[v.id]); }
+}
 function fillPiperVoices(cur) {
+  fillDesignVoices();
   const sel = $("voicePiper"); if (!sel) return;
   const lang = gameLang(), list = voicesFor(lang);
   cur = cur || voiceMap()[lang] || defaultVoice(lang);
@@ -1880,8 +1904,24 @@ $("bPiperDel").onclick = () => ask(tr("voice.delAsk"), async () => {
   try { await caches.delete(PIPER_CACHE); } catch (e) {}
   PIPER.have = {}; PIPER.loads = {}; PIPER.phWasm = null; PIPER.phData = null;
   if (PIPER.sess) { try { await PIPER.sess.release(); } catch (e) {} PIPER.sess = null; PIPER.sessId = ""; }
-  TTS.cache.clear(); store("zq_voicesInit", ""); fillPiperVoices(); $("piperMsg").textContent = tr("voice.deleted");
+  TTS.cache.clear(); store("zq_voicesInit", ""); fillPiperVoices(); $("dVoiceMsg").textContent = ""; $("piperMsg").textContent = tr("voice.deleted");
 });
+$("dVoice").onchange = () => {
+  const m = voiceMap(); m[LANG] = $("dVoice").value; store("zq_voices", m);
+  if (LANG === gameLang() && !$("sSetup").classList.contains("hidden")) fillPiperVoices($("dVoice").value); else fillDesignVoices();
+  $("dVoiceMsg").textContent = "";
+};
+$("dVoiceLoad").onclick = async () => {
+  const v = piperVoice($("dVoice").value, LANG); if (!v || PIPER.have[v.id]) return;
+  const btn = $("dVoiceLoad"), msg = $("dVoiceMsg");
+  btn.disabled = true; msg.textContent = tr("voice.loading");
+  try {
+    await piperEnsure(v, (mb, total) => { btn.textContent = tr("voice.loadingPct", { pct: Math.min(99, Math.round(mb / total * 100)) }); msg.textContent = tr("voice.mbOf", { mb: mb.toFixed(0), total }); });
+    msg.textContent = tr("voice.ready");
+  } catch (e) { msg.textContent = tr("voice.dlFailUi", { err: (e && e.message) || "" }); }
+  finally { btn.disabled = false; fillPiperVoices(); }
+};
+$("dVoiceDel").onclick = () => $("bPiperDel").click();
 // Beim ersten Start die Standardstimmen von selbst laden (mit Fortschritt; „Später“ pausiert)
 async function voiceSetup() {
   if (load("zq_voicesInit", "") === "done" || navigator.onLine === false) return;
@@ -4111,7 +4151,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26j";
+const APP_VERSION = "2026-12-26k";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
