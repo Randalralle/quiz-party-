@@ -138,12 +138,20 @@ details.pro>summary .pbadge{margin-left:auto}
 :root[data-mode=dark]{--ctl:var(--soft);--ctlink:var(--cink);--ctlline:var(--line)}
 /* Einheitliche Bedienelemente: Symbol-Kacheln, Knöpfe in Karten, Eingabefelder */
 .ih i,.icbtn,.eph i,.kwh i,.kwok i,.infolist .fi .ic{background:var(--ctl);color:var(--ctlink)}
-.btn.blue,#bLobbyRefresh{background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 1.5px var(--ctlline)}
+.btn.blue,#bLobbyRefresh{background:var(--ctl);color:var(--ctlink);--edge:color-mix(in srgb,var(--ctl) 72%,#000)}
+/* 3D-Kante wie bei „Quiz hosten“ für alle Knöpfe */
+.btn:not(.ghost){--edge0:color-mix(in srgb,var(--soft) 76%,#000);box-shadow:0 4px 0 var(--edge,var(--edge0))}
+.btn:not(.ghost):not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 var(--edge,var(--edge0))}
+.btn.blue,#bLobbyRefresh{box-shadow:inset 0 0 0 1.5px var(--ctlline),0 4px 0 var(--edge)}
+.btn.blue:not(:disabled):active,#bLobbyRefresh:active{box-shadow:inset 0 0 0 1.5px var(--ctlline),0 2px 0 var(--edge)}
+.btn.go{--edge:#c99a00}.btn.gshare{--edge:#1a9e4b}#bYes{--edge:#b3363a}
+.tabs button.on{box-shadow:0 4px 0 #c99a00}
 :root[data-mode=dark] input[type=text],:root[data-mode=dark] input[type=password],:root[data-mode=dark] input[type=number],:root[data-mode=dark] select{background:var(--ctl);border-color:var(--ctlline)}
 :root{--float:0 -8px 30px rgba(14,20,51,.32),0 20px 44px rgba(14,20,51,.58)}
 :root[data-mode=dark]{--float:0 -8px 30px rgba(0,0,0,.6),0 20px 44px rgba(0,0,0,.85)}
 .setupbar .btn.go,#audioBanner{box-shadow:0 4px 0 #c99a00,var(--float)}
-.setupbar .btn:not(.go),.toast{box-shadow:var(--float)}
+.toast{box-shadow:var(--float)}
+.setupbar .btn:not(.go){box-shadow:0 4px 0 var(--edge,var(--edge0)),var(--float)}
 .setupbar{position:sticky;bottom:0;z-index:20;display:flex;flex-direction:column;gap:8px;margin:0 -16px -48px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:none}
 .setupbar .err:empty{display:none}
 .setupbar .btn:not(.go){background:rgba(255,255,255,.12);color:var(--ink)}
@@ -274,9 +282,9 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .infolist .fi span{font-size:14px;line-height:1.4;opacity:.85}
 .desk .infolist{grid-template-columns:1fr 1fr}
 #confirmBox:not(.hidden){position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(92vw,480px);max-width:480px;margin:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.5),var(--float)}
-#confirmBox .btn{box-shadow:0 8px 18px -6px rgba(14,20,51,.35)}
-#confirmBox #bYes{box-shadow:0 8px 20px -6px color-mix(in srgb,var(--bad) 70%,transparent)}
-:root[data-mode=dark] #confirmBox .btn{box-shadow:0 8px 18px -6px rgba(0,0,0,.7)}
+#confirmBox .btn{box-shadow:0 4px 0 var(--edge,var(--edge0)),0 12px 18px -6px rgba(14,20,51,.35)}
+#confirmBox #bYes{box-shadow:0 4px 0 var(--edge),0 12px 20px -6px color-mix(in srgb,var(--bad) 70%,transparent)}
+:root[data-mode=dark] #confirmBox .btn{box-shadow:0 4px 0 var(--edge,var(--edge0)),0 12px 18px -6px rgba(0,0,0,.7)}
 .pk>div,.sheet>div{box-shadow:var(--float)}
 .sw{display:flex;flex-wrap:wrap;gap:10px}
 .sw button{width:48px;height:48px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0;font-size:11px;font-weight:800;color:#fff}
@@ -3874,7 +3882,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25i";
+const APP_VERSION = "2026-12-25j";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
