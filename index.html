@@ -380,7 +380,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .desk #sSetup>.tabp{grid-column:1/-1;grid-row:3}
 .desk #sSetup>.setupbar{grid-column:2;grid-row:2;align-self:stretch;position:sticky;top:8px;bottom:auto;z-index:21;width:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center}
 .desk #sSetup>.setupbar .row,.desk #sSetup>.setupbar #bOpen{height:100%}
-.desk #sSetup>.setupbar #bOpen{min-height:52px;font-size:17px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.desk #sSetup>.setupbar #bOpen{min-height:52px;font-size:17px;box-shadow:0 4px 0 #c99a00,0 8px 22px rgba(0,0,0,.3)}
 </style>
 <script>
 // Desktop-PC erkennen (Maus/Touchpad + breiter Bildschirm, kein Handy/Tablet) – setzt die Klasse "desk"
@@ -3890,7 +3890,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25r";
+const APP_VERSION = "2026-12-25s";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
