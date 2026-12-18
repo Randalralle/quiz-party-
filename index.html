@@ -2148,8 +2148,8 @@ async function allModels(key) {
   return list;
 }
 function verNum(n) { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; }
-// Reihenfolge: stabile Flash-Modelle zuerst (haben am ehesten ein Gratis-Kontingent), Vorschau und Pro zuletzt
-function rank(n) { return verNum(n) * 10 + (/flash/.test(n) ? 8 : 0) - (/lite/.test(n) ? 2 : 0) - (/(preview|exp)/.test(n) ? 15 : 0) - (/pro/.test(n) ? 25 : 0) - (/-\d{3,}$/.test(n) ? 1 : 0) - (/(flash|pro)/.test(n) ? 0 : 80); }   // Pro (langsam) und Test-Modelle mit Codenamen (z. B. „gemini-4-hydrogen“) ans Ende
+// Reihenfolge: „lite“-Modelle zuerst (antworten am schnellsten), dann stabile Flash-Modelle, Vorschau und Pro zuletzt
+function rank(n) { return verNum(n) * 10 + (/flash/.test(n) ? 8 : 0) + (/lite/.test(n) ? 40 : 0) - (/(preview|exp)/.test(n) ? 15 : 0) - (/pro/.test(n) ? 25 : 0) - (/-\d{3,}$/.test(n) ? 1 : 0) - (/(flash|pro)/.test(n) ? 0 : 80); }   // Pro (langsam) und Test-Modelle mit Codenamen (z. B. „gemini-4-hydrogen“) ans Ende
 function textModels(list) { return list.filter(n => /^gemini-/.test(n) && !/(image|tts|audio|live|embedding|vision|learnlm|robotics|computer|thinking)/.test(n)).sort((a, b) => rank(b) - rank(a)); }
 async function listModels(key) { return textModels(await allModels(key)); }
 function bestModel(list) { return textModels(list)[0] || ""; }
@@ -2318,7 +2318,9 @@ async function withModels(kind, fn, budgetMs, opts) {
     catch (e) { if (e.fatal && !e.timeout) throw e; }
     if (!list.length) list = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
     const bad = badModels(), now = Date.now(), isBad = (m) => bad[m] && bad[m] > now;
-    order = (mem && list.includes(mem) && !isBad(mem) ? [mem] : []).concat(list.filter(m => m !== mem && !isBad(m)), list.filter(m => isBad(m)));
+    // Zuletzt erfolgreiches Modell nur vorziehen, wenn es ein „lite“-Modell ist – sonst immer mit „lite“ anfangen (schneller)
+    const memOk = mem && /lite/.test(mem) && list.includes(mem) && !isBad(mem);
+    order = (memOk ? [mem] : []).concat(list.filter(m => m !== (memOk ? mem : "") && !isBad(m)), list.filter(m => isBad(m)));
     // Fest gewähltes Modell zuerst – klappt es nicht, werden trotzdem die anderen probiert
     if (chosen && !opts.helper) order = [chosen].concat(order.filter(m => m !== chosen));
     // Antwort-Prüfung: kleine „lite“-Modelle zuerst – eigenes Kontingent, spart die Anfragen der großen Modelle für die Fragen
@@ -4198,7 +4200,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26p";
+const APP_VERSION = "2026-12-26q";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
