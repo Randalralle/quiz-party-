@@ -52,6 +52,7 @@ export class Hub {
     this.sql = state.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS subs (ep TEXT PRIMARY KEY, lang TEXT, t INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pushq (ep TEXT PRIMARY KEY)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS busy (ep TEXT PRIMARY KEY, until INTEGER)");   // Gerät ist gerade im Spiel: keine Push-Meldungen
     this.sql.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)");
     // Quiz-Freunde: anonyme Geräte-ID + Geheimnis (nur als Hash), optional Push-Adresse; wer wen einladen darf; offene Einladungen
     this.sql.exec("CREATE TABLE IF NOT EXISTS fr (fid TEXT PRIMARY KEY, sec TEXT NOT NULL, ep TEXT, name TEXT, t INTEGER)");
@@ -161,6 +162,12 @@ export class Hub {
       this.sql.exec("INSERT INTO subs (ep, lang, t) VALUES (?, ?, ?) ON CONFLICT (ep) DO UPDATE SET lang = excluded.lang, t = excluded.t", ep, String(b.lang || "").slice(0, 5), Date.now());
       return J({ ok: true });
     }
+    if (u.pathname === "/push/busy") {
+      const until = Math.min(Date.now() + 10 * 60e3, Math.max(0, Number(b.until) || 0));
+      if (until > Date.now()) this.sql.exec("INSERT INTO busy (ep, until) VALUES (?, ?) ON CONFLICT (ep) DO UPDATE SET until = excluded.until", ep, until);
+      else this.sql.exec("DELETE FROM busy WHERE ep = ?", ep);
+      return J({ ok: true });
+    }
     if (u.pathname === "/push/unsub") { this.sql.exec("DELETE FROM subs WHERE ep = ?", ep); this.sql.exec("DELETE FROM pushq WHERE ep = ?", ep); return J({ ok: true }); }
     return J({ error: "?" }, 404);
   }
@@ -255,6 +262,10 @@ export class Hub {
   }
   // Push ohne Inhalt an die angegebenen Adressen (der Browser holt die Details selbst ab)
   async sendPush(eps, topic) {
+    const now0 = Date.now();
+    if (Math.random() < 0.05) this.sql.exec("DELETE FROM busy WHERE until < ?", now0);
+    eps = eps.filter(ep => !this.sql.exec("SELECT 1 FROM busy WHERE ep = ? AND until > ?", ep, now0).toArray().length);
+    if (!eps.length) return;
     const v = await this.vapid(), jwt = {}, enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
     await Promise.all(eps.map(async (ep) => {
       try {

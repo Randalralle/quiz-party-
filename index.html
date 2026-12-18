@@ -447,6 +447,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
     </div>
     <div id="dNotifyBox" style="display:flex;flex-direction:column;gap:8px">
       <div class="l" data-i18n="ui.notifyHead">Mitteilungen</div>
+      <label class="switch" id="dQuietRow"><span data-i18n="quiet.on">Während eines Spiels keine Mitteilungen</span><input type="checkbox" id="dQuiet"></label>
       <label class="switch" id="dNotifyRow"><span data-i18n="notify.toggle">Melden, wenn jemand einen offenen Raum eröffnet</span><input type="checkbox" id="dNotifyOn"></label>
     </div>
     <details style="font-size:.85em"><summary data-i18n="ui.credits">Lizenzen und Danksagung</summary><div class="hint" id="creditsList" style="line-height:1.5"></div></details>
@@ -1072,6 +1073,7 @@ Object.entries({"de": {"fb.title": "Feedback oder Fragen?", "fb.txt": "Lob, Krit
 Object.entries({"de": {"ptts.on": "Fragen auf diesem Handy vorlesen", "ptts.hint": "Wenn du mitspielst, liest dein Handy jede Frage in deiner Sprache vor. Die Stimme wird einmalig heruntergeladen und läuft danach ohne Internet. Für das Host-Handy stellst du das Vorlesen beim Quiz unter „Ton“ ein.", "ptts.loading": "Stimme wird heruntergeladen …", "ptts.ready": "Stimme ist bereit ✓"}, "en": {"ptts.on": "Read questions aloud on this phone", "ptts.hint": "When you play along, your phone reads each question aloud in your language. The voice is downloaded once and then works without internet. For the host phone, set reading aloud in the quiz under “Sound”.", "ptts.loading": "Downloading voice …", "ptts.ready": "Voice is ready ✓"}, "pl": {"ptts.on": "Czytaj pytania na tym telefonie", "ptts.hint": "Gdy grasz, twój telefon czyta każde pytanie w twoim języku. Głos pobiera się jednorazowo i potem działa bez internetu. Dla telefonu gospodarza czytanie ustawiasz w quizie w zakładce „Dźwięk”.", "ptts.loading": "Pobieranie głosu …", "ptts.ready": "Głos jest gotowy ✓"}, "ru": {"ptts.on": "Зачитывать вопросы на этом телефоне", "ptts.hint": "Когда ты играешь, телефон зачитывает каждый вопрос на твоём языке. Голос скачивается один раз и потом работает без интернета. Для телефона ведущего озвучка настраивается в викторине во вкладке «Звук».", "ptts.loading": "Голос загружается …", "ptts.ready": "Голос готов ✓"}, "es": {"ptts.on": "Leer las preguntas en este móvil", "ptts.hint": "Cuando juegas, tu móvil lee cada pregunta en tu idioma. La voz se descarga una vez y luego funciona sin internet. Para el móvil anfitrión, la lectura se ajusta en el quiz, en «Sonido».", "ptts.loading": "Descargando la voz …", "ptts.ready": "La voz está lista ✓"}, "fr": {"ptts.on": "Lire les questions sur ce téléphone", "ptts.hint": "Quand tu joues, ton téléphone lit chaque question dans ta langue. La voix est téléchargée une fois puis fonctionne sans internet. Pour le téléphone de l'hôte, règle la lecture dans le quiz, sous « Son ».", "ptts.loading": "Téléchargement de la voix …", "ptts.ready": "La voix est prête ✓"}, "it": {"ptts.on": "Leggi le domande su questo telefono", "ptts.hint": "Quando giochi, il tuo telefono legge ogni domanda nella tua lingua. La voce si scarica una volta e poi funziona senza internet. Per il telefono di chi ospita, la lettura si imposta nel quiz, in «Audio».", "ptts.loading": "Download della voce …", "ptts.ready": "La voce è pronta ✓"}, "tr": {"ptts.on": "Soruları bu telefonda sesli oku", "ptts.hint": "Oynarken telefonun her soruyu kendi dilinde sesli okur. Ses bir kez indirilir, sonra internetsiz çalışır. Ev sahibi telefonu için sesli okuma quizde „Ses“ bölümünden ayarlanır.", "ptts.loading": "Ses indiriliyor …", "ptts.ready": "Ses hazır ✓"}, "ar": {"ptts.on": "قراءة الأسئلة بصوت عالٍ على هذا الهاتف", "ptts.hint": "عندما تلعب، يقرأ هاتفك كل سؤال بلغتك. يتم تنزيل الصوت مرة واحدة ثم يعمل دون إنترنت. لهاتف المضيف تُضبط القراءة في المسابقة ضمن «الصوت».", "ptts.loading": "جارٍ تنزيل الصوت …", "ptts.ready": "الصوت جاهز ✓"}, "zh": {"ptts.on": "在此手机上朗读题目", "ptts.hint": "你参与游戏时，手机会用你的语言朗读每道题。语音只需下载一次，之后无需网络。主持人手机的朗读请在测验的“声音”中设置。", "ptts.loading": "正在下载语音…", "ptts.ready": "语音已就绪 ✓"}, "ja": {"ptts.on": "このスマホで問題を読み上げる", "ptts.hint": "参加するとき、スマホが各問題をあなたの言語で読み上げます。音声は一度だけダウンロードされ、その後はネットなしで使えます。ホストのスマホでは、クイズの「サウンド」で読み上げを設定します。", "ptts.loading": "音声をダウンロード中…", "ptts.ready": "音声の準備ができました ✓"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 Object.entries({"de": {"ptts.my": "Fragen auf meinem Handy vorlesen"}, "en": {"ptts.my": "Read questions aloud on my phone"}, "pl": {"ptts.my": "Czytaj pytania na moim telefonie"}, "ru": {"ptts.my": "Зачитывать вопросы на моём телефоне"}, "es": {"ptts.my": "Leer las preguntas en mi móvil"}, "fr": {"ptts.my": "Lire les questions sur mon téléphone"}, "it": {"ptts.my": "Leggi le domande sul mio telefono"}, "tr": {"ptts.my": "Soruları telefonumda sesli oku"}, "ar": {"ptts.my": "قراءة الأسئلة بصوت عالٍ على هاتفي"}, "zh": {"ptts.my": "在我的手机上朗读题目"}, "ja": {"ptts.my": "自分のスマホで問題を読み上げる"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 Object.entries({"de": {"game.leave": "Spiel verlassen", "game.leaveAsk": "Spiel wirklich verlassen? Du kannst danach mit dem Code wieder beitreten."}, "en": {"game.leave": "Leave game", "game.leaveAsk": "Really leave the game? You can rejoin later with the code."}, "pl": {"game.leave": "Opuść grę", "game.leaveAsk": "Na pewno opuścić grę? Później możesz dołączyć ponownie z kodem."}, "ru": {"game.leave": "Выйти из игры", "game.leaveAsk": "Точно выйти из игры? Потом можно снова войти по коду."}, "es": {"game.leave": "Salir del juego", "game.leaveAsk": "¿Seguro que quieres salir? Luego puedes volver a entrar con el código."}, "fr": {"game.leave": "Quitter la partie", "game.leaveAsk": "Vraiment quitter la partie ? Tu pourras revenir avec le code."}, "it": {"game.leave": "Esci dal gioco", "game.leaveAsk": "Vuoi davvero uscire? Potrai rientrare con il codice."}, "tr": {"game.leave": "Oyundan çık", "game.leaveAsk": "Oyundan gerçekten çıkmak istiyor musun? Sonra kodla tekrar katılabilirsin."}, "ar": {"game.leave": "مغادرة اللعبة", "game.leaveAsk": "هل تريد فعلاً مغادرة اللعبة؟ يمكنك الانضمام مجدداً بالرمز لاحقاً."}, "zh": {"game.leave": "退出游戏", "game.leaveAsk": "确定要退出游戏吗？之后可以用代码重新加入。"}, "ja": {"game.leave": "ゲームを抜ける", "game.leaveAsk": "本当にゲームを抜けますか？後でコードを使って再参加できます。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({"de": {"quiet.on": "Während eines Spiels keine Mitteilungen"}, "en": {"quiet.on": "No notifications during a game"}, "pl": {"quiet.on": "Bez powiadomień podczas gry"}, "ru": {"quiet.on": "Без уведомлений во время игры"}, "es": {"quiet.on": "Sin notificaciones durante una partida"}, "fr": {"quiet.on": "Pas de notifications pendant une partie"}, "it": {"quiet.on": "Nessuna notifica durante una partita"}, "tr": {"quiet.on": "Oyun sırasında bildirim yok"}, "ar": {"quiet.on": "لا إشعارات أثناء اللعب"}, "zh": {"quiet.on": "游戏中不显示通知"}, "ja": {"quiet.on": "ゲーム中は通知しない"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1371,6 +1373,7 @@ function applyDesign() {
 if (darkMq) { const f = () => { if (D.mode === "system") applyDesign(); }; darkMq.addEventListener ? darkMq.addEventListener("change", f) : darkMq.addListener(f); }
 function saveDesign() { store("zq_design", D); applyDesign(); renderDesign(); if (H.peer && H.G) broadcast(); }
 function renderDesign() {
+  if ($("dQuiet")) $("dQuiet").checked = load("zq_quietGame", true) !== false;
   if ($("dTts")) $("dTts").checked = !!load("zq_ptts", false);
   if ($("dNotifyOn")) { $("dNotifyBox").classList.toggle("hidden", $("notifyRow").classList.contains("hidden") || !lobbyOk()); $("dNotifyOn").checked = $("notifyOn").checked; }
   const cl = $("creditsList");
@@ -3212,6 +3215,7 @@ function nextQuestion() {
 }
 // Was vorgelesen wird – auch zum Vorab-Erzeugen der KI-Stimme für die nächste Frage
 // Vorlesen auf dem Mitspieler-Handy (eigene Einstellung in „Design und Töne“)
+let pttsQid = null, pttsPre = false;
 function pttsSay(cur, mode) {
   const read = cur.options && mode !== "buzzer" && mode !== "duell";
   speak(cur.question + (read ? " " + cur.options.map((o, i) => `${LETTERS[i]}: ${o}`).join(", ") + "." : ""), null, true, LANG);
@@ -3762,6 +3766,22 @@ function renderMsgs(s, me) {
     return `<button class="msgchip" type="button" data-gchat="${esc(f.fid)}" style="--uc:${col}" aria-label="${esc(tr("chat.btn") + ": " + f.n)}"><span class="av" style="background:${col}">${esc(String(f.n || "?").charAt(0).toUpperCase())}</span><b>${esc(f.n)}</b><span class="ubadge">${u}</span></button>`;
   }).join("");
 }
+// Im Spiel keine Push-Meldungen: der Server wird gebeten, an dieses Gerät eine Weile nichts zu schicken
+const QUIET = { on: false, t: 0 };
+async function pushBusy(on) {
+  if (!pushCan() || Notification.permission !== "granted") return;
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
+    await fetch(signalBase() + "/push/busy", { method: "POST", keepalive: true, body: JSON.stringify({ endpoint: sub.endpoint, until: on ? Date.now() + 180e3 : 0 }) });
+  } catch (e) {}
+}
+function quietCheck() {
+  const inGame = load("zq_quietGame", true) !== false && (!$("sLobby").classList.contains("hidden") || (!$("sGame").classList.contains("hidden") && curView && curView.phase !== "end"));
+  if (inGame && (!QUIET.on || Date.now() - QUIET.t > 60e3)) { QUIET.on = true; QUIET.t = Date.now(); pushBusy(true); }
+  else if (!inGame && QUIET.on) { QUIET.on = false; pushBusy(false); }
+}
+setInterval(quietCheck, 15000);
+$("dQuiet").onchange = () => { store("zq_quietGame", $("dQuiet").checked); quietCheck(); };
 $("gMsgs").addEventListener("click", (e) => { const b = e.target.closest("[data-gchat]"); if (b) chatOpen(b.dataset.gchat); });
 // im Spiel regelmäßig nach Chat-Nachrichten schauen
 setInterval(() => { if (!document.hidden && !$("sGame").classList.contains("hidden") && curView && curView.phase !== "lobby" && !CH.timer) chatPoll(); }, 6000);
@@ -3818,7 +3838,7 @@ function renderGame(s, isHost) {
     { const rm = isHost && H.cfg && H.cfg.source === "gemini" && /@/.test((CFG.owner || {}).email || "");
       $("gReport").classList.toggle("hidden", !rm);
       if (rm) $("gReport").href = "mailto:" + CFG.owner.email + "?subject=" + encodeURIComponent(tr("report.subject")) + "&body=" + encodeURIComponent(cur.question + (cur.options ? "\n" + cur.options.join(" | ") : "") + "\n\n" + tr("report.why")); }
-    if (lastQid !== cur.id && !isHost && s.phase === "question" && load("zq_ptts", false)) pttsSay(cur, mode);
+    if (pttsQid !== cur.id && !isHost && s.phase === "question" && load("zq_ptts", false)) { pttsQid = cur.id; pttsSay(cur, mode); }
     if (lastQid !== cur.id) { lastQid = cur.id; $("freeIn").value = ""; $("gameCard").classList.remove("flash"); void $("gameCard").offsetWidth; $("gameCard").classList.add("flash"); if (!isHost && isMine) vibrate(80); }
     // Antworten A-D
     if (cur.options) {
@@ -3877,7 +3897,10 @@ function renderGame(s, isHost) {
   // Punktestand
   const max = Math.max(1, ...s.players.map(p => p.score));
   $("gScoreCard").classList.toggle("hidden", s.phase === "lobby" || !s.players.length);
-  renderMsgs(s, me);
+  renderMsgs(s, me); quietCheck();
+  // Mitspieler mit Vorlesen: Stimme schon in der Lobby laden, damit die erste Frage nicht verpasst wird
+  if (!isHost && !pttsPre && load("zq_ptts", false)) { pttsPre = true; try { const pv = piperVoice(voicePrefs(LANG).piper, LANG); if (pv && !PIPER.have[pv.id]) piperEnsure(pv).catch(() => {}); } catch (e) {} }
+
   $("gScores").innerHTML = s.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score).map(({ p, i }) =>
     `<div class="sc ${p.out ? "out" : ""}">${avatar(p.name, i)}<span class="nw"><span class="n">${esc(p.name)}${p.id === me ? " (" + esc(tr("view.you")) + ")" : ""}${p.online ? "" : " · " + esc(tr("view.offline"))}</span>${scChatBtn(p, me, i)}</span><span class="p">${p.score}</span><div class="bar"><div style="width:${Math.round(p.score / max * 100)}%"></div></div></div>`).join("");
   // Host-Knöpfe
@@ -3991,7 +4014,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25z";
+const APP_VERSION = "2026-12-26a";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
