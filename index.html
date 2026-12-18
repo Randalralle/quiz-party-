@@ -23,7 +23,7 @@
   color-scheme:light;--bg:var(--hue);--bg2:var(--hue2);--top:var(--hi);--card:#fff;--cink:#0e1433;--mut:#5b6385;--line:#dfe3f3;--field:#f6f7fc;--soft:#eef0f8;--sel:#e6ebff;--selink:var(--hue);
   --okbg:#dcfce7;--okink:#14532d;--badbg:#fee2e2;--badink:#8b1a1f;--rev:#0e1433;--shadow:rgba(5,14,70,.35)}
 :root[data-mode=dark]{color-scheme:dark;--bg:color-mix(in srgb,var(--hue) 30%,#06070c);--bg2:#05060a;--top:color-mix(in srgb,var(--hue) 50%,#06070c);--card:#151926;--cink:#eef0fa;--mut:#a3aac6;--line:#2c3249;
-  --field:#1c2134;--soft:#23293f;--sel:color-mix(in srgb,var(--hue) 32%,#151926);--selink:color-mix(in srgb,var(--hue) 40%,#fff);--okbg:#0f3a22;--okink:#bbf7d0;--badbg:#4a181c;--badink:#fecaca;--rev:#0a0c15;--shadow:rgba(0,0,0,.55)}
+  --field:#23293f;--soft:#23293f;--sel:color-mix(in srgb,var(--hue) 40%,#323a58);--selink:color-mix(in srgb,var(--hue) 8%,#fff);--okbg:#0f3a22;--okink:#bbf7d0;--badbg:#4a181c;--badink:#fecaca;--rev:#0a0c15;--shadow:rgba(0,0,0,.55)}
 :root[data-size=l] body{zoom:1.13}
 *{box-sizing:border-box;min-width:0}
 html{background:radial-gradient(120% 60% at 50% -10%,var(--top) 0,var(--bg) 55%,var(--bg2) 100%) var(--bg2);min-height:100%}
@@ -131,9 +131,15 @@ details.pro>summary .pbadge{margin-left:auto}
 :root:not([data-mode=dark]) .tabs{background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:0 6px 18px var(--shadow)}
 :root:not([data-mode=dark]) .tabs button{color:var(--cink);opacity:.75}
 :root:not([data-mode=dark]) .tabs button.on{color:#0e1433;opacity:1}
-:root:not([data-mode=dark]) .btn.blue{background:var(--sel);color:var(--selink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 22%,transparent)}
+
 .tabp{display:none;flex-direction:column;gap:14px}.tabp.on{display:flex;animation:tabin .25s ease}
 @keyframes tabin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+:root{--ctl:var(--sel);--ctlink:var(--selink);--ctlline:color-mix(in srgb,var(--hue) 22%,transparent)}
+:root[data-mode=dark]{--ctl:var(--soft);--ctlink:var(--cink);--ctlline:var(--line)}
+/* Einheitliche Bedienelemente: Symbol-Kacheln, Knöpfe in Karten, Eingabefelder */
+.ih i,.icbtn,.eph i,.kwh i,.kwok i,.infolist .fi .ic{background:var(--ctl);color:var(--ctlink)}
+.btn.blue,#bLobbyRefresh{background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 1.5px var(--ctlline)}
+:root[data-mode=dark] input[type=text],:root[data-mode=dark] input[type=password],:root[data-mode=dark] input[type=number],:root[data-mode=dark] select{background:var(--ctl);border-color:var(--ctlline)}
 :root{--float:0 -8px 30px rgba(14,20,51,.32),0 20px 44px rgba(14,20,51,.58)}
 :root[data-mode=dark]{--float:0 -8px 30px rgba(0,0,0,.6),0 20px 44px rgba(0,0,0,.85)}
 .setupbar .btn.go,#audioBanner{box-shadow:0 4px 0 #c99a00,var(--float)}
@@ -141,7 +147,7 @@ details.pro>summary .pbadge{margin-left:auto}
 .setupbar{position:sticky;bottom:0;z-index:20;display:flex;flex-direction:column;gap:8px;margin:0 -16px -48px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:none}
 .setupbar .err:empty{display:none}
 .setupbar .btn:not(.go){background:rgba(255,255,255,.12);color:var(--ink)}
-.ntf i{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(127,127,127,.16);color:var(--mut);transition:background .25s,color .25s,transform .25s}
+.ntf i{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--ctl);color:var(--ctlink);transition:background .25s,color .25s,transform .25s}
 .ntf .w{opacity:0;transition:opacity .25s}
 #notifyRow:has(input:checked) .ntf i{background:var(--acc);color:#0e1433;transform:rotate(-8deg)}
 #notifyRow:has(input:checked) .ntf .w{opacity:1}
@@ -3868,7 +3874,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25g";
+const APP_VERSION = "2026-12-25i";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
