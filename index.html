@@ -3037,7 +3037,7 @@ function pub(forPid) {
     players: G.players.filter(p => !p.left).map(p => ({ id: p.id, name: p.name, fid: p.id === HOST_ID ? (frOn() ? frMe().fid : "") : (p.fid || ""), score: p.score, online: p.id === HOST_ID ? true : !!p.online, out: G.eliminated.includes(p.id) })),
     qNo: G.qNo, total: G.total, msg: G.msg,
     cur: cur ? {
-      id: cur.id, question: tq ? tq.question : cur.question, options: c.type === "mc" ? (tq && tq.options ? tq.options : cur.options) : null, translated: !!tq,
+      id: cur.id, question: tq ? tq.question : cur.question, options: c.type === "mc" ? (tq && tq.options ? tq.options : cur.options) : null, translated: !!tq, qlang: cur.lang || LANG,
       forPlayer: cur.forPlayer ? name(cur.forPlayer) : "", eligible: cur.eligible, locked: cur.locked,
       answered: Object.keys(cur.answers).filter(k => !cur.answers[k].pending || c.mode === "alle"),
       left: cur.endsAt ? Math.max(0, cur.endsAt - Date.now()) : null, dur: cur.dur || 0, running: !!cur.running,
@@ -3286,7 +3286,7 @@ function nextQuestion() {
 }
 // Was vorgelesen wird – auch zum Vorab-Erzeugen der KI-Stimme für die nächste Frage
 // Vorlesen auf dem Mitspieler-Handy (eigene Einstellung in „Design und Töne“)
-let pttsQid = null, pttsPre = false;
+let pttsQid = null, pttsPre = false, pttsWait = { id: null, to: 0 };
 function pttsSay(cur, mode) {
   const read = cur.options && mode !== "buzzer" && mode !== "duell";
   speak(cur.question + (read ? " " + cur.options.map((o, i) => `${LETTERS[i]}: ${o}`).join(", ") + "." : ""), null, true, LANG);
@@ -3925,7 +3925,15 @@ function renderGame(s, isHost) {
     { const rm = isHost && H.cfg && H.cfg.source === "gemini" && /@/.test((CFG.owner || {}).email || "");
       $("gReport").classList.toggle("hidden", !rm);
       if (rm) $("gReport").href = "mailto:" + CFG.owner.email + "?subject=" + encodeURIComponent(tr("report.subject")) + "&body=" + encodeURIComponent(cur.question + (cur.options ? "\n" + cur.options.join(" | ") : "") + "\n\n" + tr("report.why")); }
-    if (pttsQid !== cur.id && !isHost && s.phase === "question" && load("zq_ptts", false)) { pttsQid = cur.id; pttsSay(cur, mode); }
+    if (pttsQid !== cur.id && !isHost && s.phase === "question" && load("zq_ptts", false)) {
+      // Kommt die Frage noch in der Sprache des Hosts und wird gleich übersetzt? Dann auf die Übersetzung warten (höchstens 6 s)
+      const wantTr = s.trOk && (cur.qlang || s.lang) && (cur.qlang || s.lang) !== LANG && !cur.translated;
+      if (!wantTr) { clearTimeout(pttsWait.to); pttsQid = cur.id; pttsSay(cur, mode); }
+      else if (pttsWait.id !== cur.id) {
+        clearTimeout(pttsWait.to); pttsWait.id = cur.id;
+        pttsWait.to = setTimeout(() => { const v = curView; if (pttsQid !== cur.id && v && v.cur && v.cur.id === cur.id && v.phase === "question") { pttsQid = cur.id; pttsSay(v.cur, v.cfg.mode); } }, 6000);
+      }
+    }
     if (lastQid !== cur.id) { lastQid = cur.id; $("freeIn").value = ""; $("gameCard").classList.remove("flash"); void $("gameCard").offsetWidth; $("gameCard").classList.add("flash"); if (!isHost && isMine) vibrate(80); }
     // Antworten A-D
     if (cur.options) {
@@ -4100,7 +4108,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26f";
+const APP_VERSION = "2026-12-26g";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
