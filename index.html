@@ -369,7 +369,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .desk .opt{min-height:76px;font-size:19px}
 .desk .ctl{grid-template-columns:repeat(3,1fr)}
 html:not(.desk) #bStop{grid-column:1/-1}
-#myCtl{display:flex;flex-direction:column;gap:12px}#myCtl .switch{color:#fff}#myCtl.hidden{display:none}
+#myCtl{display:flex;flex-direction:column;gap:14px}#myCtl.hidden{display:none}
 /* Schmale Seiten mittig */
 .desk #sJoin,.desk #sOwn,.desk #sDesign,.desk #sInfo{width:100%;max-width:720px;align-self:center}
 .desk #sJoin{max-width:560px;padding-top:40px}
@@ -824,7 +824,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <div id="frAskList" style="display:flex;flex-direction:column;gap:8px"></div>
       <button class="btn small" id="bFrAsk" type="button" data-i18n="frq.save">Speichern</button>
     </div>
-    <div id="myCtl" class="hidden">
+    <div id="myCtl" class="card hidden">
       <label class="switch" id="sfxPlayerWrap"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="sfxPlayer" checked></label>
       <label class="switch" id="gTtsWrap"><span data-i18n="ptts.my">Fragen auf meinem Handy vorlesen</span><input type="checkbox" id="gTts"></label>
     </div>
@@ -2870,7 +2870,7 @@ function hostMsg(conn, d) {
     if (!pid || !name) return conn.send({ t: "err", msg: tr("join.needName") });
     let p = G.players.find(x => x.id === pid);
     if (p) {   // Wiederverbindung
-      p.online = true; if (plang) p.lang = plang; if (pfid) p.fid = pfid;
+      p.online = true; p.left = false; if (plang) p.lang = plang; if (pfid) p.fid = pfid;
       if (G.phase === "lobby" && qNorm(p.name) !== qNorm(name) && !G.players.some(x => x.id !== pid && qNorm(x.name) === qNorm(name))) p.name = name;
     } else {
       if (G.players.some(x => qNorm(x.name) === qNorm(name)) || (H.cfg.hostPlays && qNorm(H.cfg.hostName) === qNorm(name))) return conn.send({ t: "err", msg: tr("join.nameTaken", { name }) });
@@ -2915,7 +2915,7 @@ function hostMsg(conn, d) {
   else if (d.t === "leave") {
     H.conns.delete(pid);
     if (G.phase === "lobby") { G.players = G.players.filter(x => x.id !== pid); renderLobby(); }
-    else { const p = G.players.find(x => x.id === pid); if (p) p.online = false; }
+    else { const p = G.players.find(x => x.id === pid); if (p) { p.online = false; p.left = true; } }   // ausgetreten: verschwindet aus der Anzeige
     G.spect = G.spect.filter(s => s.id !== pid);
     broadcast();
   }
@@ -2948,7 +2948,7 @@ function pub(forPid) {
     phase: G.phase, code: H.code, you: forPid, spectator: !!G.spect.find(s => s.id === forPid),
     cfg: { mode: G.mode || c.mode, type: c.type, category: (evAt(G, Math.max(0, (G.qNo || 1) - 1)) || {}).cat || c.category, difficulty: G.auto ? AUTO_LV[G.auto.lvl] : c.difficulty, rounds: c.rounds, answerSeconds: c.answerSeconds },
     ev: G.ev && G.qNo ? { n: evAt(G, G.qNo - 1).n, of: G.ev.cats.length } : null, auto: !!G.auto, sm: G.smLine || "", exOk: !!(PRO.ok && hasGemKey()),
-    players: G.players.map(p => ({ id: p.id, name: p.name, fid: p.id === HOST_ID ? (frOn() ? frMe().fid : "") : (p.fid || ""), score: p.score, online: p.id === HOST_ID ? true : !!p.online, out: G.eliminated.includes(p.id) })),
+    players: G.players.filter(p => !p.left).map(p => ({ id: p.id, name: p.name, fid: p.id === HOST_ID ? (frOn() ? frMe().fid : "") : (p.fid || ""), score: p.score, online: p.id === HOST_ID ? true : !!p.online, out: G.eliminated.includes(p.id) })),
     qNo: G.qNo, total: G.total, msg: G.msg,
     cur: cur ? {
       id: cur.id, question: tq ? tq.question : cur.question, options: c.type === "mc" ? (tq && tq.options ? tq.options : cur.options) : null, translated: !!tq,
@@ -3184,10 +3184,10 @@ function nextQuestion() {
   trPrep(next); trPrep(G.questions[G.qNo]);   // diese und schon die nächste Frage für Mitspieler mit anderer Sprache
   let eligible, forPlayer = "";
   if (G.mode === "reihum") {
-    const act = G.players;
+    const act = G.players.filter(p => !p.left).length ? G.players.filter(p => !p.left) : G.players;
     forPlayer = act[(G.qNo - 1) % act.length].id; eligible = [forPlayer];
   } else if (G.mode === "duell") { eligible = G.duel.players.slice(); G.duel.asked++; }
-  else eligible = G.players.map(p => p.id);
+  else eligible = G.players.filter(p => !p.left).map(p => p.id);
   G.cur = Object.assign({}, next, { id: G.seq * 1000 + G.qNo, eligible, forPlayer, locked: [], answers: {}, resolved: false, endsAt: 0, running: false, dur: 0 });
   G.phase = "question"; G.reveal = null;
   G.msg = ""; G.smLine = "";
@@ -3419,7 +3419,7 @@ function finish() {
   clearTimeout(G.timer); clearTimeout(G.revealT); G.revealWait = false; musicStop();
   if (G.cur && !G.cur.resolved) G.cur.resolved = true;
   G.phase = "end";
-  const list = G.players.slice().sort((x, y) => y.score - x.score);
+  const list = G.players.filter(p => !p.left).sort((x, y) => y.score - x.score);
   let text;
   if (G.mode === "duell" && G.winners && G.winners.length) text = tr("end.champion", { name: G.winners[0] });
   else if (list.length === 1) {
@@ -3456,7 +3456,11 @@ $("bSkip").onclick = () => {
   if (G.phase === "loading" && G.genBusy) { GEM.skipNow = true; GEM.aborters.forEach(c => { try { c.abort(); } catch (e) {} }); G.msg = tr("game.takingBank"); broadcast(); }
 };
 let gIsHost = false;
-$("bLeave").onclick = () => ask(tr("game.leaveAsk"), () => { stopSpeak(); try { sessionStorage.removeItem("zq_joined"); } catch (e) {} location.href = location.pathname; });
+$("bLeave").onclick = () => ask(tr("game.leaveAsk"), () => {
+  stopSpeak(); try { sessionStorage.removeItem("zq_joined"); } catch (e) {}
+  let sent = false; try { if (P.conn && P.conn.open) { P.conn.send({ t: "leave" }); sent = true; } } catch (e) {}
+  setTimeout(() => { location.href = location.pathname; }, sent ? 500 : 0);   // kurz warten, damit der Host die Abmeldung bekommt
+});
 $("gTts").onchange = () => {
   actx(); const on = $("gTts").checked;
   if (gIsHost) { H.voice = on; if (!on) stopSpeak(); return; }
@@ -3961,7 +3965,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25x";
+const APP_VERSION = "2026-12-25y";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).

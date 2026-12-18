@@ -199,7 +199,9 @@ export class Hub {
       return J({ ok: true });
     }
     if (path === "/push/finbox") {
-      const list = this.sql.exec("SELECT code, name, cat, t FROM finbox WHERE fid = ? AND t > ? ORDER BY t DESC LIMIT 10", fid, now - 30 * 60e3).toArray();
+      // nur Einladungen zu Räumen, deren Host noch verbunden ist – ist der Raum zu, verschwindet die Meldung beim Empfänger
+      const list = this.sql.exec("SELECT code, name, cat, t FROM finbox WHERE fid = ? AND t > ? ORDER BY t DESC LIMIT 10", fid, now - 30 * 60e3).toArray()
+        .filter(x => this.state.getWebSockets("id:" + HOST_PREFIX + x.code).length > 0);
       return J({ invites: list });
     }
     if (path === "/push/finv") {
