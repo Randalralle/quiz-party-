@@ -146,7 +146,7 @@ details.pro>summary .pbadge{margin-left:auto}
 .btn.blue:not(:disabled):active,#bLobbyRefresh:active{box-shadow:inset 0 0 0 1.5px var(--ctlline),0 2px 0 var(--edge)}
 .btn.go{--edge:#c99a00}.btn.gshare{--edge:#1a9e4b}#bYes{--edge:#b3363a}
 .tabs button.on{box-shadow:0 4px 0 #c99a00}
-:root[data-mode=dark] input[type=text],:root[data-mode=dark] input[type=password],:root[data-mode=dark] input[type=number],:root[data-mode=dark] select{background:var(--ctl);border-color:var(--ctlline)}
+:root[data-mode=dark] input[type=text],:root[data-mode=dark] input[type=password],:root[data-mode=dark] input[type=number],:root[data-mode=dark] select:not(.lpill select){background:var(--ctl);border-color:var(--ctlline)}
 :root{--float:0 -8px 30px rgba(14,20,51,.32),0 20px 44px rgba(14,20,51,.58)}
 :root[data-mode=dark]{--float:0 -8px 30px rgba(0,0,0,.6),0 20px 44px rgba(0,0,0,.85)}
 .setupbar .btn.go,#audioBanner{box-shadow:0 4px 0 #c99a00,var(--float)}
@@ -3882,7 +3882,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25j";
+const APP_VERSION = "2026-12-25k";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
