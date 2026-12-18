@@ -118,7 +118,9 @@ details.card:not([open]){gap:0}
 #frListBox .fr button{flex:0 0 auto;width:auto;min-height:36px;padding:6px 14px;font-size:14px}
 .lpill{display:flex;align-items:center;gap:2px;height:44px;padding:0 2px 0 10px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:var(--ink)}
 .lpill select:focus{outline:none}.lpill:has(select:focus-visible){box-shadow:0 0 0 2px rgba(255,255,255,.55)}
-.lpill select{width:auto;max-width:120px;padding:6px 4px;border:0;background:transparent;color:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis}
+.lpill select{width:auto;max-width:120px;padding:6px 4px;border:0;background:transparent;color:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;border-radius:0;box-shadow:none;cursor:pointer}
+.lpill .lchev{flex:0 0 auto;margin-inline-end:8px;pointer-events:none;opacity:.85}
+.lpill select option{color:#0e1433;background:#fff}
 .ih{display:flex;align-items:center;gap:10px}
 .ih i,.ntf i,.ptitle i{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--sel);color:var(--selink);font-style:normal}
 details.card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:700;font-size:17px}
@@ -276,8 +278,8 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .gear{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
 .gear svg{width:22px;height:22px}
 .hdr .gear+.gear{margin-inline-start:-2px}
-@media(max-width:400px){.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.hdr .gear svg{width:20px;height:20px}.lpill{padding-inline-start:6px}.lpill>svg{display:none}}
-@media(max-width:430px){header .logo{font-size:18px;gap:6px}.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.lpill{padding-inline-start:6px}.lpill>svg{display:none}}
+@media(max-width:400px){.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.hdr .gear svg{width:20px;height:20px}.lpill{padding-inline-start:6px}.lpill>svg:not(.lchev){display:none}}
+@media(max-width:430px){header .logo{font-size:18px;gap:6px}.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.lpill{padding-inline-start:6px}.lpill>svg:not(.lchev){display:none}}
 .infolist{display:grid;gap:10px}
 .infolist .fi{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:16px;background:var(--soft)}
 .infolist .fi .ic{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-style:normal;background:var(--sel);color:var(--selink)}
@@ -395,7 +397,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
   <header>
     <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party<span class="lback" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span></div>
     <div class="hdr"><div class="net" id="net"></div>
-      <label class="lpill" id="langPill" aria-label="Language"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSel"></select></label>
+      <label class="lpill" id="langPill" aria-label="Language"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSel"></select><svg class="lchev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
       <button data-i18n-aria="info.aria" class="gear" id="bInfo" type="button" aria-label="Alle Funktionen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 8h.01" stroke-width="3"/></svg></button>
       <button data-i18n-aria="ui.bDesign.aria" class="gear" id="bDesign" aria-label="Design und Töne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -3885,7 +3887,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25m";
+const APP_VERSION = "2026-12-25n";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
