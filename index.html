@@ -100,6 +100,11 @@ details.card:not([open]){gap:0}
 .desk #sChat{width:100%;max-width:720px;align-self:center}
 .chathead{display:flex;align-items:center;gap:10px}
 .chathead .chatback{width:40px;height:40px;border:0;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 1.5px var(--ctlline),0 4px 0 color-mix(in srgb,var(--ctl) 72%,#000)}
+.chathead .moon{color:#a5b4fc;display:inline-flex}.chathead .moon.hidden{display:none}
+.chatmenu{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 2px var(--line)}.chatmenu.hidden{display:none}
+#chatQuietInfo.hidden{display:none}
+.fr .moon,.scchat .moon{display:inline-flex;color:#a5b4fc;vertical-align:-2px;margin-left:4px}
+.cbrow{display:flex;align-items:center;gap:10px}.cbrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chathead b{font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chatav{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 1.5px var(--ctlline)}
 .chatlog{display:flex;flex-direction:column;gap:6px;min-height:180px;max-height:min(56vh,520px);overflow-y:auto;padding:12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 2px var(--line);overscroll-behavior:contain}
@@ -153,6 +158,7 @@ details.pro>summary .pbadge{margin-left:auto}
 .btn.blue,#bLobbyRefresh{box-shadow:inset 0 0 0 1.5px var(--ctlline),0 4px 0 var(--edge)}
 .btn.blue:not(:disabled):active,#bLobbyRefresh:active{box-shadow:inset 0 0 0 1.5px var(--ctlline),0 2px 0 var(--edge)}
 .btn.go{--edge:#c99a00}.btn.gshare{--edge:#1a9e4b}#bYes{--edge:#b3363a}
+#bEndRoom{background:var(--bad);color:#fff;--edge:#b3363a}
 .tabs button.on{box-shadow:0 4px 0 #c99a00}
 :root[data-mode=dark] input[type=text],:root[data-mode=dark] input[type=password],:root[data-mode=dark] input[type=number],:root[data-mode=dark] select:not(.lpill select){background:var(--ctl);border-color:var(--ctlline)}
 :root{--float:0 -8px 30px rgba(14,20,51,.32),0 20px 44px rgba(14,20,51,.58)}
@@ -211,7 +217,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0
 .sc .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc .nw{display:flex;align-items:center;gap:8px;min-width:0}
 .scchat.unread{background:var(--uc);color:#fff;box-shadow:none}
-.msgstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 10px 8px 2px;margin-top:-4px;scrollbar-width:none}.msgstrip::-webkit-scrollbar{display:none}
+.msgstrip{display:flex;gap:10px;overflow-x:auto;padding:12px 14px 10px 4px;margin:-10px -4px -2px -4px;scrollbar-width:none}.msgstrip::-webkit-scrollbar{display:none}
 .msgstrip.hidden{display:none}
 .msgchip{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;position:relative;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 2px var(--uc),0 3px 0 color-mix(in srgb,var(--uc) 70%,#000);font-weight:700;font-size:14px;max-width:180px;-webkit-tap-highlight-color:transparent}
 .msgchip .av{width:28px;height:28px;font-size:14px;flex:0 0 auto}.msgchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -445,6 +451,15 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <label class="switch" id="dTtsRow"><span data-i18n="ptts.on">Fragen auf diesem Handy vorlesen</span><input type="checkbox" id="dTts"></label>
       <div class="hint" id="dTtsHint" data-i18n="ptts.hint">Wenn du mitspielst, liest dein Handy jede Frage in deiner Sprache vor. Die Stimme wird einmalig heruntergeladen und läuft danach ohne Internet. Für das Host-Handy stellst du das Vorlesen beim Quiz unter „Ton“ ein.</div>
     </div>
+    <div id="dChatBox" style="display:flex;flex-direction:column;gap:8px">
+      <div class="l" data-i18n="ui.chatHead">Chat</div>
+      <label class="l" for="cqSel" style="font-weight:600" data-i18n="cq.title">Ruhe-Modus</label>
+      <select id="cqSel" class="cqsel"><option value="0" data-i18n="cq.off">Aus</option><option value="1h" data-i18n="cq.h1">1 Stunde</option><option value="3h" data-i18n="cq.h3">3 Stunden</option><option value="morning" data-i18n="cq.morning">Bis morgen früh</option><option value="always" data-i18n="cq.always">Bis ich es ausschalte</option></select>
+      <div class="hint" id="cqState"></div>
+      <div class="hint" data-i18n="cq.hint"></div>
+      <div class="l" style="font-weight:600" data-i18n="cb.title">Blockierte Personen</div>
+      <div id="cbList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
     <div id="dNotifyBox" style="display:flex;flex-direction:column;gap:8px">
       <div class="l" data-i18n="ui.notifyHead">Mitteilungen</div>
       <label class="switch" id="dQuietRow"><span data-i18n="quiet.on">Während eines Spiels keine Mitteilungen</span><input type="checkbox" id="dQuiet"></label>
@@ -467,8 +482,16 @@ html:not(.desk) #bStop{grid-column:1/-1}
   <section id="sChat" class="card hidden">
     <div class="chathead">
       <button class="gear chatback" id="bChatBack" type="button" data-i18n-aria="chat.back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <i class="chatav" id="chatAv" aria-hidden="true"></i><b id="chatName"></b>
+      <i class="chatav" id="chatAv" aria-hidden="true"></i><b id="chatName"></b><span id="chatMoon" class="moon hidden"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+      <button class="gear chatback" id="bChatMenu" type="button" data-i18n-aria="chat.menu" aria-label="Chat-Optionen" style="margin-left:auto"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
+    <div id="chatMenu" class="chatmenu hidden">
+      <label class="l" for="cqSel2" data-i18n="cq.title">Ruhe-Modus</label>
+      <select id="cqSel2" class="cqsel"><option value="0" data-i18n="cq.off">Aus</option><option value="1h" data-i18n="cq.h1">1 Stunde</option><option value="3h" data-i18n="cq.h3">3 Stunden</option><option value="morning" data-i18n="cq.morning">Bis morgen früh</option><option value="always" data-i18n="cq.always">Bis ich es ausschalte</option></select>
+      <div class="hint" data-i18n="cq.hint"></div>
+      <button class="btn small" id="bChatBlock" type="button" style="color:var(--bad)" data-i18n="cb.block">Blockieren</button>
+    </div>
+    <div id="chatQuietInfo" class="hint hidden" style="display:flex;gap:8px;align-items:center"></div>
     <div id="chatAge" class="hidden" style="display:flex;flex-direction:column;gap:10px;padding:8px 0">
       <b style="font-size:18px" data-i18n="age.q">Bist du 16 Jahre oder älter?</b>
       <div class="hint" data-i18n="age.why"></div>
@@ -828,7 +851,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <button data-i18n="ui.bStop" class="btn small" id="bStop" style="color:var(--bad)">Beenden</button>
     </div>
     <div id="endCtl" class="hidden" style="display:flex;flex-direction:column;gap:8px">
-      <button data-i18n="ui.bAgain" class="btn go" id="bAgain">Nochmal mit allen</button>
+      <div class="row" style="flex-wrap:nowrap"><button data-i18n="ui.bAgain" class="btn go" id="bAgain" style="flex:2 1 0">Nochmal mit allen</button><button class="btn" id="bEndRoom" type="button" data-i18n="end.close" style="flex:1 1 0">Beenden</button></div>
       <button data-i18n="ui.bNewSetup" class="btn ghost small" id="bNewSetup">Neue Einstellungen</button>
     </div>
     <div id="frAskCard" class="card hidden" style="gap:10px">
@@ -1074,6 +1097,7 @@ Object.entries({"de": {"ptts.on": "Fragen auf diesem Handy vorlesen", "ptts.hint
 Object.entries({"de": {"ptts.my": "Fragen auf meinem Handy vorlesen"}, "en": {"ptts.my": "Read questions aloud on my phone"}, "pl": {"ptts.my": "Czytaj pytania na moim telefonie"}, "ru": {"ptts.my": "Зачитывать вопросы на моём телефоне"}, "es": {"ptts.my": "Leer las preguntas en mi móvil"}, "fr": {"ptts.my": "Lire les questions sur mon téléphone"}, "it": {"ptts.my": "Leggi le domande sul mio telefono"}, "tr": {"ptts.my": "Soruları telefonumda sesli oku"}, "ar": {"ptts.my": "قراءة الأسئلة بصوت عالٍ على هاتفي"}, "zh": {"ptts.my": "在我的手机上朗读题目"}, "ja": {"ptts.my": "自分のスマホで問題を読み上げる"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 Object.entries({"de": {"game.leave": "Spiel verlassen", "game.leaveAsk": "Spiel wirklich verlassen? Du kannst danach mit dem Code wieder beitreten."}, "en": {"game.leave": "Leave game", "game.leaveAsk": "Really leave the game? You can rejoin later with the code."}, "pl": {"game.leave": "Opuść grę", "game.leaveAsk": "Na pewno opuścić grę? Później możesz dołączyć ponownie z kodem."}, "ru": {"game.leave": "Выйти из игры", "game.leaveAsk": "Точно выйти из игры? Потом можно снова войти по коду."}, "es": {"game.leave": "Salir del juego", "game.leaveAsk": "¿Seguro que quieres salir? Luego puedes volver a entrar con el código."}, "fr": {"game.leave": "Quitter la partie", "game.leaveAsk": "Vraiment quitter la partie ? Tu pourras revenir avec le code."}, "it": {"game.leave": "Esci dal gioco", "game.leaveAsk": "Vuoi davvero uscire? Potrai rientrare con il codice."}, "tr": {"game.leave": "Oyundan çık", "game.leaveAsk": "Oyundan gerçekten çıkmak istiyor musun? Sonra kodla tekrar katılabilirsin."}, "ar": {"game.leave": "مغادرة اللعبة", "game.leaveAsk": "هل تريد فعلاً مغادرة اللعبة؟ يمكنك الانضمام مجدداً بالرمز لاحقاً."}, "zh": {"game.leave": "退出游戏", "game.leaveAsk": "确定要退出游戏吗？之后可以用代码重新加入。"}, "ja": {"game.leave": "ゲームを抜ける", "game.leaveAsk": "本当にゲームを抜けますか？後でコードを使って再参加できます。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 Object.entries({"de": {"quiet.on": "Während eines Spiels keine Mitteilungen"}, "en": {"quiet.on": "No notifications during a game"}, "pl": {"quiet.on": "Bez powiadomień podczas gry"}, "ru": {"quiet.on": "Без уведомлений во время игры"}, "es": {"quiet.on": "Sin notificaciones durante una partida"}, "fr": {"quiet.on": "Pas de notifications pendant une partie"}, "it": {"quiet.on": "Nessuna notifica durante una partita"}, "tr": {"quiet.on": "Oyun sırasında bildirim yok"}, "ar": {"quiet.on": "لا إشعارات أثناء اللعب"}, "zh": {"quiet.on": "游戏中不显示通知"}, "ja": {"quiet.on": "ゲーム中は通知しない"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({"de": {"end.close": "Beenden", "end.closeAsk": "Raum schließen? Alle Mitspieler werden abgemeldet.", "end.closedMsg": "Der Host hat den Raum geschlossen.", "chat.menu": "Chat-Optionen", "ui.chatHead": "Chat", "cq.title": "Ruhe-Modus", "cq.off": "Aus", "cq.h1": "1 Stunde", "cq.h3": "3 Stunden", "cq.morning": "Bis morgen früh", "cq.always": "Bis ich es ausschalte", "cq.hint": "Im Ruhe-Modus können dir Quiz-Freunde keine Nachrichten schicken. Sie sehen dann einen Mond bei deinem Namen.", "cq.on": "Ruhe-Modus an – bis {t}", "cq.onAlways": "Ruhe-Modus an", "cq.their": "{name} möchte gerade nicht chatten (bis {t}).", "cq.theirAlways": "{name} möchte gerade nicht chatten.", "cb.block": "Blockieren", "cb.blockAsk": "{name} blockieren? Ihr könnt euch dann nicht mehr schreiben, und {name} wird dir nicht mehr als Quiz-Freund vorgeschlagen.", "cb.blocked": "{name} ist blockiert.", "cb.title": "Blockierte Personen", "cb.none": "Niemand blockiert.", "cb.unblock": "Freigeben", "cb.unblocked": "{name} ist wieder freigegeben. Nach dem nächsten gemeinsamen Spiel könnt ihr euch wieder als Freunde speichern."}, "en": {"end.close": "End", "end.closeAsk": "Close the room? All players will be signed out.", "end.closedMsg": "The host has closed the room.", "chat.menu": "Chat options", "ui.chatHead": "Chat", "cq.title": "Quiet mode", "cq.off": "Off", "cq.h1": "1 hour", "cq.h3": "3 hours", "cq.morning": "Until tomorrow morning", "cq.always": "Until I turn it off", "cq.hint": "In quiet mode, quiz friends can't send you messages. They'll see a moon next to your name.", "cq.on": "Quiet mode on – until {t}", "cq.onAlways": "Quiet mode on", "cq.their": "{name} doesn't want to chat right now (until {t}).", "cq.theirAlways": "{name} doesn't want to chat right now.", "cb.block": "Block", "cb.blockAsk": "Block {name}? You won't be able to message each other, and {name} won't be suggested as a quiz friend again.", "cb.blocked": "{name} is blocked.", "cb.title": "Blocked people", "cb.none": "Nobody blocked.", "cb.unblock": "Unblock", "cb.unblocked": "{name} is unblocked. After your next game together you can save each other as friends again."}, "pl": {"end.close": "Zakończ", "end.closeAsk": "Zamknąć pokój? Wszyscy gracze zostaną wylogowani.", "end.closedMsg": "Gospodarz zamknął pokój.", "chat.menu": "Opcje czatu", "ui.chatHead": "Czat", "cq.title": "Tryb ciszy", "cq.off": "Wył.", "cq.h1": "1 godzina", "cq.h3": "3 godziny", "cq.morning": "Do jutra rana", "cq.always": "Aż go wyłączę", "cq.hint": "W trybie ciszy znajomi z quizu nie mogą wysyłać ci wiadomości. Zobaczą księżyc przy twoim imieniu.", "cq.on": "Tryb ciszy włączony – do {t}", "cq.onAlways": "Tryb ciszy włączony", "cq.their": "{name} nie chce teraz czatować (do {t}).", "cq.theirAlways": "{name} nie chce teraz czatować.", "cb.block": "Zablokuj", "cb.blockAsk": "Zablokować {name}? Nie będziecie mogli do siebie pisać, a {name} nie będzie już proponowany jako znajomy z quizu.", "cb.blocked": "{name} jest zablokowany.", "cb.title": "Zablokowane osoby", "cb.none": "Nikt nie jest zablokowany.", "cb.unblock": "Odblokuj", "cb.unblocked": "{name} jest odblokowany. Po następnej wspólnej grze możecie znów zapisać się jako znajomi."}, "ru": {"end.close": "Завершить", "end.closeAsk": "Закрыть комнату? Все игроки будут отключены.", "end.closedMsg": "Ведущий закрыл комнату.", "chat.menu": "Настройки чата", "ui.chatHead": "Чат", "cq.title": "Режим тишины", "cq.off": "Выкл.", "cq.h1": "1 час", "cq.h3": "3 часа", "cq.morning": "До завтрашнего утра", "cq.always": "Пока не выключу", "cq.hint": "В режиме тишины друзья по викторине не могут писать тебе. Они увидят луну рядом с твоим именем.", "cq.on": "Режим тишины включён – до {t}", "cq.onAlways": "Режим тишины включён", "cq.their": "{name} сейчас не хочет общаться (до {t}).", "cq.theirAlways": "{name} сейчас не хочет общаться.", "cb.block": "Заблокировать", "cb.blockAsk": "Заблокировать {name}? Вы не сможете писать друг другу, и {name} больше не будет предлагаться как друг по викторине.", "cb.blocked": "{name} заблокирован(а).", "cb.title": "Заблокированные", "cb.none": "Никто не заблокирован.", "cb.unblock": "Разблокировать", "cb.unblocked": "{name} разблокирован(а). После следующей общей игры вы снова сможете сохранить друг друга в друзьях."}, "es": {"end.close": "Terminar", "end.closeAsk": "¿Cerrar la sala? Todos los jugadores saldrán.", "end.closedMsg": "El anfitrión ha cerrado la sala.", "chat.menu": "Opciones del chat", "ui.chatHead": "Chat", "cq.title": "Modo silencio", "cq.off": "Desactivado", "cq.h1": "1 hora", "cq.h3": "3 horas", "cq.morning": "Hasta mañana por la mañana", "cq.always": "Hasta que lo desactive", "cq.hint": "En modo silencio, tus amigos del quiz no pueden enviarte mensajes. Verán una luna junto a tu nombre.", "cq.on": "Modo silencio activado – hasta {t}", "cq.onAlways": "Modo silencio activado", "cq.their": "{name} no quiere chatear ahora (hasta {t}).", "cq.theirAlways": "{name} no quiere chatear ahora.", "cb.block": "Bloquear", "cb.blockAsk": "¿Bloquear a {name}? No podréis escribiros y {name} ya no se te sugerirá como amigo del quiz.", "cb.blocked": "{name} está bloqueado.", "cb.title": "Personas bloqueadas", "cb.none": "Nadie bloqueado.", "cb.unblock": "Desbloquear", "cb.unblocked": "{name} está desbloqueado. Tras vuestra próxima partida juntos podréis volver a guardaros como amigos."}, "fr": {"end.close": "Terminer", "end.closeAsk": "Fermer la salle ? Tous les joueurs seront déconnectés.", "end.closedMsg": "L'hôte a fermé la salle.", "chat.menu": "Options du chat", "ui.chatHead": "Chat", "cq.title": "Mode silence", "cq.off": "Désactivé", "cq.h1": "1 heure", "cq.h3": "3 heures", "cq.morning": "Jusqu'à demain matin", "cq.always": "Jusqu'à ce que je le désactive", "cq.hint": "En mode silence, tes amis du quiz ne peuvent pas t'envoyer de messages. Ils verront une lune à côté de ton nom.", "cq.on": "Mode silence activé – jusqu'à {t}", "cq.onAlways": "Mode silence activé", "cq.their": "{name} ne veut pas discuter pour le moment (jusqu'à {t}).", "cq.theirAlways": "{name} ne veut pas discuter pour le moment.", "cb.block": "Bloquer", "cb.blockAsk": "Bloquer {name} ? Vous ne pourrez plus vous écrire et {name} ne te sera plus proposé comme ami du quiz.", "cb.blocked": "{name} est bloqué.", "cb.title": "Personnes bloquées", "cb.none": "Personne n'est bloqué.", "cb.unblock": "Débloquer", "cb.unblocked": "{name} est débloqué. Après votre prochaine partie ensemble, vous pourrez de nouveau vous enregistrer comme amis."}, "it": {"end.close": "Termina", "end.closeAsk": "Chiudere la stanza? Tutti i giocatori verranno disconnessi.", "end.closedMsg": "L'host ha chiuso la stanza.", "chat.menu": "Opzioni chat", "ui.chatHead": "Chat", "cq.title": "Modalità silenziosa", "cq.off": "Disattivata", "cq.h1": "1 ora", "cq.h3": "3 ore", "cq.morning": "Fino a domani mattina", "cq.always": "Finché non la disattivo", "cq.hint": "In modalità silenziosa gli amici del quiz non possono scriverti. Vedranno una luna accanto al tuo nome.", "cq.on": "Modalità silenziosa attiva – fino alle {t}", "cq.onAlways": "Modalità silenziosa attiva", "cq.their": "{name} non vuole chattare adesso (fino alle {t}).", "cq.theirAlways": "{name} non vuole chattare adesso.", "cb.block": "Blocca", "cb.blockAsk": "Bloccare {name}? Non potrete più scrivervi e {name} non ti verrà più proposto come amico del quiz.", "cb.blocked": "{name} è bloccato.", "cb.title": "Persone bloccate", "cb.none": "Nessuno bloccato.", "cb.unblock": "Sblocca", "cb.unblocked": "{name} è sbloccato. Dopo la prossima partita insieme potrete salvarvi di nuovo come amici."}, "tr": {"end.close": "Bitir", "end.closeAsk": "Oda kapatılsın mı? Tüm oyuncuların bağlantısı kesilecek.", "end.closedMsg": "Ev sahibi odayı kapattı.", "chat.menu": "Sohbet seçenekleri", "ui.chatHead": "Sohbet", "cq.title": "Sessiz mod", "cq.off": "Kapalı", "cq.h1": "1 saat", "cq.h3": "3 saat", "cq.morning": "Yarın sabaha kadar", "cq.always": "Ben kapatana kadar", "cq.hint": "Sessiz modda quiz arkadaşların sana mesaj gönderemez. Adının yanında bir ay görürler.", "cq.on": "Sessiz mod açık – {t} saatine kadar", "cq.onAlways": "Sessiz mod açık", "cq.their": "{name} şu anda sohbet etmek istemiyor ({t} saatine kadar).", "cq.theirAlways": "{name} şu anda sohbet etmek istemiyor.", "cb.block": "Engelle", "cb.blockAsk": "{name} engellensin mi? Artık birbirinize yazamazsınız ve {name} sana quiz arkadaşı olarak önerilmez.", "cb.blocked": "{name} engellendi.", "cb.title": "Engellenen kişiler", "cb.none": "Kimse engellenmedi.", "cb.unblock": "Engeli kaldır", "cb.unblocked": "{name} kişisinin engeli kaldırıldı. Bir sonraki ortak oyundan sonra tekrar arkadaş olarak kaydedebilirsiniz."}, "ar": {"end.close": "إنهاء", "end.closeAsk": "إغلاق الغرفة؟ سيتم فصل جميع اللاعبين.", "end.closedMsg": "أغلق المضيف الغرفة.", "chat.menu": "خيارات الدردشة", "ui.chatHead": "الدردشة", "cq.title": "وضع الهدوء", "cq.off": "إيقاف", "cq.h1": "ساعة واحدة", "cq.h3": "3 ساعات", "cq.morning": "حتى صباح الغد", "cq.always": "حتى أوقفه", "cq.hint": "في وضع الهدوء لا يستطيع أصدقاء المسابقة إرسال رسائل إليك. سيرون قمراً بجانب اسمك.", "cq.on": "وضع الهدوء مفعّل – حتى {t}", "cq.onAlways": "وضع الهدوء مفعّل", "cq.their": "{name} لا يريد الدردشة الآن (حتى {t}).", "cq.theirAlways": "{name} لا يريد الدردشة الآن.", "cb.block": "حظر", "cb.blockAsk": "حظر {name}؟ لن تتمكنا من مراسلة بعضكما، ولن يُقترح {name} عليك كصديق مسابقة بعد الآن.", "cb.blocked": "تم حظر {name}.", "cb.title": "الأشخاص المحظورون", "cb.none": "لا يوجد محظورون.", "cb.unblock": "إلغاء الحظر", "cb.unblocked": "تم إلغاء حظر {name}. بعد لعبتكما المشتركة القادمة يمكنكما حفظ بعضكما كأصدقاء مجدداً."}, "zh": {"end.close": "结束", "end.closeAsk": "关闭房间？所有玩家都将退出。", "end.closedMsg": "主持人已关闭房间。", "chat.menu": "聊天选项", "ui.chatHead": "聊天", "cq.title": "免打扰", "cq.off": "关闭", "cq.h1": "1 小时", "cq.h3": "3 小时", "cq.morning": "到明天早上", "cq.always": "直到我关闭", "cq.hint": "开启免打扰时，测验好友无法给你发消息。他们会在你的名字旁看到一个月亮。", "cq.on": "免打扰已开启，直到 {t}", "cq.onAlways": "免打扰已开启", "cq.their": "{name} 现在不想聊天（直到 {t}）。", "cq.theirAlways": "{name} 现在不想聊天。", "cb.block": "屏蔽", "cb.blockAsk": "屏蔽 {name}？你们将无法互发消息，{name} 也不会再被推荐为测验好友。", "cb.blocked": "已屏蔽 {name}。", "cb.title": "已屏蔽的人", "cb.none": "没有屏蔽任何人。", "cb.unblock": "取消屏蔽", "cb.unblocked": "已取消屏蔽 {name}。下次一起玩之后，你们可以重新互存为好友。"}, "ja": {"end.close": "終了", "end.closeAsk": "ルームを閉じますか？全員の接続が切れます。", "end.closedMsg": "ホストがルームを閉じました。", "chat.menu": "チャットの設定", "ui.chatHead": "チャット", "cq.title": "おやすみモード", "cq.off": "オフ", "cq.h1": "1時間", "cq.h3": "3時間", "cq.morning": "明日の朝まで", "cq.always": "オフにするまで", "cq.hint": "おやすみモード中は、クイズ友だちからメッセージが届きません。相手にはあなたの名前の横に月が表示されます。", "cq.on": "おやすみモード中（{t} まで）", "cq.onAlways": "おやすみモード中", "cq.their": "{name} さんは今チャットしたくないようです（{t} まで）。", "cq.theirAlways": "{name} さんは今チャットしたくないようです。", "cb.block": "ブロック", "cb.blockAsk": "{name} さんをブロックしますか？お互いにメッセージを送れなくなり、{name} さんはクイズ友だちとして提案されなくなります。", "cb.blocked": "{name} さんをブロックしました。", "cb.title": "ブロック中の人", "cb.none": "ブロック中の人はいません。", "cb.unblock": "ブロック解除", "cb.unblocked": "{name} さんのブロックを解除しました。次に一緒に遊んだ後、また友だちとして保存できます。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1373,6 +1397,7 @@ function applyDesign() {
 if (darkMq) { const f = () => { if (D.mode === "system") applyDesign(); }; darkMq.addEventListener ? darkMq.addEventListener("change", f) : darkMq.addListener(f); }
 function saveDesign() { store("zq_design", D); applyDesign(); renderDesign(); if (H.peer && H.G) broadcast(); }
 function renderDesign() {
+  if ($("cqSel")) cqRender();
   if ($("dQuiet")) $("dQuiet").checked = load("zq_quietGame", true) !== false;
   if ($("dTts")) $("dTts").checked = !!load("zq_ptts", false);
   if ($("dNotifyOn")) { $("dNotifyBox").classList.toggle("hidden", $("notifyRow").classList.contains("hidden") || !lobbyOk()); $("dNotifyOn").checked = $("notifyOn").checked; }
@@ -3485,6 +3510,12 @@ $("gTts").onchange = () => {
 };
 $("bStop").onclick = () => ask(tr("game.stopAsk"), () => { stopSpeak(); finish(); });
 $("bAgain").onclick = () => { stopSpeak(); startGame(); };
+$("bEndRoom").onclick = () => ask(tr("end.closeAsk"), () => {
+  stopSpeak();
+  for (const [, c] of H.conns) { try { if (c.open) c.send({ t: "closed" }); } catch (e) {} }
+  try { sessionStorage.removeItem("zq_hostCode"); } catch (e) {}
+  setTimeout(() => { location.href = location.pathname; }, 600);
+});
 $("bNewSetup").onclick = () => { stopSpeak(); const G = H.G; G.phase = "lobby"; G.cur = null; G.reveal = null; G.msg = ""; G.seq++; G.gen++;
   G.spect.forEach(s => { if (!G.players.some(p => p.id === s.id)) G.players.push({ id: s.id, name: s.name, score: 0, online: H.conns.has(s.id), lang: s.lang || "", fid: s.fid || "" }); }); G.spect = [];
   G.players.forEach(p => p.score = 0); broadcast(); initSetup(); show("sSetup"); };
@@ -3622,6 +3653,7 @@ let lastSoundSeq = -1, lastQid = null;
 function playerMsg(d) {
   if (!d || typeof d !== "object") return;
   if (d.t === "err") { P.joined = false; return joinFail(d.msg); }
+  if (d.t === "closed") { try { sessionStorage.removeItem("zq_joined"); } catch (e) {} clearInterval(P.ping); P.kicked = true; P.joined = false; try { P.conn.close(); } catch (e) {} toast(tr("end.closedMsg"), 5000); setTimeout(() => { location.href = location.pathname; }, 2500); return; }
   if (d.t === "kicked") { try { sessionStorage.removeItem("zq_joined"); } catch (e) {} clearInterval(P.ping); P.kicked = true; P.joined = false; try { P.conn.close(); } catch (e) {} show("sJoin"); joinFail(tr("join.kicked")); return; }
   if (d.t === "msg") { toast(d.msg); return; }
   if (d.t === "explain") { exShow(d); return; }
@@ -3754,7 +3786,7 @@ function endPromo(isHost) {
 function scChatBtn(p, me, i) {
   if (!p.fid || p.id === me || !frOn() || !chatAllowed() || !frList().some(f => f.fid === p.fid)) return "";
   const u = chatUnread(p.fid);
-  return `<button class="icbtn scchat${u ? " unread" : ""}" style="--uc:${AVCOL[i % AVCOL.length]}" type="button" data-gchat="${esc(p.fid)}" aria-label="${esc(tr("chat.btn"))}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${u ? `<span class="ubadge">${u}</span>` : ""}</button>`;
+  return `<button class="icbtn scchat${u ? " unread" : ""}" style="--uc:${AVCOL[i % AVCOL.length]}" type="button" data-gchat="${esc(p.fid)}" aria-label="${esc(tr("chat.btn"))}">${frQuiet(p.fid) && !u ? MOON_SVG : ""}<svg ${frQuiet(p.fid) && !u ? 'style="display:none" ' : ""}viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${u ? `<span class="ubadge">${u}</span>` : ""}</button>`;
 }
 // Neue Chat-Nachrichten im Spiel: je Absender ein Knopf in seiner Spielerfarbe, nebeneinander (wischbar), neueste zuerst
 function renderMsgs(s, me) {
@@ -3781,6 +3813,7 @@ function quietCheck() {
   else if (!inGame && QUIET.on) { QUIET.on = false; pushBusy(false); }
 }
 setInterval(quietCheck, 15000);
+setInterval(() => { if (!document.hidden && (!$("sGame").classList.contains("hidden") || !$("sHome").classList.contains("hidden"))) frqLoad(false); }, 20000);
 $("dQuiet").onchange = () => { store("zq_quietGame", $("dQuiet").checked); quietCheck(); };
 $("gMsgs").addEventListener("click", (e) => { const b = e.target.closest("[data-gchat]"); if (b) chatOpen(b.dataset.gchat); });
 // im Spiel regelmäßig nach Chat-Nachrichten schauen
@@ -4014,7 +4047,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26a";
+const APP_VERSION = "2026-12-26b";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -4483,7 +4516,7 @@ function frAdd(list) {
   const me = frMe().fid, l = frList(); let changed = false;
   list.forEach(x => {
     const fid = String(x && x.fid || ""), n = String(x && x.n || "").replace(/[<>"']/g, "").trim().slice(0, 20);
-    if (!/^[A-Za-z0-9_-]{16,40}$/.test(fid) || fid === me || !n) return;
+    if (!/^[A-Za-z0-9_-]{16,40}$/.test(fid) || fid === me || !n || isBlocked(fid)) return;
     const f = l.find(y => y.fid === fid);
     if (!f) { l.push({ fid, n, t: Date.now() }); changed = true; }
     else if (f.n !== n || Date.now() - (f.t || 0) > 3600e3) { f.n = n; f.t = Date.now(); changed = f.n !== n || changed; }
@@ -4517,7 +4550,7 @@ function frRender() {
   const canPush = on && pushCan(), granted = canPush && Notification.permission === "granted";
   $("bFrPush").classList.toggle("hidden", !canPush || granted || Notification.permission === "denied");
   $("frPushOk").classList.toggle("hidden", !granted);
-  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => { const u = chatUnread(f.fid); return `<div class="fr"><b>${esc(f.n)}</b><button class="btn small frchat${chatAllowed() ? "" : " hidden"}" type="button" data-frchat="${esc(f.fid)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${esc(tr("chat.btn"))}${u ? `<span class="ubadge">${u}</span>` : ""}</button><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`; }).join("")
+  $("frListBox").innerHTML = !on ? "" : l.length ? l.map(f => { const u = chatUnread(f.fid); return `<div class="fr"><b>${esc(f.n)}${frQuiet(f.fid) ? `<span class="moon">${MOON_SVG}</span>` : ""}</b><button class="btn small frchat${chatAllowed() ? "" : " hidden"}" type="button" data-frchat="${esc(f.fid)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${esc(tr("chat.btn"))}${u ? `<span class="ubadge">${u}</span>` : ""}</button><button class="btn small ghost" type="button" data-frdel="${esc(f.fid)}">${esc(tr("fr.del"))}</button></div>`; }).join("")
     : `<div class="hint">${esc(tr("fr.none"))}</div>`;
   $("frListBox").querySelectorAll("[data-frchat]").forEach(b => b.onclick = () => chatOpen(b.dataset.frchat));
   const ag = load("zq_age", "");
@@ -4598,7 +4631,7 @@ function frCand(list) {
   const me = frMe().fid, have = new Set(frList().map(f => f.fid)), known = [];
   list.forEach(x => {
     const fid = String(x && x.fid || ""), n = String(x && x.n || "").replace(/[<>"']/g, "").trim().slice(0, 20);
-    if (!/^[A-Za-z0-9_-]{16,40}$/.test(fid) || fid === me || !n) return;
+    if (!/^[A-Za-z0-9_-]{16,40}$/.test(fid) || fid === me || !n || isBlocked(fid)) return;
     FRC.set(fid, n); if (have.has(fid)) known.push({ fid, n });
   });
   if (known.length) frAdd(known);   // nur Namen schon gespeicherter Freunde auffrischen
@@ -4716,6 +4749,66 @@ Answer only with JSON: {"t": ["translation 1", "translation 2", ...]} – same n
   if (CH.with === fid) chatRender();
 }
 let chatBack = null;
+// ---------- Ruhe-Modus und Blockieren
+var MOON_SVG = "<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z\"/></svg>";
+var FRQ = {};   // Ruhe-Modus der Freunde: fid → bis wann
+function cqUntil(v) {
+  const n = new Date();
+  if (v === "1h") return Date.now() + 3600e3;
+  if (v === "3h") return Date.now() + 3 * 3600e3;
+  if (v === "morning") { const d = new Date(n); if (n.getHours() >= 8) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.getTime(); }
+  if (v === "always") return Date.now() + 365 * 864e5;
+  return 0;
+}
+function cqMine() { const u = Number(load("zq_cq", 0)) || 0; return u > Date.now() ? u : 0; }
+function cqTime(u) { return u - Date.now() > 300 * 864e5 ? "" : new Date(u).toLocaleString(LANG, u - Date.now() < 20 * 3600e3 ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
+async function cqSet(v) {
+  const until = cqUntil(v);
+  store("zq_cq", until); store("zq_cqSel", until ? v : "0");
+  cqRender();
+  try { if (!load("zq_freg", 0) && !(await frSync(true))) return; const m = frMe(); await fetch(signalBase() + "/push/fquiet", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, until }) }); } catch (e) {}
+}
+function cqRender() {
+  const u = cqMine(), v = u ? load("zq_cqSel", "0") : "0";
+  ["cqSel", "cqSel2"].forEach(k => { if ($(k)) $(k).value = v; });
+  const t = u ? cqTime(u) : "";
+  $("cqState").innerHTML = u ? MOON_SVG + " " + esc(t ? tr("cq.on", { t }) : tr("cq.onAlways")) : "";
+  $("cqState").style.display = u ? "flex" : "none"; $("cqState").style.gap = "6px"; $("cqState").style.alignItems = "center";
+  const bl = load("zq_blocked", []);
+  $("cbList").innerHTML = bl.length ? bl.map(b => `<div class="cbrow"><b>${esc(b.n || "?")}</b><button class="btn small" type="button" data-unblock="${esc(b.fid)}" style="width:auto;padding:8px 14px">${esc(tr("cb.unblock"))}</button></div>`).join("") : `<div class="hint">${esc(tr("cb.none"))}</div>`;
+  $("cbList").querySelectorAll("[data-unblock]").forEach(b => b.onclick = () => { const x = load("zq_blocked", []).find(y => y.fid === b.dataset.unblock) || {}; store("zq_blocked", load("zq_blocked", []).filter(y => y.fid !== b.dataset.unblock)); toast(tr("cb.unblocked", { name: x.n || "?" }), 6000); cqRender(); });
+  $("dChatBox").classList.toggle("hidden", !frOn() || !chatAllowed());
+}
+["cqSel", "cqSel2"].forEach(k => $(k).onchange = () => cqSet($(k).value));
+function isBlocked(fid) { return load("zq_blocked", []).some(b => b.fid === fid); }
+function chatBlock(fid) {
+  const f = frList().find(x => x.fid === fid) || { fid, n: "?" };
+  ask(tr("cb.blockAsk", { name: f.n }), () => {
+    store("zq_blocked", load("zq_blocked", []).filter(b => b.fid !== fid).concat({ fid, n: f.n }).slice(-200));
+    store("zq_friends", frList().filter(x => x.fid !== fid));
+    const o = chatAll(); delete o[fid]; store("zq_chat", o);
+    FRC.delete(fid); frSync(true);
+    chatClose(); toast(tr("cb.blocked", { name: f.n })); frRender(); chatInboxRender(); cqRender();
+    if (curView && !$("sGame").classList.contains("hidden")) renderGame(curView, gIsHost);
+  });
+}
+let frqT = 0;
+async function frqLoad(force) {
+  const l = frList(); if (!l.length || !frOn() || !load("zq_freg", 0) || (!force && Date.now() - frqT < 60e3)) return;
+  frqT = Date.now();
+  try { const m = frMe(); const r = await fetch(signalBase() + "/push/fstat", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, ids: l.map(f => f.fid) }) }); if (!r.ok) return; FRQ = ((await r.json()) || {}).quiet || {}; } catch (e) { return; }
+  frRender(); chatQuietRender();
+  if (curView && !$("sGame").classList.contains("hidden") && !CH.with) renderGame(curView, gIsHost);
+}
+function frQuiet(fid) { const u = FRQ && FRQ[fid]; return u && u > Date.now() ? u : 0; }
+function chatQuietRender() {
+  const fid = CH.with, u = fid ? frQuiet(fid) : 0, f = frList().find(x => x.fid === fid) || { n: "?" };
+  $("chatMoon").classList.toggle("hidden", !u);
+  $("chatQuietInfo").classList.toggle("hidden", !u);
+  if (u) { const t = cqTime(u); $("chatQuietInfo").innerHTML = MOON_SVG + "<span>" + esc(t ? tr("cq.their", { name: f.n, t }) : tr("cq.theirAlways", { name: f.n })) + "</span>"; }
+}
+$("bChatMenu").onclick = () => { $("chatMenu").classList.toggle("hidden"); cqRender(); };
+$("bChatBlock").onclick = () => { if (CH.with) chatBlock(CH.with); };
 function chatOpen(fid) {
   if (!frList().some(f => f.fid === fid)) return;
   if (!chatAllowed()) return toast(tr("age.under"), 6000);
@@ -4723,6 +4816,7 @@ function chatOpen(fid) {
   $("chatAge").classList.toggle("hidden", !ask);
   ["chatLog", "chatForm"].forEach(k => $(k).classList.toggle("hidden", ask));
   CH.with = fid; CH.jump = true; chatMarkRead(fid);
+  $("chatMenu").classList.add("hidden"); chatQuietRender(); frqLoad(true);
   $("sInfo").classList.add("hidden"); $("sDesign").classList.add("hidden");
   chatBack = window.scrollY;
   const prevFrom = CH.with ? CH.from : null;
@@ -4766,7 +4860,8 @@ $("chatForm").onsubmit = async (e) => {
     if (!load("zq_freg", 0) && !(await frSync(true))) return fail("chat.fail");
     const me = frMe();
     const r = await fetch(signalBase() + "/push/fsend", { method: "POST", body: JSON.stringify({ fid: me.fid, sec: me.sec, to: fid, text: txt, name: frMyName(), lang: LANG }) });
-    if (r.status === 403) { const d = await r.json().catch(() => ({})); if (d.error === "nochat") return fail("chat.noChat"); await frSync(true); return fail("chat.notAllowed"); }
+    if (r.status === 403) { const d = await r.json().catch(() => ({})); if (d.error === "nochat") return fail("chat.noChat");
+      if (d.error === "quiet") { FRQ[fid] = Number(d.until) || Date.now() + 3600e3; chatQuietRender(); const f = frList().find(x => x.fid === fid) || {}, t = cqTime(FRQ[fid]); const o2 = chatAll(), m2 = (o2[fid] || []).find(m => m.m && m.t === msg.t && m.x === msg.x); if (m2) m2.err = 1; chatSave(o2); chatRender(); return toast(t ? tr("cq.their", { name: f.n || "?", t }) : tr("cq.theirAlways", { name: f.n || "?" }), 6000); } await frSync(true); return fail("chat.notAllowed"); }
     if (r.status === 400) { const d = await r.json().catch(() => ({})); if (d.error === "contact") return fail("chat.contact"); }
     if (r.status === 429) return fail("chat.limit");
     if (!r.ok) return fail("chat.fail");

@@ -62,7 +62,8 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS fmsg (id INTEGER PRIMARY KEY AUTOINCREMENT, rcpt TEXT NOT NULL, sender TEXT NOT NULL, name TEXT, txt TEXT, t INTEGER)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS fmsg_rcpt ON fmsg (rcpt, id)");
     try { this.sql.exec("ALTER TABLE fmsg ADD COLUMN lang TEXT"); } catch (e) {}
-    try { this.sql.exec("ALTER TABLE fr ADD COLUMN nochat INTEGER"); } catch (e) {}   // Gerät unter 16: keine Chat-Nachrichten   // Sprache des Absenders (für die Übersetzung beim Empfänger)
+    try { this.sql.exec("ALTER TABLE fr ADD COLUMN nochat INTEGER"); } catch (e) {}
+    try { this.sql.exec("ALTER TABLE fr ADD COLUMN quiet INTEGER"); } catch (e) {}   // Ruhe-Modus: bis zu diesem Zeitpunkt keine Chat-Nachrichten   // Gerät unter 16: keine Chat-Nachrichten   // Sprache des Absenders (für die Übersetzung beim Empfänger)
     this.sql.exec("CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))");
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"HEARTBEAT"}', '{"type":"HEARTBEAT"}'));
   }
@@ -232,6 +233,21 @@ export class Hub {
       if (eps.length) await this.sendPush(eps, "invite");
       return J({ ok: true, sent });
     }
+    if (path === "/push/fquiet") {
+      const until = Math.min(now + 400 * 864e5, Math.max(0, Math.floor(Number(b.until) || 0)));
+      this.sql.exec("UPDATE fr SET quiet = ? WHERE fid = ?", until > now ? until : null, fid);
+      return J({ ok: true });
+    }
+    if (path === "/push/fstat") {
+      // Ruhe-Modus der Freunde – nur von Geräten, die mich selbst als Freund gespeichert haben
+      const out = {};
+      for (const x of (Array.isArray(b.ids) ? b.ids : []).slice(0, 200).map(String)) {
+        if (!FID.test(x) || !this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", x, fid).toArray().length) continue;
+        const q = (this.sql.exec("SELECT quiet FROM fr WHERE fid = ?", x).toArray()[0] || {}).quiet;
+        if (q && q > now) out[x] = q;
+      }
+      return J({ quiet: out });
+    }
     if (path === "/push/fsend") {
       const to = String(b.to || ""), txt = String(b.text || "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, 500);
       if (!FID.test(to) || to === fid || !txt) return J({ error: "bad" }, 400);
@@ -241,8 +257,9 @@ export class Hub {
       if (!this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", to, fid).toArray().length || !this.sql.exec("SELECT 1 FROM fallow WHERE owner = ? AND other = ?", fid, to).toArray().length) return J({ error: "notfriend" }, 403);
       const rk = "rm:" + fid, rl = JSON.parse(this.kvGet(rk) || "[]").filter(x => x > now - 3600e3);
       if (rl.length >= 120) return J({ error: "limit" }, 429);   // höchstens 120 Nachrichten pro Stunde und Gerät
-      const r = this.sql.exec("SELECT ep, nochat FROM fr WHERE fid = ?", to).toArray()[0];
+      const r = this.sql.exec("SELECT ep, nochat, quiet FROM fr WHERE fid = ?", to).toArray()[0];
       if (!r) return J({ error: "notfriend" }, 403);
+      if (r.quiet && r.quiet > now) return J({ error: "quiet", until: r.quiet }, 403);
       if (r.nochat) return J({ error: "nochat" }, 403);
       if (this.sql.exec("SELECT COUNT(*) AS n FROM fmsg WHERE rcpt = ?", to).toArray()[0].n >= 300) return J({ error: "full" }, 429);
       const lang = /^[a-z]{2}$/.test(String(b.lang || "")) ? String(b.lang) : null;
