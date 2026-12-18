@@ -374,12 +374,12 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .desk .pk,.desk .sheet{align-items:center}
 .desk .pk>div,.desk .sheet>div{border-radius:20px;max-width:560px}
 /* Einstellungen am PC: „Raum öffnen“ steht rechts neben den Tabs und bleibt beim Scrollen oben */
-.desk #sSetup:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(220px,280px);column-gap:14px;row-gap:14px;align-items:start}
+.desk #sSetup:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;row-gap:14px;align-items:start}
 .desk #sSetup>#proCard{grid-column:1/-1;grid-row:1}
-.desk #sSetup>.tabs{grid-column:1;grid-row:2;position:sticky;top:8px;z-index:21}
+.desk #sSetup>.tabs{grid-column:1/-1;grid-row:2;position:sticky;top:8px;z-index:21}
 .desk #sSetup>.tabp{grid-column:1/-1;grid-row:3}
-.desk #sSetup>.setupbar{grid-column:2;grid-row:2;align-self:stretch;position:sticky;top:8px;bottom:auto;z-index:21;width:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center}
-.desk #sSetup>.setupbar .row,.desk #sSetup>.setupbar #bOpen{height:100%}
+.desk #sSetup>.setupbar{grid-column:2;grid-row:3;align-self:start;position:sticky;top:84px;bottom:auto;z-index:21;width:auto;margin:var(--sbTop,0px) 0 0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center}
+.desk #sSetup>.setupbar #bOpen{width:100%}
 .desk #sSetup>.setupbar #bOpen{min-height:52px;font-size:17px;box-shadow:0 4px 0 #c99a00,0 8px 22px rgba(0,0,0,.3)}
 </style>
 <script>
@@ -1215,7 +1215,23 @@ function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function"
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
+  sbPlace();
 }
+// Desktop: „Raum öffnen“ steht in der rechten Spalte direkt unter der untersten Karte dort
+function sbPlace() {
+  const sec = $("sSetup"), bar = sec && sec.querySelector(":scope>.setupbar"), tp = sec && sec.querySelector(":scope>.tabp.on");
+  if (!bar) return;
+  if (!document.documentElement.classList.contains("desk") || !tp || sec.classList.contains("hidden")) { sec.style.removeProperty("--sbTop"); if (tp) tp.style.paddingBottom = ""; return; }
+  const r0 = tp.getBoundingClientRect(), mid = r0.left + r0.width / 2;
+  let bottom = 0;
+  for (const c of tp.children) { if (!c.offsetParent) continue; const r = c.getBoundingClientRect(); if (r.left >= mid - 2) bottom = Math.max(bottom, r.bottom - r0.top); }
+  const top = bottom ? Math.round(bottom + 20) : 0;
+  sec.style.setProperty("--sbTop", top + "px");
+  const need = top + bar.offsetHeight + 8 - (tp.scrollHeight - (parseFloat(tp.style.paddingBottom) || 0));
+  tp.style.paddingBottom = need > 0 ? need + "px" : "";
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(sbPlace)); document.querySelectorAll("#sSetup .tabp").forEach(tp => { ro.observe(tp); for (const c of tp.children) ro.observe(c); }); }
+addEventListener("resize", () => requestAnimationFrame(sbPlace));
 document.querySelectorAll("#setupTabs [data-tab]").forEach(b => b.onclick = () => { setTab(b.dataset.tab); const t = $("setupTabs"); if (t.getBoundingClientRect().top <= 1) window.scrollTo({ top: window.scrollY + t.parentElement.querySelector(".tabp.on").getBoundingClientRect().top - t.offsetHeight - 14 }); });
 function setNet(state, text) { $("net").innerHTML = state ? `<span class="dot ${state}"></span>${esc(text)}` : ""; }
 let confirmCb = null;
@@ -3890,7 +3906,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25s";
+const APP_VERSION = "2026-12-25t";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
