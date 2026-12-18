@@ -103,7 +103,7 @@ details.card:not([open]){gap:0}
 .chathead b{font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chatav{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 1.5px var(--ctlline)}
 .chatlog{display:flex;flex-direction:column;gap:6px;min-height:180px;max-height:min(56vh,520px);overflow-y:auto;padding:12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 2px var(--line);overscroll-behavior:contain}
-.chatlog .cm{max-width:80%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--sel);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(127,127,127,.22);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.chatlog .cm{max-width:80%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--sel);color:var(--selink);box-shadow:inset 0 0 0 1px rgba(127,127,127,.22);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
 .chatlog .cm.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--acc);color:#0e1433;box-shadow:none}
 .chatlog .cm small{display:block;font-size:11px;opacity:.6;margin-top:2px;text-align:end}
 .chatlog .cm.err{outline:2px solid var(--bad)}
@@ -209,7 +209,18 @@ details summary{cursor:pointer;font-weight:700;color:var(--selink);padding:4px 0
 .scores{display:flex;flex-direction:column;gap:7px}
 .sc{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px}
 .sc .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sc .nw{display:flex;align-items:center;gap:8px;min-width:0}.scchat{position:relative;width:32px;height:32px;border-radius:10px;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 2px var(--ctlline)}.scchat .ubadge{position:absolute;top:-6px;right:-8px}
+.sc .nw{display:flex;align-items:center;gap:8px;min-width:0}
+.scchat.unread{background:var(--uc);color:#fff;box-shadow:none}
+.msgstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 10px 8px 2px;margin-top:-4px;scrollbar-width:none}.msgstrip::-webkit-scrollbar{display:none}
+.msgstrip.hidden{display:none}
+.msgchip{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;position:relative;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 2px var(--uc),0 3px 0 color-mix(in srgb,var(--uc) 70%,#000);font-weight:700;font-size:14px;max-width:180px;-webkit-tap-highlight-color:transparent}
+.msgchip .av{width:28px;height:28px;font-size:14px;flex:0 0 auto}.msgchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msgchip .ubadge{position:absolute;top:-6px;right:-6px}
+.msgchip:active{transform:translateY(2px)}
+#sChat.dock{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(720px,calc(100% - 16px));margin:0;box-shadow:var(--float);gap:10px;padding:12px 14px}
+#sChat.dock .chatlog{min-height:90px;max-height:24vh}
+#sChat.dock #chatTrHint,#sChat.dock .chatnote{display:none}
+body.chatdock #sGame{padding-bottom:var(--dockH,46vh)}.scchat{position:relative;width:32px;height:32px;border-radius:10px;background:var(--ctl);color:var(--ctlink);box-shadow:inset 0 0 0 2px var(--ctlline)}.scchat .ubadge{position:absolute;top:-6px;right:-8px}
 .sc .bar{grid-column:2/4;height:8px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:-4px}
 .sc .bar div{height:100%;background:var(--selink);border-radius:999px}
 .sc .p{font-family:"Archivo Black",sans-serif;font-size:18px}
@@ -468,7 +479,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <button class="btn go" id="bChatSend" type="submit" data-i18n-aria="chat.send" aria-label="Senden"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
     </form>
     <div class="hint hidden" id="chatTrHint" data-i18n="chat.trNoKey"></div>
-    <div class="hint" data-i18n="chat.hint"></div>
+    <div class="hint chatnote" data-i18n="chat.hint"></div>
   </section>
 
   <section id="sHome" class="hero hidden">
@@ -807,6 +818,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
     </div>
     <div class="card" id="gScoreCard">
       <h2 data-i18n="ui.t56">Punktestand</h2>
+      <div id="gMsgs" class="msgstrip hidden"></div>
       <div class="scores" id="gScores"></div>
     </div>
     <div id="hostCtl" class="ctl hidden">
@@ -1228,7 +1240,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("sInfo").classList.add("hidden"); if (typeof CH !== "undefined" && CH.with) { clearInterval(CH.timer); CH.timer = null; CH.with = null; } $("sChat").classList.add("hidden"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("sInfo").classList.add("hidden"); if (typeof CH !== "undefined" && CH.with) { clearInterval(CH.timer); CH.timer = null; CH.with = null; } $("sChat").classList.add("hidden"); $("sChat").classList.remove("dock"); document.body.classList.remove("chatdock"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -3735,15 +3747,28 @@ function endPromo(isHost) {
   box.classList.toggle("hidden", !h);
 }
 // Chat-Knopf im Punktestand – nur bei bestätigten Quiz-Freunden
-function scChatBtn(p, me) {
+function scChatBtn(p, me, i) {
   if (!p.fid || p.id === me || !frOn() || !chatAllowed() || !frList().some(f => f.fid === p.fid)) return "";
   const u = chatUnread(p.fid);
-  return `<button class="icbtn scchat" type="button" data-gchat="${esc(p.fid)}" aria-label="${esc(tr("chat.btn"))}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${u ? `<span class="ubadge">${u}</span>` : ""}</button>`;
+  return `<button class="icbtn scchat${u ? " unread" : ""}" style="--uc:${AVCOL[i % AVCOL.length]}" type="button" data-gchat="${esc(p.fid)}" aria-label="${esc(tr("chat.btn"))}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${u ? `<span class="ubadge">${u}</span>` : ""}</button>`;
 }
+// Neue Chat-Nachrichten im Spiel: je Absender ein Knopf in seiner Spielerfarbe, nebeneinander (wischbar), neueste zuerst
+function renderMsgs(s, me) {
+  const box = $("gMsgs");
+  const l = frOn() && chatAllowed() ? frList().map(f => ({ f, u: chatUnread(f.fid), t: (chatOf(f.fid).filter(m => !m.m).pop() || {}).t || 0 })).filter(x => x.u && x.f.fid !== CH.with).sort((a, b) => b.t - a.t) : [];
+  box.classList.toggle("hidden", !l.length);
+  box.innerHTML = l.map(({ f, u }) => {
+    const i = (s && s.players || []).findIndex(p => p.fid === f.fid), col = i >= 0 ? AVCOL[i % AVCOL.length] : "#475569";
+    return `<button class="msgchip" type="button" data-gchat="${esc(f.fid)}" style="--uc:${col}" aria-label="${esc(tr("chat.btn") + ": " + f.n)}"><span class="av" style="background:${col}">${esc(String(f.n || "?").charAt(0).toUpperCase())}</span><b>${esc(f.n)}</b><span class="ubadge">${u}</span></button>`;
+  }).join("");
+}
+$("gMsgs").addEventListener("click", (e) => { const b = e.target.closest("[data-gchat]"); if (b) chatOpen(b.dataset.gchat); });
+// im Spiel regelmäßig nach Chat-Nachrichten schauen
+setInterval(() => { if (!document.hidden && !$("sGame").classList.contains("hidden") && curView && curView.phase !== "lobby" && !CH.timer) chatPoll(); }, 6000);
 $("gScores").addEventListener("click", (e) => { const b = e.target.closest("[data-gchat]"); if (b) chatOpen(b.dataset.gchat); });
 function renderGame(s, isHost) {
   curView = s;
-  if (CH.with && CH.from === "sGame") $("logoHome").classList.add("away"); else show("sGame");
+  if (CH.with && CH.from === "sGame") { if ($("sGame").classList.contains("hidden")) $("sGame").classList.remove("hidden"); } else show("sGame");
   $("hostCtl").classList.toggle("hidden", !isHost || s.phase === "end" || s.phase === "lobby");
   $("endCtl").classList.toggle("hidden", !isHost || s.phase !== "end");
   frAskRender(s.phase === "end");
@@ -3852,8 +3877,9 @@ function renderGame(s, isHost) {
   // Punktestand
   const max = Math.max(1, ...s.players.map(p => p.score));
   $("gScoreCard").classList.toggle("hidden", s.phase === "lobby" || !s.players.length);
+  renderMsgs(s, me);
   $("gScores").innerHTML = s.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score).map(({ p, i }) =>
-    `<div class="sc ${p.out ? "out" : ""}">${avatar(p.name, i)}<span class="nw"><span class="n">${esc(p.name)}${p.id === me ? " (" + esc(tr("view.you")) + ")" : ""}${p.online ? "" : " · " + esc(tr("view.offline"))}</span>${scChatBtn(p, me)}</span><span class="p">${p.score}</span><div class="bar"><div style="width:${Math.round(p.score / max * 100)}%"></div></div></div>`).join("");
+    `<div class="sc ${p.out ? "out" : ""}">${avatar(p.name, i)}<span class="nw"><span class="n">${esc(p.name)}${p.id === me ? " (" + esc(tr("view.you")) + ")" : ""}${p.online ? "" : " · " + esc(tr("view.offline"))}</span>${scChatBtn(p, me, i)}</span><span class="p">${p.score}</span><div class="bar"><div style="width:${Math.round(p.score / max * 100)}%"></div></div></div>`).join("");
   // Host-Knöpfe
   if (isHost) {
     $("bNext").disabled = !(s.phase === "reveal" || (s.phase === "question" && cur && !cur.running));
@@ -3965,7 +3991,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25y";
+const APP_VERSION = "2026-12-25z";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -4615,7 +4641,7 @@ async function chatPoll() {
     }
   } catch (e) {}
   finally { CH.busy = false; }
-  if (got) { if (CH.with) { chatMarkRead(CH.with); chatRender(); } frRender(); chatInboxRender(); }
+  if (got) { if (CH.with) { chatMarkRead(CH.with); chatRender(); } frRender(); chatInboxRender(); if (curView && !$("sGame").classList.contains("hidden")) { renderGame(curView, gIsHost); vibrate([40]); } }
 }
 function chatInboxRender() {
   const box = $("chatInbox"), l = frOn() && chatAllowed() ? frList().map(f => ({ f, u: chatUnread(f.fid) })).filter(x => x.u) : [];
@@ -4676,9 +4702,14 @@ function chatOpen(fid) {
   CH.with = fid; CH.jump = true; chatMarkRead(fid);
   $("sInfo").classList.add("hidden"); $("sDesign").classList.add("hidden");
   chatBack = window.scrollY;
-  CH.from = !$("sGame").classList.contains("hidden") ? "sGame" : "sHome";
-  $("sChat").classList.remove("hidden"); $(CH.from).classList.add("hidden");
-  window.scrollTo(0, 0);
+  const prevFrom = CH.with ? CH.from : null;
+  CH.from = prevFrom || (!$("sGame").classList.contains("hidden") ? "sGame" : "sHome");
+  $("sChat").classList.remove("hidden");
+  if (CH.from === "sGame") {   // im Spiel: Chat unten andocken, Frage und Antworten bleiben sichtbar
+    $("sChat").classList.add("dock"); document.body.classList.add("chatdock");
+    requestAnimationFrame(() => document.body.style.setProperty("--dockH", ($("sChat").offsetHeight + 24) + "px"));
+    if (curView) renderGame(curView, gIsHost);
+  } else { $(CH.from).classList.add("hidden"); window.scrollTo(0, 0); }
   chatRender(); frRender(); chatInboxRender();
   if (ask) return;
   clearInterval(CH.timer); CH.timer = setInterval(() => { if (!document.hidden) chatPoll(); }, 4000);
@@ -4691,10 +4722,12 @@ function chatClose() {
   CH.with = null;
   $("sChat").classList.add("hidden");
   const from = CH.from || "sHome"; CH.from = null;
+  const docked = $("sChat").classList.contains("dock");
+  $("sChat").classList.remove("dock"); document.body.classList.remove("chatdock");
   $(from).classList.remove("hidden");
   if (from === "sGame" && curView) renderGame(curView, gIsHost);
   frRender(); chatInboxRender();
-  if (chatBack != null) window.scrollTo(0, chatBack);
+  if (chatBack != null && !docked) window.scrollTo(0, chatBack);
 }
 $("bChatBack").onclick = chatClose;
 $("chatForm").onsubmit = async (e) => {
