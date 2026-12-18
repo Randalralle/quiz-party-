@@ -366,7 +366,9 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .desk .question{font-size:32px;line-height:1.22}
 .desk .opts{grid-template-columns:1fr 1fr;gap:14px}
 .desk .opt{min-height:76px;font-size:19px}
-.desk .ctl{grid-template-columns:repeat(4,1fr)}
+.desk .ctl{grid-template-columns:repeat(3,1fr)}
+html:not(.desk) #bStop{grid-column:1/-1}
+#myCtl{display:flex;flex-direction:column;gap:12px}#myCtl .switch{color:#fff}#myCtl.hidden{display:none}
 /* Schmale Seiten mittig */
 .desk #sJoin,.desk #sOwn,.desk #sDesign,.desk #sInfo{width:100%;max-width:720px;align-self:center}
 .desk #sJoin{max-width:560px;padding-top:40px}
@@ -809,7 +811,6 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <div id="hostCtl" class="ctl hidden">
       <button data-i18n="ui.bNext" class="btn small" id="bNext">Weiter</button>
       <button data-i18n="ui.bSkip" class="btn small" id="bSkip">Überspringen</button>
-      <button data-i18n="ui.bVoice" class="btn small" id="bVoice">Vorlesen aus</button>
       <button data-i18n="ui.bStop" class="btn small" id="bStop" style="color:var(--bad)">Beenden</button>
     </div>
     <div id="endCtl" class="hidden" style="display:flex;flex-direction:column;gap:8px">
@@ -822,7 +823,10 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
       <div id="frAskList" style="display:flex;flex-direction:column;gap:8px"></div>
       <button class="btn small" id="bFrAsk" type="button" data-i18n="frq.save">Speichern</button>
     </div>
-    <label class="switch hidden" id="sfxPlayerWrap" style="color:#fff"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="sfxPlayer" checked></label>
+    <div id="myCtl" class="hidden">
+      <label class="switch" id="sfxPlayerWrap"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="sfxPlayer" checked></label>
+      <label class="switch" id="gTtsWrap"><span data-i18n="ptts.my">Fragen auf meinem Handy vorlesen</span><input type="checkbox" id="gTts"></label>
+    </div>
   </section>
 
   <div id="scanBox" class="hidden" role="dialog" aria-modal="true">
@@ -1052,6 +1056,7 @@ Object.entries({"de": {"scan.btn": "QR-Code scannen", "scan.hint": "Halte die Ka
 Object.entries({"de": {"fb.title": "Feedback oder Fragen?", "fb.txt": "Lob, Kritik, Ideen oder ein Fehler gefunden? Schreib mir einfach eine E-Mail.", "fb.btn": "E-Mail schreiben", "fb.subject": "Quiz-Party: Feedback"}, "en": {"fb.title": "Feedback or questions?", "fb.txt": "Praise, criticism, ideas or found a bug? Just send me an email.", "fb.btn": "Write an email", "fb.subject": "Quiz-Party: feedback"}, "pl": {"fb.title": "Opinia lub pytania?", "fb.txt": "Pochwała, krytyka, pomysły albo znaleziony błąd? Po prostu napisz do mnie e-mail.", "fb.btn": "Napisz e-mail", "fb.subject": "Quiz-Party: opinia"}, "ru": {"fb.title": "Отзыв или вопросы?", "fb.txt": "Похвала, критика, идеи или нашли ошибку? Просто напиши мне письмо.", "fb.btn": "Написать письмо", "fb.subject": "Quiz-Party: отзыв"}, "es": {"fb.title": "¿Comentarios o preguntas?", "fb.txt": "¿Elogios, críticas, ideas o has encontrado un error? Escríbeme un correo.", "fb.btn": "Escribir un correo", "fb.subject": "Quiz-Party: comentarios"}, "fr": {"fb.title": "Un avis ou des questions ?", "fb.txt": "Compliments, critiques, idées ou un bug trouvé ? Écris-moi simplement un e-mail.", "fb.btn": "Écrire un e-mail", "fb.subject": "Quiz-Party : avis"}, "it": {"fb.title": "Feedback o domande?", "fb.txt": "Complimenti, critiche, idee o hai trovato un errore? Scrivimi pure un'e-mail.", "fb.btn": "Scrivi un'e-mail", "fb.subject": "Quiz-Party: feedback"}, "tr": {"fb.title": "Geri bildirim veya soru?", "fb.txt": "Övgü, eleştiri, fikir ya da bir hata mı buldun? Bana bir e-posta yaz.", "fb.btn": "E-posta yaz", "fb.subject": "Quiz-Party: geri bildirim"}, "ar": {"fb.title": "ملاحظات أو أسئلة؟", "fb.txt": "مديح أو نقد أو أفكار أو وجدت خطأ؟ راسلني ببريد إلكتروني.", "fb.btn": "اكتب بريدًا إلكترونيًا", "fb.subject": "Quiz-Party: ملاحظات"}, "zh": {"fb.title": "有反馈或问题？", "fb.txt": "表扬、批评、建议，或发现了错误？直接给我发邮件吧。", "fb.btn": "写邮件", "fb.subject": "Quiz-Party：反馈"}, "ja": {"fb.title": "ご意見・ご質問は？", "fb.txt": "感想、批判、アイデア、不具合の報告など、お気軽にメールでどうぞ。", "fb.btn": "メールを書く", "fb.subject": "Quiz-Party：フィードバック"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Vorlesen auf Mitspieler-Handys
 Object.entries({"de": {"ptts.on": "Fragen auf diesem Handy vorlesen", "ptts.hint": "Wenn du mitspielst, liest dein Handy jede Frage in deiner Sprache vor. Die Stimme wird einmalig heruntergeladen und läuft danach ohne Internet. Für das Host-Handy stellst du das Vorlesen beim Quiz unter „Ton“ ein.", "ptts.loading": "Stimme wird heruntergeladen …", "ptts.ready": "Stimme ist bereit ✓"}, "en": {"ptts.on": "Read questions aloud on this phone", "ptts.hint": "When you play along, your phone reads each question aloud in your language. The voice is downloaded once and then works without internet. For the host phone, set reading aloud in the quiz under “Sound”.", "ptts.loading": "Downloading voice …", "ptts.ready": "Voice is ready ✓"}, "pl": {"ptts.on": "Czytaj pytania na tym telefonie", "ptts.hint": "Gdy grasz, twój telefon czyta każde pytanie w twoim języku. Głos pobiera się jednorazowo i potem działa bez internetu. Dla telefonu gospodarza czytanie ustawiasz w quizie w zakładce „Dźwięk”.", "ptts.loading": "Pobieranie głosu …", "ptts.ready": "Głos jest gotowy ✓"}, "ru": {"ptts.on": "Зачитывать вопросы на этом телефоне", "ptts.hint": "Когда ты играешь, телефон зачитывает каждый вопрос на твоём языке. Голос скачивается один раз и потом работает без интернета. Для телефона ведущего озвучка настраивается в викторине во вкладке «Звук».", "ptts.loading": "Голос загружается …", "ptts.ready": "Голос готов ✓"}, "es": {"ptts.on": "Leer las preguntas en este móvil", "ptts.hint": "Cuando juegas, tu móvil lee cada pregunta en tu idioma. La voz se descarga una vez y luego funciona sin internet. Para el móvil anfitrión, la lectura se ajusta en el quiz, en «Sonido».", "ptts.loading": "Descargando la voz …", "ptts.ready": "La voz está lista ✓"}, "fr": {"ptts.on": "Lire les questions sur ce téléphone", "ptts.hint": "Quand tu joues, ton téléphone lit chaque question dans ta langue. La voix est téléchargée une fois puis fonctionne sans internet. Pour le téléphone de l'hôte, règle la lecture dans le quiz, sous « Son ».", "ptts.loading": "Téléchargement de la voix …", "ptts.ready": "La voix est prête ✓"}, "it": {"ptts.on": "Leggi le domande su questo telefono", "ptts.hint": "Quando giochi, il tuo telefono legge ogni domanda nella tua lingua. La voce si scarica una volta e poi funziona senza internet. Per il telefono di chi ospita, la lettura si imposta nel quiz, in «Audio».", "ptts.loading": "Download della voce …", "ptts.ready": "La voce è pronta ✓"}, "tr": {"ptts.on": "Soruları bu telefonda sesli oku", "ptts.hint": "Oynarken telefonun her soruyu kendi dilinde sesli okur. Ses bir kez indirilir, sonra internetsiz çalışır. Ev sahibi telefonu için sesli okuma quizde „Ses“ bölümünden ayarlanır.", "ptts.loading": "Ses indiriliyor …", "ptts.ready": "Ses hazır ✓"}, "ar": {"ptts.on": "قراءة الأسئلة بصوت عالٍ على هذا الهاتف", "ptts.hint": "عندما تلعب، يقرأ هاتفك كل سؤال بلغتك. يتم تنزيل الصوت مرة واحدة ثم يعمل دون إنترنت. لهاتف المضيف تُضبط القراءة في المسابقة ضمن «الصوت».", "ptts.loading": "جارٍ تنزيل الصوت …", "ptts.ready": "الصوت جاهز ✓"}, "zh": {"ptts.on": "在此手机上朗读题目", "ptts.hint": "你参与游戏时，手机会用你的语言朗读每道题。语音只需下载一次，之后无需网络。主持人手机的朗读请在测验的“声音”中设置。", "ptts.loading": "正在下载语音…", "ptts.ready": "语音已就绪 ✓"}, "ja": {"ptts.on": "このスマホで問題を読み上げる", "ptts.hint": "参加するとき、スマホが各問題をあなたの言語で読み上げます。音声は一度だけダウンロードされ、その後はネットなしで使えます。ホストのスマホでは、クイズの「サウンド」で読み上げを設定します。", "ptts.loading": "音声をダウンロード中…", "ptts.ready": "音声の準備ができました ✓"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+Object.entries({"de": {"ptts.my": "Fragen auf meinem Handy vorlesen"}, "en": {"ptts.my": "Read questions aloud on my phone"}, "pl": {"ptts.my": "Czytaj pytania na moim telefonie"}, "ru": {"ptts.my": "Зачитывать вопросы на моём телефоне"}, "es": {"ptts.my": "Leer las preguntas en mi móvil"}, "fr": {"ptts.my": "Lire les questions sur mon téléphone"}, "it": {"ptts.my": "Leggi le domande sul mio telefono"}, "tr": {"ptts.my": "Soruları telefonumda sesli oku"}, "ar": {"ptts.my": "قراءة الأسئلة بصوت عالٍ على هاتفي"}, "zh": {"ptts.my": "在我的手机上朗读题目"}, "ja": {"ptts.my": "自分のスマホで問題を読み上げる"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -2872,7 +2877,7 @@ function hostMsg(conn, d) {
           return conn.send({ t: "err", msg: tr("join.full", { n: MAX_PLAYERS }) });
         }
         G.players.push({ id: pid, name, score: 0, online: true, lang: plang, fid: pfid });
-        if (H.cfg.sfx) sfx("join");
+        if (H.cfg.sfx && $("sfxPlayer").checked) sfx("join");
         toast(tr("join.joined", { name }));
       } else if (G.phase !== "end" && G.players.length < maxPlayers()) {
         // Spiel läuft schon: direkt mitspielen (mit 0 Punkten)
@@ -2888,7 +2893,7 @@ function hostMsg(conn, d) {
         // Bei „alle“ und „Buzzer“ darf er schon die laufende Frage beantworten
         const cur = G.cur;
         if (cur && G.phase === "question" && !cur.resolved && (G.mode === "alle" || G.mode === "buzzer") && !cur.eligible.includes(pid)) cur.eligible.push(pid);
-        if (H.cfg.sfx) sfx("join");
+        if (H.cfg.sfx && $("sfxPlayer").checked) sfx("join");
         toast(tr("join.joined", { name }));
       } else {
         if (G.phase !== "end" && !PRO.ok) toast(tr("pro.hostFull", { name, n: FREE.players }));
@@ -3298,7 +3303,7 @@ function submit(pid, value, qid) {
     const open = cur.eligible.filter(id => !cur.locked.includes(id));
     if (!open.length) return resolve("allefalsch");
     G.msg = tr(open.length === 1 ? "ans.wrongOne" : "ans.wrongMany", { name: p.name, others: joinNames(open.map(id => G.players.find(x => x.id === id).name)) });
-    if (c.sfx) sfx("wrong");
+    if (c.sfx && $("sfxPlayer").checked) sfx("wrong");
     broadcast();
   });
 }
@@ -3345,7 +3350,7 @@ function resolve(reason, pid) {
   }
   G.msg = "";
   G.lastSound = sound; G.soundSeq = (G.soundSeq || 0) + 1;
-  if (c.sfx && sound) sfx(sound);
+  if (c.sfx && sound && $("sfxPlayer").checked) sfx(sound);
   broadcast();
   const seq = G.seq;
   // KI-Stimme: die Lösung wurde schon beim Fragen erzeugt – sofort abspielbar (wer richtig lag, zeigen Bildschirm und Ton)
@@ -3425,7 +3430,7 @@ function finish() {
   }
   G.msg = text; G.smLine = "";
   G.lastSound = "end"; G.soundSeq = (G.soundSeq || 0) + 1;
-  if (c.sfx) sfx("end");
+  if (c.sfx && $("sfxPlayer").checked) sfx("end");
   broadcast();
   const seq = G.seq;
   const speech = G.sm ? smSpeech(list).catch(() => "") : null;
@@ -3447,7 +3452,13 @@ $("bSkip").onclick = () => {
   // Gemini braucht zu lange: Anfrage abbrechen, sofort eingebaute Fragen
   if (G.phase === "loading" && G.genBusy) { GEM.skipNow = true; GEM.aborters.forEach(c => { try { c.abort(); } catch (e) {} }); G.msg = tr("game.takingBank"); broadcast(); }
 };
-$("bVoice").onclick = () => { H.voice = !H.voice; if (!H.voice) stopSpeak(); $("bVoice").textContent = tr(H.voice ? "ui.bVoice" : "game.voiceOn"); };
+let gIsHost = false;
+$("gTts").onchange = () => {
+  actx(); const on = $("gTts").checked;
+  if (gIsHost) { H.voice = on; if (!on) stopSpeak(); return; }
+  store("zq_ptts", on); if ($("dTts")) $("dTts").checked = on;
+  if (on) pttsPrep(); else stopSpeak();
+};
 $("bStop").onclick = () => ask(tr("game.stopAsk"), () => { stopSpeak(); finish(); });
 $("bAgain").onclick = () => { stopSpeak(); startGame(); };
 $("bNewSetup").onclick = () => { stopSpeak(); const G = H.G; G.phase = "lobby"; G.cur = null; G.reveal = null; G.msg = ""; G.seq++; G.gen++;
@@ -3721,7 +3732,9 @@ function renderGame(s, isHost) {
   $("hostCtl").classList.toggle("hidden", !isHost || s.phase === "end" || s.phase === "lobby");
   $("endCtl").classList.toggle("hidden", !isHost || s.phase !== "end");
   frAskRender(s.phase === "end");
-  $("sfxPlayerWrap").classList.toggle("hidden", isHost);
+  gIsHost = isHost;
+  $("myCtl").classList.toggle("hidden", s.phase === "end");
+  $("gTts").checked = isHost ? !!H.voice : !!load("zq_ptts", false);
   const me = s.you;
   const meP = s.players.find(p => p.id === me);
   const name = meP ? meP.name : (isHost ? "" : P.name);
@@ -3936,7 +3949,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25v";
+const APP_VERSION = "2026-12-25w";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -4075,7 +4088,6 @@ function setLang(l, persist) {
   fillPiperVoices(); renderSetup();
   if (H.G) { renderLobby(); if (H.G.phase !== "lobby") broadcast(); else for (const [pid, c] of H.conns) { if (c.open) { try { c.send({ t: "state", s: pub(pid) }); } catch (e) {} } } }
   else if (curView) renderGame(curView, false);
-  $("bVoice").textContent = tr(H.voice ? "ui.bVoice" : "game.voiceOn");
   renderDesign();
 }
 function fillLangSel() {
