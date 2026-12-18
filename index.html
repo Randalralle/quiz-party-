@@ -38,7 +38,7 @@ select,input,label,summary,a,.lpill{-webkit-tap-highlight-color:transparent}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{font-family:"Archivo Black",Archivo,sans-serif;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
 .logo{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px}
-.logo .lback{display:none;flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;place-items:center;margin-left:6px}
+.logo .lback{display:none;flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) var(--bg);color:#fff;place-items:center;margin-left:6px}
 .logo.away .lback{display:grid}
 #bLobbyRefresh{position:relative;width:44px!important;height:44px;min-height:44px;padding:0!important;border-radius:50%;display:grid;place-items:center}
 #bLobbyRefresh .rf{display:inline-block;line-height:1}#bLobbyRefresh.busy .rf{animation:lspin .7s linear infinite}
@@ -116,7 +116,7 @@ details.card:not([open]){gap:0}
 #frListBox .fr{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:rgba(127,127,127,.12)}
 #frListBox .fr b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #frListBox .fr button{flex:0 0 auto;width:auto;min-height:36px;padding:6px 14px;font-size:14px}
-.lpill{display:flex;align-items:center;gap:2px;height:44px;box-sizing:border-box;padding:0 2px 0 10px;border-radius:12px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.4);color:#fff}
+.lpill{display:flex;align-items:center;gap:2px;height:44px;box-sizing:border-box;padding:0 2px 0 10px;border-radius:12px;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) var(--bg);border:2px solid rgba(255,255,255,.4);color:#fff}
 .lpill select:focus{outline:none}.lpill:has(select:focus-visible){box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .lpill select{width:auto;max-width:120px;padding:6px 4px;border:0;background:transparent;color:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;border-radius:0;box-shadow:none;cursor:pointer}
 .lpill .lchev{flex:0 0 auto;margin-inline-end:8px;pointer-events:none;opacity:.85}
@@ -275,7 +275,7 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .legal{text-align:center;font-size:13px;opacity:.75}.legal a{color:inherit}
 .pbadge{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--soft)}.pbadge.on{background:var(--ok);color:#fff}
 .hdr{display:flex;align-items:center;gap:10px}
-.gear{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
+.gear{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) var(--bg);color:#fff;display:grid;place-items:center;padding:0}
 .gear svg{width:22px;height:22px}
 .hdr .gear+.gear{margin-inline-start:-2px}
 @media(max-width:400px){.hdr{gap:6px}.hdr .gear{width:40px;height:40px}.lpill{height:40px}.hdr .gear svg{width:20px;height:20px}.lpill{padding-inline-start:6px}.lpill>svg:not(.lchev){display:none}}
@@ -329,7 +329,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .desk .opt{transition:transform .15s,border-color .15s,box-shadow .15s}
 .desk .opt:not(:disabled):hover{transform:translateY(-2px);border-color:var(--selink);box-shadow:0 6px 16px var(--shadow)}
 .desk .gear,.desk .lpill,.desk .logo{transition:background .15s,transform .15s}
-.desk .gear:hover,.desk .lpill:hover,.desk .logo.away .lback:hover{background:rgba(255,255,255,.22)}
+.desk .gear:hover,.desk .lpill:hover,.desk .logo.away .lback:hover{background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) var(--bg)}
 .desk .logo.away:hover .lback{transform:translateX(-2px)}
 /* Startseite: links Bühne, rechts Beitreten / Räume / App */
 .desk .homeMain{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:start;padding-top:18px}
@@ -3887,7 +3887,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25o";
+const APP_VERSION = "2026-12-25p";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
