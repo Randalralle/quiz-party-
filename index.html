@@ -468,12 +468,12 @@ html:not(.desk) #bStop{grid-column:1/-1}
     <div class="hint" id="dColorHint"></div>
     <label data-i18n="ui.t5" class="l">Schriftgröße</label>
     <div class="seg" id="dSize"></div>
+    <label class="switch" id="dSfxRow" style="margin-top:6px"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="dSfx"></label>
     <label class="l" for="dVol"><span data-i18n="ui.t6">Lautstärke</span> <span id="dVolTxt" style="font-weight:400"></span></label>
     <input type="range" id="dVol" min="0" max="100" step="5">
     <div class="row"><button data-i18n="ui.bTestSnd" class="btn small" id="bTestSnd">Ton testen</button><button data-i18n="ui.bTestVoice" class="btn small" id="bTestVoice">Stimme testen</button></div>
     <div data-i18n="ui.t7" class="hint">Am iPhone: Wenn nichts zu hören ist, prüfe den Lautlos-Schalter an der Seite und die Lautstärke. Töne und Stimme starten erst, nachdem du einmal auf die Seite getippt hast.</div>
     <div id="dTtsBox" style="display:flex;flex-direction:column;gap:8px">
-      <label class="switch" id="dSfxRow"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="dSfx"></label>
       <div class="l" data-i18n="ui.t35">Vorlesen</div>
       <label class="switch" id="dTtsRow"><span data-i18n="ptts.on">Fragen auf diesem Handy vorlesen</span><input type="checkbox" id="dTts"></label>
       <div class="hint" id="dTtsHint" data-i18n="ptts.hint">Wenn du mitspielst, liest dein Handy jede Frage in deiner Sprache vor. Die Stimme wird einmalig heruntergeladen und läuft danach ohne Internet. Für das Host-Handy stellst du das Vorlesen beim Quiz unter „Ton“ ein.</div>
@@ -4158,7 +4158,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26l";
+const APP_VERSION = "2026-12-26m";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
