@@ -1843,7 +1843,95 @@ function piperText(t) { return String(t).replace(/[„“”«»]/g, '"').replac
 // Piper würfelt sonst die Länge jedes Lauts neu (noise_w) – dann klingt dieselbe Ansage mal schneller, mal langsamer.
 // Mit 0 ist das Tempo immer gleich und folgt nur dem Regler.
 const PIPER_NOISE_W = 0;
+// Stimme im Hintergrund rechnen (Web Worker): sonst blockiert die Berechnung auf langsamen Handys die Seite
+// für ein paar Sekunden – der Zeitstrahl bleibt dann stehen und springt danach.
+const PW_SRC = `
+let sess = null, sessId = "", phWasm = null, phData = null, PH = "";
+onmessage = async (e) => {
+  const d = e.data;
+  try {
+    if (d.t === "init") {
+      importScripts(d.ort + "ort.wasm.min.js");
+      ort.env.wasm.wasmPaths = d.ort; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+      importScripts(d.ph + ".js");
+      if (typeof createPiperPhonemize !== "function") throw new Error("phonemize");
+      PH = d.ph; phWasm = d.phWasm; phData = d.phData;
+      postMessage({ rid: d.rid, ok: true });
+    } else if (d.t === "load") {
+      if (sessId !== d.id) {
+        if (sess) { try { await sess.release(); } catch (x) {} sess = null; sessId = ""; }
+        sess = await ort.InferenceSession.create(d.model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+        sessId = d.id;
+      }
+      postMessage({ rid: d.rid, ok: true });
+    } else if (d.t === "phon") {
+      const lines = [];
+      const m = await createPiperPhonemize({ print: (l) => lines.push(l), printErr: () => {}, wasmBinary: phWasm, getPreloadedPackage: () => phData,
+        locateFile: (f) => f.endsWith(".wasm") ? PH + ".wasm" : f.endsWith(".data") ? PH + ".data" : f });
+      m.callMain(["-l", d.lang, "--input", JSON.stringify([{ text: d.text }]), "--espeak_data", "/espeak-ng-data"]);
+      const ids = [], phs = [];
+      lines.forEach(l => { try { const j = JSON.parse(l); if (Array.isArray(j.phoneme_ids)) ids.push(...j.phoneme_ids); if (Array.isArray(j.phonemes)) phs.push(...j.phonemes); } catch (x) {} });
+      postMessage({ rid: d.rid, ok: true, ids, phs });
+    } else if (d.t === "run") {
+      const big = (a) => BigInt64Array.from(a.map(x => BigInt(x)));
+      const feeds = { input: new ort.Tensor("int64", big(d.ids), [1, d.ids.length]), input_lengths: new ort.Tensor("int64", big([d.ids.length]), [1]),
+        scales: new ort.Tensor("float32", Float32Array.from(d.scales), [3]) };
+      if (d.sid != null) feeds.sid = new ort.Tensor("int64", big([d.sid]), [1]);
+      const out = await sess.run(feeds);
+      const data = (out.output || Object.values(out)[0]).data;
+      postMessage({ rid: d.rid, ok: true, data }, [data.buffer]);
+    } else if (d.t === "release") {
+      if (sess) { try { await sess.release(); } catch (x) {} } sess = null; sessId = "";
+      postMessage({ rid: d.rid, ok: true });
+    }
+  } catch (err) { postMessage({ rid: d.rid, ok: false, err: String((err && err.message) || err) }); }
+};`;
+const PW = { w: null, seq: 0, cb: new Map(), init: null, sessId: "", cfg: null };
+function pwCall(msg, transfer) {
+  return new Promise((res, rej) => { const rid = ++PW.seq; PW.cb.set(rid, { res, rej }); PW.w.postMessage(Object.assign({ rid }, msg), transfer || []); });
+}
+function pwInit() {
+  if (PW.init) return PW.init;
+  PW.init = (async () => {
+    try {
+      if (typeof Worker === "undefined" || !PIPER.phWasm || !PIPER.phData) return false;
+      PW.w = new Worker(URL.createObjectURL(new Blob([PW_SRC], { type: "text/javascript" })));
+      PW.w.onmessage = (e) => { const d = e.data || {}, c = PW.cb.get(d.rid); if (!c) return; PW.cb.delete(d.rid); d.ok ? c.res(d) : c.rej(new Error(d.err || "worker")); };
+      PW.w.onerror = (e) => { for (const c of PW.cb.values()) c.rej(new Error("worker")); PW.cb.clear(); };
+      const abs = (u) => new URL(u, location.href).href;
+      await pwCall({ t: "init", ort: abs(PIPER_ORT), ph: abs(PIPER_PH), phWasm: PIPER.phWasm, phData: PIPER.phData });
+      return true;
+    } catch (e) {
+      console.warn("Stimme im Hintergrund geht nicht, rechne im Vordergrund:", e);
+      try { PW.w && PW.w.terminate(); } catch (x) {}
+      PW.w = null; return false;
+    }
+  })();
+  return PW.init;
+}
 async function piperSynth(text, v, speed, nw) {
+  await piperEnsure(v); await piperLibs();
+  if (await pwInit()) {
+    if (PW.sessId !== v.id) {
+      const url = piperUrl(v.id);
+      const cfg = JSON.parse(new TextDecoder().decode(await piperGet(url + ".json")));
+      const model = await piperGet(url);
+      PW.sessId = "";
+      await pwCall({ t: "load", id: v.id, model }, [model]);
+      PW.sessId = v.id; PW.cfg = cfg;
+    }
+    const cfg = PW.cfg, inf = cfg.inference || {};
+    const ph = await pwCall({ t: "phon", text: piperText(text), lang: (cfg.espeak || {}).voice || "de" });
+    if (!ph.ids.length && !ph.phs.length) throw new Error(tr("voice.phonFail"));
+    const ids = piperIds(ph, cfg);
+    let sid = null;
+    if ((cfg.num_speakers || 1) > 1) { const map = cfg.speaker_id_map || {}, key = Object.keys(map).find(x => x.toLowerCase() === String(v.spk || "").toLowerCase()); sid = key != null ? map[key] : 0; }
+    const r = await pwCall({ t: "run", ids, sid, scales: [inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, speed || 1)), nw != null ? nw : PIPER_NOISE_W] });
+    return { data: r.data, rate: (cfg.audio || {}).sample_rate || 22050 };
+  }
+  return piperSynthMain(text, v, speed, nw);
+}
+async function piperSynthMain(text, v, speed, nw) {
   await piperEnsure(v); await piperLibs(); await piperSession(v);
   const cfg = PIPER.cfg, inf = cfg.inference || {};
   const ids = piperIds(await piperPhonemes(piperText(text), (cfg.espeak || {}).voice || "de"), cfg);
@@ -1927,6 +2015,7 @@ $("bPiperDel").onclick = () => ask(tr("voice.delAsk"), async () => {
   try { await caches.delete(PIPER_CACHE); } catch (e) {}
   PIPER.have = {}; PIPER.loads = {}; PIPER.phWasm = null; PIPER.phData = null;
   if (PIPER.sess) { try { await PIPER.sess.release(); } catch (e) {} PIPER.sess = null; PIPER.sessId = ""; }
+  if (PW.w) { PW.sessId = ""; pwCall({ t: "release" }).catch(() => {}); }
   TTS.cache.clear(); store("zq_voicesInit", ""); fillPiperVoices(); $("dVoiceMsg").textContent = ""; $("piperMsg").textContent = tr("voice.deleted");
 });
 $("dVoice").onchange = () => {
@@ -4259,7 +4348,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26r";
+const APP_VERSION = "2026-12-26s";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
