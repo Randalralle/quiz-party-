@@ -3865,6 +3865,14 @@ $("gMsgs").addEventListener("click", (e) => { const b = e.target.closest("[data-
 // im Spiel regelmäßig nach Chat-Nachrichten schauen
 setInterval(() => { if (!document.hidden && !$("sGame").classList.contains("hidden") && curView && curView.phase !== "lobby" && !CH.timer) chatPoll(); }, 6000);
 $("gScores").addEventListener("click", (e) => { const b = e.target.closest("[data-gchat]"); if (b) chatOpen(b.dataset.gchat); });
+// Punktestand und Nachrichten-Knöpfe allein neu zeichnen – ohne die Frage samt Zeitbalken anzufassen
+function scoresRender(s) {
+  if (!s || !s.players) return;
+  const me = s.you, max = Math.max(1, ...s.players.map(p => p.score));
+  renderMsgs(s, me);
+  $("gScores").innerHTML = s.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score).map(({ p, i }) =>
+    `<div class="sc ${p.out ? "out" : ""}">${avatar(p.name, i)}<span class="nw"><span class="n">${esc(p.name)}${p.id === me ? " (" + esc(tr("view.you")) + ")" : ""}${p.online ? "" : " · " + esc(tr("view.offline"))}</span>${scChatBtn(p, me, i)}</span><span class="p">${p.score}</span><div class="bar"><div style="width:${Math.round(p.score / max * 100)}%"></div></div></div>`).join("");
+}
 function renderGame(s, isHost) {
   curView = s;
   if (CH.with && CH.from === "sGame") { if ($("sGame").classList.contains("hidden")) $("sGame").classList.remove("hidden"); } else show("sGame");
@@ -3976,12 +3984,11 @@ function renderGame(s, isHost) {
   // Punktestand
   const max = Math.max(1, ...s.players.map(p => p.score));
   $("gScoreCard").classList.toggle("hidden", s.phase === "lobby" || !s.players.length);
-  renderMsgs(s, me); quietCheck();
+  quietCheck();
   // Mitspieler mit Vorlesen: Stimme schon in der Lobby laden, damit die erste Frage nicht verpasst wird
   if (!isHost && !pttsPre && load("zq_ptts", false)) { pttsPre = true; try { const pv = piperVoice(voicePrefs(LANG).piper, LANG); if (pv && !PIPER.have[pv.id]) piperEnsure(pv).catch(() => {}); } catch (e) {} }
 
-  $("gScores").innerHTML = s.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score).map(({ p, i }) =>
-    `<div class="sc ${p.out ? "out" : ""}">${avatar(p.name, i)}<span class="nw"><span class="n">${esc(p.name)}${p.id === me ? " (" + esc(tr("view.you")) + ")" : ""}${p.online ? "" : " · " + esc(tr("view.offline"))}</span>${scChatBtn(p, me, i)}</span><span class="p">${p.score}</span><div class="bar"><div style="width:${Math.round(p.score / max * 100)}%"></div></div></div>`).join("");
+  scoresRender(s);
   // Host-Knöpfe
   if (isHost) {
     $("bNext").disabled = !(s.phase === "reveal" || (s.phase === "question" && cur && !cur.running));
@@ -4093,7 +4100,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26e";
+const APP_VERSION = "2026-12-26f";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -4739,7 +4746,7 @@ async function chatPoll() {
     }
   } catch (e) {}
   finally { CH.busy = false; }
-  if (got) { if (CH.with) { chatMarkRead(CH.with); chatRender(); } frRender(); chatInboxRender(); if (curView && !$("sGame").classList.contains("hidden")) { renderGame(curView, gIsHost); vibrate([40]); } }
+  if (got) { if (CH.with) { chatMarkRead(CH.with); chatRender(); } frRender(); chatInboxRender(); if (curView && !$("sGame").classList.contains("hidden")) { scoresRender(curView); vibrate([40]); } }
 }
 function chatInboxRender() {
   const box = $("chatInbox"), l = frOn() && chatAllowed() ? frList().map(f => ({ f, u: chatUnread(f.fid) })).filter(x => x.u && !isBlocked(x.f.fid)) : [];
@@ -4829,7 +4836,7 @@ function chatBlock(fid) {
     store("zq_blocked", load("zq_blocked", []).filter(b => b.fid !== fid).concat({ fid, n: f.n }).slice(-200));
     frSync(true);   // Freigabeliste ohne Blockierte: der Server stellt keine Nachrichten mehr zu
     toast(tr("cb.blocked", { name: f.n })); frRender(); chatInboxRender(); cqRender(); chatHeadRender();
-    if (curView && !$("sGame").classList.contains("hidden")) renderGame(curView, gIsHost);
+    if (curView && !$("sGame").classList.contains("hidden")) scoresRender(curView);
   });
 }
 let frqT = 0;
@@ -4838,7 +4845,7 @@ async function frqLoad(force) {
   frqT = Date.now();
   try { const m = frMe(); const r = await fetch(signalBase() + "/push/fstat", { method: "POST", body: JSON.stringify({ fid: m.fid, sec: m.sec, ids: l.map(f => f.fid) }) }); if (!r.ok) return; FRQ = ((await r.json()) || {}).quiet || {}; } catch (e) { return; }
   frRender(); chatQuietRender();
-  if (curView && !$("sGame").classList.contains("hidden") && !CH.with) renderGame(curView, gIsHost);
+  if (curView && !$("sGame").classList.contains("hidden") && !CH.with) scoresRender(curView);
 }
 function frQuiet(fid) { const u = FRQ && FRQ[fid]; return u && u > Date.now() ? u : 0; }
 function chatQuietRender() {
@@ -4908,12 +4915,12 @@ function frInvitePending() {
   if (Date.now() - pi.at > 30 * 60e3) return;
   frInvite(pi.ids).then(d => toast(d.sent ? tr("inv.sent", { n: d.sent }) : tr("inv.none"), 5000)).catch(e => { console.warn("Einladung:", e); toast(tr("inv.fail")); });
 }
-function frRemove(fid) { store("zq_friends", frList().filter(f => f.fid !== fid)); const o = chatAll(); delete o[fid]; store("zq_chat", o); frSync(true); frRender(); chatInboxRender(); if (curView && !$("sGame").classList.contains("hidden")) renderGame(curView, gIsHost); }
+function frRemove(fid) { store("zq_friends", frList().filter(f => f.fid !== fid)); const o = chatAll(); delete o[fid]; store("zq_chat", o); frSync(true); frRender(); chatInboxRender(); if (curView && !$("sGame").classList.contains("hidden")) scoresRender(curView); }
 function chatUnblock(fid) {
   const x = load("zq_blocked", []).find(y => y.fid === fid) || frList().find(y => y.fid === fid) || {};
   store("zq_blocked", load("zq_blocked", []).filter(y => y.fid !== fid));
   frSync(true); toast(tr("cb.unblocked2", { name: x.n || "?" })); frRender(); cqRender(); chatHeadRender();
-  if (curView && !$("sGame").classList.contains("hidden")) renderGame(curView, gIsHost);
+  if (curView && !$("sGame").classList.contains("hidden")) scoresRender(curView);
 }
 function chatOpen(fid) {
   if (!frList().some(f => f.fid === fid)) return;
@@ -4931,11 +4938,11 @@ function chatOpen(fid) {
   if (CH.from === "sGame" && document.documentElement.classList.contains("desk")) {   // Desktop: Chat rechts unter dem Punktestand
     if (!CH.home) CH.home = { p: $("sChat").parentNode, n: $("sChat").nextSibling };
     $("gSide").appendChild($("sChat")); $("sChat").classList.add("side");
-    if (curView) renderGame(curView, gIsHost);
+    if (curView) scoresRender(curView);
   } else if (CH.from === "sGame") {   // im Spiel: Chat unten andocken, Frage und Antworten bleiben sichtbar
     $("sChat").classList.add("dock"); document.body.classList.add("chatdock");
     requestAnimationFrame(() => document.body.style.setProperty("--dockH", ($("sChat").offsetHeight + 24) + "px"));
-    if (curView) renderGame(curView, gIsHost);
+    if (curView) scoresRender(curView);
   } else { $(CH.from).classList.add("hidden"); window.scrollTo(0, 0); }
   chatRender(); frRender(); chatInboxRender();
   if (ask) return;
@@ -4956,7 +4963,7 @@ function chatClose() {
   const docked = $("sChat").classList.contains("dock") || $("sChat").classList.contains("side");
   chatUndock();
   $(from).classList.remove("hidden");
-  if (from === "sGame" && curView) renderGame(curView, gIsHost);
+  if (from === "sGame" && curView) scoresRender(curView);
   frRender(); chatInboxRender();
   if (chatBack != null && !docked) window.scrollTo(0, chatBack);
 }
