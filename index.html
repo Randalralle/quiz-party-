@@ -45,7 +45,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #bLobbyRefresh::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;pointer-events:none}#bLobbyRefresh.busy::after{border-left-color:var(--mut);animation:lspin .7s linear infinite}@keyframes lspin{to{transform:rotate(360deg)}}
 .logo:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#0e1433;font-style:normal;font-size:18px;transform:rotate(-8deg)}
-.net{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
+.net{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px;white-space:nowrap}.net:empty{display:none}
+.hdr>*{flex-shrink:0}
+.hdr>.lpill{flex-shrink:1;min-width:0}.lpill select{min-width:0}
+@media(max-width:560px){html:not(.desk) .logo.away .ltxt{display:none}header{align-items:flex-start}header .logo{min-height:44px}.hdr{min-width:0}header:has(.logo.away) .hdr{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}.hdr .net{order:9;flex-basis:100%;justify-content:flex-end}}
 .dot{width:9px;height:9px;border-radius:50%;background:#9aa6e6}.dot.on{background:#4ade80}.dot.off{background:var(--bad)}
 h1{font-family:"Archivo Black",Archivo,sans-serif;font-size:44px;line-height:1.02;margin:6px 0 0}
 h2{font-size:18px;margin:0}
@@ -395,7 +398,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 <div class="deskbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <header>
-    <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i>Quiz-Party<span class="lback" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span></div>
+    <div class="logo" id="logoHome" role="button" tabindex="0" data-i18n-aria="home.logo" aria-label="Zur Startseite"><i>?</i><span class="ltxt">Quiz-Party</span><span class="lback" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span></div>
     <div class="hdr"><div class="net" id="net"></div>
       <label class="lpill" id="langPill" aria-label="Language"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSel"></select><svg class="lchev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
       <button data-i18n-aria="info.aria" class="gear" id="bInfo" type="button" aria-label="Alle Funktionen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 8h.01" stroke-width="3"/></svg></button>
@@ -1208,7 +1211,7 @@ function avatar(name, i) { return `<span class="av" style="background:${AVCOL[i 
 let toastT = 0;
 $("toast").onclick = () => $("toast").classList.remove("show");   // antippen = schließen
 function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || Math.max(2600, Math.min(9000, String(t).length * 55))); }
-function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("langPill").classList.toggle("hidden", id !== "sHome"); $("bInfo").classList.toggle("hidden", id !== "sHome"); $("sInfo").classList.add("hidden"); if (typeof CH !== "undefined" && CH.with) { clearInterval(CH.timer); CH.timer = null; CH.with = null; } $("sChat").classList.add("hidden"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
+function show(id, tab) { if (id !== "sOwn" && typeof keyWizRender === "function" && $("keyWiz").parentNode === $("ownKeyBox")) keyWizRender(""); ["sHome", "sSetup", "sOwn", "sLobby", "sJoin", "sGame"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("sInfo").classList.add("hidden"); if (typeof CH !== "undefined" && CH.with) { clearInterval(CH.timer); CH.timer = null; CH.with = null; } $("sChat").classList.add("hidden"); $("logoHome").classList.toggle("away", id !== "sHome"); if (id === "sSetup") setTab(tab || "quiz"); window.scrollTo(0, 0); }
 function setTab(k) {
   document.querySelectorAll("#setupTabs [data-tab]").forEach(b => { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   document.querySelectorAll(".tabp").forEach(p => p.classList.toggle("on", p.dataset.tab === k));
@@ -3887,7 +3890,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25q";
+const APP_VERSION = "2026-12-25r";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
