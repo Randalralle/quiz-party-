@@ -3837,7 +3837,7 @@ function scChatBtn(p, me, i) {
 // Neue Chat-Nachrichten im Spiel: je Absender ein Knopf in seiner Spielerfarbe, nebeneinander (wischbar), neueste zuerst
 function renderMsgs(s, me) {
   const box = $("gMsgs");
-  const l = frOn() && chatAllowed() ? frList().map(f => ({ f, u: chatUnread(f.fid), t: (chatOf(f.fid).filter(m => !m.m).pop() || {}).t || 0 })).filter(x => x.u && x.f.fid !== CH.with && !isBlocked(x.f.fid)).sort((a, b) => b.t - a.t) : [];
+  const l = frOn() && chatAllowed() ? frList().map(f => ({ f, u: chatUnread(f.fid), t: (chatOf(f.fid).filter(m => !m.m).pop() || {}).t || 0 })).filter(x => x.u && x.f.fid !== CH.with && !isBlocked(x.f.fid) && !((s && s.players) || []).some(p => p.fid === x.f.fid)) /* Mitspieler haben schon den Knopf neben dem Namen */.sort((a, b) => b.t - a.t) : [];
   box.classList.toggle("hidden", !l.length);
   box.innerHTML = l.map(({ f, u }) => {
     const i = (s && s.players || []).findIndex(p => p.fid === f.fid), col = i >= 0 ? AVCOL[i % AVCOL.length] : "#475569";
@@ -4108,7 +4108,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26g";
+const APP_VERSION = "2026-12-26h";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
