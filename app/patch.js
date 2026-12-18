@@ -10,7 +10,7 @@ function edit(f, from, to) {
 }
 // 1) Java-Dateien
 const JAVA = path.join(APP, "src/main/java/de/quizparty/app");
-for (const f of ["MainActivity.java", "LocalServerPlugin.java"]) fs.copyFileSync(path.join(__dirname, f), path.join(JAVA, f));
+for (const f of ["MainActivity.java", "LocalServerPlugin.java", "AppIconPlugin.java"]) fs.copyFileSync(path.join(__dirname, f), path.join(JAVA, f));
 // 2) Symbol und Startbild (altes Capacitor-Startbild entfernen)
 const RES = path.join(APP, "src/main/res");
 for (const d of fs.readdirSync(RES)) { const f = path.join(RES, d, "splash.png"); if (fs.existsSync(f)) fs.unlinkSync(f); }
@@ -24,6 +24,40 @@ const ICON = `<?xml version="1.0" encoding="utf-8"?>
 `;
 put("mipmap-anydpi-v26/ic_launcher.xml", ICON);
 put("mipmap-anydpi-v26/ic_launcher_round.xml", ICON);
+// Wählbare App-Symbole (in „Design und Töne“): je ein Starteintrag (activity-alias), immer genau einer aktiv
+const ICONS = ["stack", "tile", "grid"];
+for (const n of ICONS) {
+  fs.copyFileSync(path.join(__dirname, "qp_icon_" + n + ".png"), path.join(RES, "drawable-nodpi", "qp_icon_" + n + ".png"));
+  put("mipmap-anydpi-v26/ic_qp_" + n + ".xml", ICON.replace("@drawable/qp_icon", "@drawable/qp_icon_" + n));
+  // ältere Android-Versionen ohne adaptive Symbole
+  fs.mkdirSync(path.join(RES, "mipmap-xxxhdpi"), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "..", "icon-" + n + "-192.png"), path.join(RES, "mipmap-xxxhdpi", "ic_qp_" + n + ".png"));
+}
+{
+  const MF = path.join(APP, "src/main/AndroidManifest.xml");
+  let m = rd(MF);
+  const LAUNCH = /\s*<intent-filter>\s*<action android:name="android.intent.action.MAIN" \/>\s*<category android:name="android.intent.category.LAUNCHER" \/>\s*<\/intent-filter>/;
+  if (!LAUNCH.test(m)) throw new Error("Start-Eintrag im Manifest nicht gefunden");
+  m = m.replace(LAUNCH, "");
+  const aliases = ICONS.map((n, i) => `
+        <activity-alias
+            android:name=".Icon${n[0].toUpperCase() + n.slice(1)}"
+            android:targetActivity=".MainActivity"
+            android:enabled="${i === 0}"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_qp_${n}"
+            android:roundIcon="@mipmap/ic_qp_${n}">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>`).join("");
+  const end = m.indexOf("</activity>");
+  if (end < 0) throw new Error("</activity> nicht gefunden");
+  m = m.slice(0, end + "</activity>".length) + aliases + m.slice(end + "</activity>".length);
+  wr(MF, m);
+}
 put("drawable/splash.xml", `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/qp_bg"/>

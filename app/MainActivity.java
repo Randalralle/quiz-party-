@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(LocalServerPlugin.class);
+        registerPlugin(AppIconPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Bildschirm bleibt an, solange die App offen ist (sonst schläft das Spiel ein)
