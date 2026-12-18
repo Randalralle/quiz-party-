@@ -134,6 +134,10 @@ details.pro>summary .pbadge{margin-left:auto}
 :root:not([data-mode=dark]) .btn.blue{background:var(--sel);color:var(--selink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 22%,transparent)}
 .tabp{display:none;flex-direction:column;gap:14px}.tabp.on{display:flex;animation:tabin .25s ease}
 @keyframes tabin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+:root{--float:0 -8px 30px rgba(14,20,51,.32),0 20px 44px rgba(14,20,51,.58)}
+:root[data-mode=dark]{--float:0 -8px 30px rgba(0,0,0,.6),0 20px 44px rgba(0,0,0,.85)}
+.setupbar .btn.go,#audioBanner{box-shadow:0 4px 0 #c99a00,var(--float)}
+.setupbar .btn:not(.go),.toast{box-shadow:var(--float)}
 .setupbar{position:sticky;bottom:0;z-index:20;display:flex;flex-direction:column;gap:8px;margin:0 -16px -48px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:none}
 .setupbar .err:empty{display:none}
 .setupbar .btn:not(.go){background:rgba(255,255,255,.12);color:var(--ink)}
@@ -3860,7 +3864,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25e";
+const APP_VERSION = "2026-12-25f";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
