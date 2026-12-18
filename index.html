@@ -234,6 +234,13 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .toast.show{opacity:1;pointer-events:auto}
 .toast{max-height:34vh;overflow:auto}
 .flash{animation:fl .5s ease}
+.camb{flex:0 0 auto;width:auto;padding:0 14px;display:grid;place-items:center}
+#scanBox{position:fixed;inset:0;z-index:2000;background:rgba(5,8,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;color:#fff;text-align:center}
+#scanBox.hidden{display:none}
+.scanv{position:relative;width:min(84vw,420px);aspect-ratio:1;border-radius:26px;overflow:hidden;background:#000}
+.scanv video{width:100%;height:100%;object-fit:cover;display:block}
+.scanv i{position:absolute;inset:14%;border:4px solid var(--acc);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+#scanTxt{max-width:420px;font-weight:600;line-height:1.4}
 @keyframes fl{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
 .spin{width:40px;height:40px;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--selink);animation:sp 1s linear infinite;align-self:center}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -451,11 +458,13 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     </div>
     <button data-i18n="ui.bHost" class="btn go" id="bHost">Quiz hosten</button>
     </div><div class="homeR">
-    <div class="card">
-      <h2 class="ih"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></i><span data-i18n="ui.t11">Mitspielen</span></h2>
+    <details class="card more" id="joinCard" open>
+      <summary><span class="ntf"><button type="button" class="icbtn" id="bScanGo" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button><span data-i18n="ui.t11">Mitspielen</span></span></summary>
+      <div class="frbody">
       <div data-i18n="ui.t12" class="hint">Scanne den QR-Code am Host-Handy oder gib den Raumcode ein.</div>
-      <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0"><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
-    </div>
+      <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0;min-width:0"><button type="button" class="btn small camb" id="bScan" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
+      </div>
+    </details>
     <div class="card hidden" id="lobbyCard" style="gap:8px">
       <div class="row" style="align-items:center;justify-content:space-between"><h2 class="ih" style="margin:0"><button type="button" class="icbtn" id="bPubGo" data-i18n-aria="rooms.own" aria-label="Selbst einen öffentlichen Raum anbieten"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button><span data-i18n="lobby.title">Offene Räume</span></h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻"><span class="rf">↻</span></button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -777,6 +786,11 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
     <label class="switch hidden" id="sfxPlayerWrap" style="color:#fff"><span data-i18n="ui.t57">Töne auf meinem Handy</span><input type="checkbox" id="sfxPlayer" checked></label>
   </section>
 
+  <div id="scanBox" class="hidden" role="dialog" aria-modal="true">
+    <div class="scanv"><video id="scanVid" playsinline muted autoplay></video><i aria-hidden="true"></i></div>
+    <div id="scanTxt" data-i18n="scan.hint">Halte die Kamera auf den QR-Code am Host-Handy.</div>
+    <button type="button" class="btn" id="bScanStop" data-i18n="scan.cancel" style="width:auto;padding-inline:28px">Abbrechen</button>
+  </div>
   <div id="confirmBox" class="card hidden">
     <div id="confirmTxt" style="font-weight:700"></div>
     <div class="row"><button data-i18n="ui.bNo" class="btn small" id="bNo">Abbrechen</button><button data-i18n="ui.bYes" class="btn small" id="bYes" style="background:var(--bad);color:#fff">Ja</button></div>
@@ -993,6 +1007,8 @@ Object.entries({"de": {"frq.title": "Als Quiz-Freunde speichern?", "frq.hint": "
 Object.entries({"de": {"age.st16": "Chat: freigeschaltet (16 oder älter angegeben)", "age.stU": "Chat: aus (jünger als 16 angegeben)", "age.change": "Altersangabe ändern", "age.changeAsk": "Altersangabe zurücksetzen? Beim nächsten Öffnen eines Chats wirst du neu gefragt.", "age.reset": "Altersangabe zurückgesetzt."}, "en": {"age.st16": "Chat: enabled (16 or older stated)", "age.stU": "Chat: off (younger than 16 stated)", "age.change": "Change age", "age.changeAsk": "Reset your age? You will be asked again the next time you open a chat.", "age.reset": "Age reset."}, "pl": {"age.st16": "Czat: włączony (podano 16 lub więcej)", "age.stU": "Czat: wyłączony (podano mniej niż 16)", "age.change": "Zmień wiek", "age.changeAsk": "Zresetować podany wiek? Przy następnym otwarciu czatu zostaniesz zapytany ponownie.", "age.reset": "Wiek zresetowany."}, "ru": {"age.st16": "Чат: включён (указано 16 или больше)", "age.stU": "Чат: выключен (указано меньше 16)", "age.change": "Изменить возраст", "age.changeAsk": "Сбросить возраст? При следующем открытии чата тебя спросят снова.", "age.reset": "Возраст сброшен."}, "es": {"age.st16": "Chat: activado (16 o más)", "age.stU": "Chat: desactivado (menos de 16)", "age.change": "Cambiar edad", "age.changeAsk": "¿Restablecer la edad? Se te preguntará de nuevo al abrir un chat.", "age.reset": "Edad restablecida."}, "fr": {"age.st16": "Chat : activé (16 ans ou plus)", "age.stU": "Chat : désactivé (moins de 16 ans)", "age.change": "Modifier l'âge", "age.changeAsk": "Réinitialiser l'âge ? La question sera reposée à la prochaine ouverture d'un chat.", "age.reset": "Âge réinitialisé."}, "it": {"age.st16": "Chat: attiva (16 anni o più)", "age.stU": "Chat: disattivata (meno di 16 anni)", "age.change": "Modifica età", "age.changeAsk": "Reimpostare l'età? Ti verrà chiesta di nuovo quando apri una chat.", "age.reset": "Età reimpostata."}, "tr": {"age.st16": "Sohbet: açık (16 veya üstü belirtildi)", "age.stU": "Sohbet: kapalı (16'dan küçük belirtildi)", "age.change": "Yaşı değiştir", "age.changeAsk": "Yaş bilgisi sıfırlansın mı? Bir sohbeti açtığında yeniden sorulur.", "age.reset": "Yaş bilgisi sıfırlandı."}, "ar": {"age.st16": "الدردشة: مفعّلة (16 أو أكثر)", "age.stU": "الدردشة: متوقفة (أقل من 16)", "age.change": "تغيير العمر", "age.changeAsk": "إعادة تعيين العمر؟ سيُطرح السؤال مجددًا عند فتح دردشة.", "age.reset": "تمت إعادة تعيين العمر."}, "zh": {"age.st16": "聊天：已开启（已确认满 16 岁）", "age.stU": "聊天：已关闭（已确认未满 16 岁）", "age.change": "更改年龄", "age.changeAsk": "重置年龄？下次打开聊天时会再次询问。", "age.reset": "年龄已重置。"}, "ja": {"age.st16": "チャット：オン（16歳以上と回答）", "age.stU": "チャット：オフ（16歳未満と回答）", "age.change": "年齢を変更", "age.changeAsk": "年齢の回答をリセットしますか？次にチャットを開くときに再度確認されます。", "age.reset": "年齢をリセットしました。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // Offene Räume: eigener Raum, Mitteilungen
 Object.entries({"de": {"rooms.empty": "Gerade ist kein öffentlicher Raum offen.", "rooms.own": "Selbst einen öffentlichen Raum anbieten", "rooms.pubSet": "„Raum öffentlich zeigen“ ist angehakt – stell dein Quiz ein und tippe auf „Raum öffnen“.", "ui.notifyHead": "Mitteilungen", "ui.notifyGo": "Einstellungen für Mitteilungen"}, "en": {"rooms.empty": "No public room is open right now.", "rooms.own": "Offer a public room yourself", "rooms.pubSet": "“Show room publicly” is ticked – set up your quiz and tap “Open room”.", "ui.notifyHead": "Notifications", "ui.notifyGo": "Notification settings"}, "pl": {"rooms.empty": "Obecnie żaden publiczny pokój nie jest otwarty.", "rooms.own": "Udostępnij własny publiczny pokój", "rooms.pubSet": "„Pokaż pokój publicznie” jest zaznaczone – ustaw quiz i dotknij „Otwórz pokój”.", "ui.notifyHead": "Powiadomienia", "ui.notifyGo": "Ustawienia powiadomień"}, "ru": {"rooms.empty": "Сейчас нет открытых публичных комнат.", "rooms.own": "Открыть свою публичную комнату", "rooms.pubSet": "«Показывать комнату публично» отмечено – настрой викторину и нажми «Открыть комнату».", "ui.notifyHead": "Уведомления", "ui.notifyGo": "Настройки уведомлений"}, "es": {"rooms.empty": "Ahora mismo no hay ninguna sala pública abierta.", "rooms.own": "Ofrecer tú mismo una sala pública", "rooms.pubSet": "«Mostrar sala públicamente» está marcado: configura tu quiz y toca «Abrir sala».", "ui.notifyHead": "Notificaciones", "ui.notifyGo": "Ajustes de notificaciones"}, "fr": {"rooms.empty": "Aucune salle publique n'est ouverte pour le moment.", "rooms.own": "Proposer toi-même une salle publique", "rooms.pubSet": "« Afficher la salle publiquement » est coché – règle ton quiz et touche « Ouvrir la salle ».", "ui.notifyHead": "Notifications", "ui.notifyGo": "Réglages des notifications"}, "it": {"rooms.empty": "Al momento non c'è nessuna stanza pubblica aperta.", "rooms.own": "Offri tu una stanza pubblica", "rooms.pubSet": "«Mostra la stanza pubblicamente» è spuntato – imposta il quiz e tocca «Apri stanza».", "ui.notifyHead": "Notifiche", "ui.notifyGo": "Impostazioni notifiche"}, "tr": {"rooms.empty": "Şu anda açık herkese açık oda yok.", "rooms.own": "Kendin herkese açık bir oda aç", "rooms.pubSet": "„Odayı herkese açık göster“ işaretli – quizini ayarla ve „Oda aç“a dokun.", "ui.notifyHead": "Bildirimler", "ui.notifyGo": "Bildirim ayarları"}, "ar": {"rooms.empty": "لا توجد حاليًا غرفة عامة مفتوحة.", "rooms.own": "افتح غرفة عامة بنفسك", "rooms.pubSet": "تم تحديد «إظهار الغرفة للجميع» – اضبط مسابقتك واضغط «فتح الغرفة».", "ui.notifyHead": "الإشعارات", "ui.notifyGo": "إعدادات الإشعارات"}, "zh": {"rooms.empty": "目前没有开放的公开房间。", "rooms.own": "自己开一个公开房间", "rooms.pubSet": "已勾选“公开显示房间”——设置好题目后点击“打开房间”。", "ui.notifyHead": "通知", "ui.notifyGo": "通知设置"}, "ja": {"rooms.empty": "現在、公開ルームはありません。", "rooms.own": "自分で公開ルームを開く", "rooms.pubSet": "「ルームを公開する」にチェックしました。クイズを設定して「ルームを開く」をタップしてください。", "ui.notifyHead": "通知", "ui.notifyGo": "通知の設定"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// QR-Scanner
+Object.entries({"de": {"scan.btn": "QR-Code scannen", "scan.hint": "Halte die Kamera auf den QR-Code am Host-Handy.", "scan.cancel": "Abbrechen", "scan.wrong": "Das ist kein Quiz-Party-Code – halte die Kamera auf den Code am Host-Handy.", "scan.denied": "Kein Zugriff auf die Kamera. Erlaube die Kamera in den Einstellungen oder gib den Code ein.", "scan.noCam": "Kamera nicht verfügbar – gib bitte den Code ein."}, "en": {"scan.btn": "Scan QR code", "scan.hint": "Point the camera at the QR code on the host's phone.", "scan.cancel": "Cancel", "scan.wrong": "That's not a Quiz-Party code – point the camera at the code on the host's phone.", "scan.denied": "No access to the camera. Allow the camera in the settings or enter the code.", "scan.noCam": "Camera not available – please enter the code."}, "pl": {"scan.btn": "Skanuj kod QR", "scan.hint": "Skieruj aparat na kod QR na telefonie gospodarza.", "scan.cancel": "Anuluj", "scan.wrong": "To nie jest kod Quiz-Party – skieruj aparat na kod na telefonie gospodarza.", "scan.denied": "Brak dostępu do aparatu. Zezwól na aparat w ustawieniach lub wpisz kod.", "scan.noCam": "Aparat niedostępny – wpisz kod."}, "ru": {"scan.btn": "Сканировать QR-код", "scan.hint": "Наведи камеру на QR-код на телефоне ведущего.", "scan.cancel": "Отмена", "scan.wrong": "Это не код Quiz-Party – наведи камеру на код на телефоне ведущего.", "scan.denied": "Нет доступа к камере. Разреши камеру в настройках или введи код.", "scan.noCam": "Камера недоступна – введи код."}, "es": {"scan.btn": "Escanear código QR", "scan.hint": "Apunta la cámara al código QR del móvil del anfitrión.", "scan.cancel": "Cancelar", "scan.wrong": "Ese no es un código de Quiz-Party: apunta la cámara al código del móvil del anfitrión.", "scan.denied": "Sin acceso a la cámara. Permite la cámara en los ajustes o introduce el código.", "scan.noCam": "Cámara no disponible: introduce el código."}, "fr": {"scan.btn": "Scanner le QR code", "scan.hint": "Vise le QR code sur le téléphone de l'hôte.", "scan.cancel": "Annuler", "scan.wrong": "Ce n'est pas un code Quiz-Party – vise le code sur le téléphone de l'hôte.", "scan.denied": "Pas d'accès à la caméra. Autorise la caméra dans les réglages ou saisis le code.", "scan.noCam": "Caméra indisponible – saisis le code."}, "it": {"scan.btn": "Scansiona codice QR", "scan.hint": "Inquadra il codice QR sul telefono di chi ospita.", "scan.cancel": "Annulla", "scan.wrong": "Questo non è un codice Quiz-Party: inquadra il codice sul telefono di chi ospita.", "scan.denied": "Nessun accesso alla fotocamera. Consenti la fotocamera nelle impostazioni o inserisci il codice.", "scan.noCam": "Fotocamera non disponibile: inserisci il codice."}, "tr": {"scan.btn": "QR kodu tara", "scan.hint": "Kamerayı ev sahibinin telefonundaki QR koda tut.", "scan.cancel": "İptal", "scan.wrong": "Bu bir Quiz-Party kodu değil – kamerayı ev sahibinin telefonundaki koda tut.", "scan.denied": "Kameraya erişim yok. Ayarlardan kameraya izin ver veya kodu gir.", "scan.noCam": "Kamera kullanılamıyor – lütfen kodu gir."}, "ar": {"scan.btn": "مسح رمز QR", "scan.hint": "وجّه الكاميرا إلى رمز QR على هاتف المضيف.", "scan.cancel": "إلغاء", "scan.wrong": "هذا ليس رمز Quiz-Party – وجّه الكاميرا إلى الرمز على هاتف المضيف.", "scan.denied": "لا يوجد وصول إلى الكاميرا. اسمح بالكاميرا في الإعدادات أو أدخل الرمز.", "scan.noCam": "الكاميرا غير متاحة – أدخل الرمز من فضلك."}, "zh": {"scan.btn": "扫描二维码", "scan.hint": "将摄像头对准主持人手机上的二维码。", "scan.cancel": "取消", "scan.wrong": "这不是 Quiz-Party 的二维码——请对准主持人手机上的二维码。", "scan.denied": "无法使用摄像头。请在设置中允许摄像头，或输入房间码。", "scan.noCam": "摄像头不可用——请输入房间码。"}, "ja": {"scan.btn": "QRコードを読み取る", "scan.hint": "ホストのスマホに表示されたQRコードにカメラを向けてください。", "scan.cancel": "キャンセル", "scan.wrong": "Quiz-PartyのQRコードではありません。ホストのスマホのコードにカメラを向けてください。", "scan.denied": "カメラにアクセスできません。設定でカメラを許可するか、コードを入力してください。", "scan.noCam": "カメラを使用できません。コードを入力してください。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1279,7 +1295,7 @@ function renderDesign() {
   if ($("dNotifyOn")) { $("dNotifyBox").classList.toggle("hidden", $("notifyRow").classList.contains("hidden") || !lobbyOk()); $("dNotifyOn").checked = $("notifyOn").checked; }
   const cl = $("creditsList");
   if (cl) cl.innerHTML = PIPER_VOICES.map(v => "<b>" + esc(v.name) + "</b> (" + v.lang + ", Piper " + esc(v.id) + "): " + esc(v.lic)).join("<br>")
-    + "<br><br>Piper TTS (MIT), piper-wasm (MIT, enthält espeak-ng, GPL-3.0), ONNX Runtime Web (MIT), PeerJS (MIT), MQTT.js (MIT), qrcode-generator (MIT), Schrift Archivo (SIL Open Font License 1.1)";
+    + "<br><br>Piper TTS (MIT), piper-wasm (MIT, enthält espeak-ng, GPL-3.0), ONNX Runtime Web (MIT), PeerJS (MIT), MQTT.js (MIT), qrcode-generator (MIT), jsQR (Apache-2.0), Schrift Archivo (SIL Open Font License 1.1)";
   segRender("dMode", { system: tr("design.system"), light: tr("design.light"), dark: tr("design.dark") }, D.mode, k => { D.mode = k; saveDesign(); });
   segRender("dSize", { n: tr("design.normal"), l: tr("design.large") }, D.size, k => { D.size = k; saveDesign(); });
   const host = isHostRole();
@@ -3840,7 +3856,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25b";
+const APP_VERSION = "2026-12-25c";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -3873,6 +3889,73 @@ function notifyGo(e) { e.preventDefault(); e.stopPropagation(); if ($("sDesign")
 $("bNotifyGo").onclick = notifyGo;
 $("bNotifyGo").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") notifyGo(e); };
 $("dNotifyOn").onchange = () => { const a = $("notifyOn"); a.checked = $("dNotifyOn").checked; a.dispatchEvent(new Event("change")); setTimeout(() => { $("dNotifyOn").checked = a.checked; }, 1500); };
+// QR-Code scannen (Mitspielen): Kamera-Bild wird nur auf dem Gerät ausgewertet
+var SCAN = { stream: null, timer: 0, det: null, cv: null, warn: 0 };
+function scanParse(t) {
+  t = String(t || "").trim();
+  if (/^[A-Za-z0-9]{4,8}$/.test(t)) return { code: t.toUpperCase() };
+  let u = null; try { u = new URL(t); } catch (e) { return null; }
+  const c = String(u.searchParams.get("join") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length < 4 || c.length > 8) return null;
+  if (u.searchParams.get("local") === "1" && u.protocol === "http:" && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname)) return { code: c, url: u.href };
+  return { code: c };
+}
+function scanStop() {
+  clearTimeout(SCAN.timer); SCAN.timer = 0;
+  if (SCAN.stream) { SCAN.stream.getTracks().forEach(t => t.stop()); SCAN.stream = null; }
+  const v = $("scanVid"); if (v) v.srcObject = null;
+  $("scanBox").classList.add("hidden");
+}
+function scanHit(t) {
+  const r = scanParse(t);
+  if (!r) { if (Date.now() - SCAN.warn > 2500) { SCAN.warn = Date.now(); $("scanTxt").textContent = tr("scan.wrong"); } return false; }
+  scanStop(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+  if (r.url) { location.href = r.url; return true; }
+  $("homeCode").value = r.code; $("bHomeJoin").click();
+  return true;
+}
+async function scanTick() {
+  if (!SCAN.stream) return;
+  const v = $("scanVid");
+  try {
+    if (v.readyState >= 2 && v.videoWidth) {
+      if (SCAN.det) {
+        const r = await SCAN.det.detect(v);
+        if (r && r[0] && scanHit(r[0].rawValue)) return;
+      } else if (typeof jsQR === "function") {
+        const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+        const cv = SCAN.cv || (SCAN.cv = document.createElement("canvas")); cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(v, 0, 0, w, h);
+        const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+        if (r && r.data && scanHit(r.data)) return;
+      }
+    }
+  } catch (e) {}
+  if (SCAN.stream) SCAN.timer = setTimeout(scanTick, 160);
+}
+async function scanStart() {
+  actx();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast(tr("scan.noCam"), 5000); $("homeCode").focus(); return; }
+  $("scanTxt").textContent = tr("scan.hint"); SCAN.warn = 0;
+  $("scanBox").classList.remove("hidden");
+  try {
+    SCAN.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  } catch (e) {
+    scanStop(); toast(tr(e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "scan.denied" : "scan.noCam"), 6000); return;
+  }
+  if ($("scanBox").classList.contains("hidden")) { scanStop(); return; }
+  const v = $("scanVid"); v.srcObject = SCAN.stream; try { await v.play(); } catch (e) {}
+  if (!SCAN.det && "BarcodeDetector" in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes("qr_code")) SCAN.det = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) {} }
+  if (!SCAN.det && typeof jsQR !== "function") { try { await loadScript("jsqr.min.js"); } catch (e) { scanStop(); toast(tr("scan.noCam"), 5000); return; } }
+  scanTick();
+}
+$("bScan").onclick = scanStart;
+$("bScanGo").onclick = (e) => { e.preventDefault(); e.stopPropagation(); scanStart(); };
+$("bScanStop").onclick = scanStop;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && SCAN.stream) scanStop(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && SCAN.stream) scanStop(); });
+$("joinCard").open = load("zq_joinOpen", true) !== false;
+$("joinCard").addEventListener("toggle", () => store("zq_joinOpen", $("joinCard").open));
 $("bHomeJoin").onclick = () => {
   const c = String($("homeCode").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (c.length < 4) { toast(tr("join.needCode")); return; }

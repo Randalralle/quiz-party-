@@ -65,7 +65,9 @@ if (System.getenv("QP_KEYSTORE")) {
 edit(path.join(APP, "src/main/AndroidManifest.xml"), '<uses-permission android:name="android.permission.INTERNET" />', `<uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />`);
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />`);
 // 5) Startbild-Hintergrund auch für Android 12+
 const ST = path.join(RES, "values/styles.xml");
 edit(ST, '<item name="android:background">@drawable/splash</item>', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">@color/qp_bg</item>');
