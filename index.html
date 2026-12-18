@@ -267,7 +267,11 @@ textarea{width:100%;padding:12px 13px;border-radius:12px;border:2px solid var(--
 .infolist .fi b{display:block;margin-bottom:2px}
 .infolist .fi span{font-size:14px;line-height:1.4;opacity:.85}
 .desk .infolist{grid-template-columns:1fr 1fr}
-#confirmBox:not(.hidden){position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(92vw,480px);max-width:480px;margin:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.35)}
+#confirmBox:not(.hidden){position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(92vw,480px);max-width:480px;margin:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.5),var(--float)}
+#confirmBox .btn{box-shadow:0 8px 18px -6px rgba(14,20,51,.35)}
+#confirmBox #bYes{box-shadow:0 8px 20px -6px color-mix(in srgb,var(--bad) 70%,transparent)}
+:root[data-mode=dark] #confirmBox .btn{box-shadow:0 8px 18px -6px rgba(0,0,0,.7)}
+.pk>div,.sheet>div{box-shadow:var(--float)}
 .sw{display:flex;flex-wrap:wrap;gap:10px}
 .sw button{width:48px;height:48px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0;font-size:11px;font-weight:800;color:#fff}
 .sw button.on{box-shadow:0 0 0 3px var(--acc)}
@@ -3864,7 +3868,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25f";
+const APP_VERSION = "2026-12-25g";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
