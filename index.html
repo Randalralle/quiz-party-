@@ -32,6 +32,8 @@ body{font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,select{font:inherit}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+select,input,label,summary,a,.lpill{-webkit-tap-highlight-color:transparent}
+.lpill select,.lpill select:focus,.lpill select:active{background:transparent!important}
 .wrap{max-width:560px;margin:0 auto;padding:14px 16px 48px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{font-family:"Archivo Black",Archivo,sans-serif;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
@@ -3882,7 +3884,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-25k";
+const APP_VERSION = "2026-12-25l";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
