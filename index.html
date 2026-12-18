@@ -82,7 +82,11 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 .btn.small{min-height:44px;font-size:15px;padding:8px 12px}
 .btn:disabled{opacity:.45;cursor:default}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
-.switch input{width:24px;height:24px;accent-color:var(--hue)}
+/* Häkchen: überall gleich groß und gleich gestaltet (eigene Form statt Browser-Standard) */
+.switch input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:0 0 26px;width:26px;height:26px;min-width:26px;margin:0;border-radius:8px;border:2px solid var(--mut);background:transparent center/18px 18px no-repeat;cursor:pointer;transition:background-color .12s,border-color .12s}
+.switch input[type=checkbox]:checked{background-color:var(--hue);border-color:var(--hue);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+:root[data-mode=dark] .switch input[type=checkbox]:checked{background-color:var(--selink);border-color:var(--selink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e1433' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.switch input[type=checkbox]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .ntf{display:flex;align-items:center;gap:12px}
 /* Aufbau: Sprach-Pille, Reiter in den Einstellungen, Leiste unten, aufklappbare Karten */
 .hdr{display:flex;align-items:center;gap:8px;min-width:0}
@@ -4194,7 +4198,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26o";
+const APP_VERSION = "2026-12-26p";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
