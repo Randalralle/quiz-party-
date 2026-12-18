@@ -16,19 +16,19 @@
  ],
  "icons": [
   {
-   "src": "icon-stack-192.png",
+   "src": "icon-tile-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-stack-512.png",
+   "src": "icon-tile-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-stack-mask.png",
+   "src": "icon-tile-mask.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

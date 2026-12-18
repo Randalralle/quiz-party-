@@ -25,7 +25,7 @@ const ICON = `<?xml version="1.0" encoding="utf-8"?>
 put("mipmap-anydpi-v26/ic_launcher.xml", ICON);
 put("mipmap-anydpi-v26/ic_launcher_round.xml", ICON);
 // Wählbare App-Symbole (in „Design und Töne“): je ein Starteintrag (activity-alias), immer genau einer aktiv
-const ICONS = ["stack", "tile", "grid"];
+const ICONS = ["tile", "stack", "grid"];   // das erste ist der Standard
 for (const n of ICONS) {
   fs.copyFileSync(path.join(__dirname, "qp_icon_" + n + ".png"), path.join(RES, "drawable-nodpi", "qp_icon_" + n + ".png"));
   put("mipmap-anydpi-v26/ic_qp_" + n + ".xml", ICON.replace("@drawable/qp_icon", "@drawable/qp_icon_" + n));
