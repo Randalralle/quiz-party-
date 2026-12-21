@@ -1,5 +1,5 @@
 // Quiz-Party: speichert die App auf dem Handy, damit sie wie eine App startet und auch offline öffnet
-const CACHE = "quiz-app-v110";
+const CACHE = "quiz-app-v111";
 const CORE = ["./", "index.html", "fragen.js", "config.js", "manifest.json", "manifest-stack.json", "manifest-grid.json",
   "icon-stack-192.png", "icon-stack-180.png", "icon-stack-512.png", "icon-tile-192.png", "icon-tile-180.png", "icon-grid-192.png", "icon-grid-180.png",
   "peerjs.min.js", "qrcode.js", "jsqr.min.js", "mqtt.min.js",
