@@ -1948,6 +1948,7 @@ function speak(text, cb, enabled, lang) {
   step(0);
 }
 function speak1(text, cb, enabled, lang, fx) {
+  if (fx === undefined) fx = gameFx();
   const my = ++speakSeq;
   let done = false, fb;
   const fin = () => { if (done) return; done = true; clearTimeout(fb); cb && cb(); };
@@ -1967,7 +1968,7 @@ function speak1(text, cb, enabled, lang, fx) {
   piperFetch(text, pv, voicePrefs(lang).speed, fx).then(buf => { clearTimeout(wait); if (settled || my !== speakSeq) return; settled = true; stopSpeak(true); fb = playTts(buf, fin, fx); })
     .catch(e => { clearTimeout(wait); PIPER.lastErr = e.message; fallback(e.message); });
 }
-function ttsPrefetch(text, lang, fx) { if (Array.isArray(text)) return text.forEach(x => x && ttsPrefetch(x[0], x[1], x[2])); if (!text) return; lang = lang || gameLang(); const v = voicePrefs(lang), pv = piperVoice(v.piper, lang); if (pv && PIPER.have[pv.id]) piperFetch(text, pv, v.speed, fx).catch(() => {}); }
+function ttsPrefetch(text, lang, fx) { if (Array.isArray(text)) return text.forEach(x => x && ttsPrefetch(x[0], x[1], x[2])); if (!text) return; if (fx === undefined) fx = gameFx(); lang = lang || gameLang(); const v = voicePrefs(lang), pv = piperVoice(v.piper, lang); if (pv && PIPER.have[pv.id]) piperFetch(text, pv, v.speed, fx).catch(() => {}); }
 // Fertige Ansage abspielen; gibt den Sicherheits-Timer zurück
 // fx (Showmaster-Charakter): Tonhöhe über die Abspielgeschwindigkeit (das Tempo wurde beim Rechnen schon ausgeglichen),
 // Schwanken (beschwipst) und Roboterklang (Ringmodulation)
@@ -2302,11 +2303,28 @@ function deStRespell(t) {
   });
 }
 function lexLoad() { if (LEX.p) return LEX.p; LEX.p = fetch("aussprache-de.json").then(r => r.ok ? r.json() : {}).then(j => { LEX.de = j || {}; }).catch(() => { LEX.de = {}; }); return LEX.p; }
+// Englische Wörter, die espeak deutsch liest („Wow“ → „Wof“, „Fan“ → „Fahn“): als deutsche Schreibweise vorlesen lassen.
+const DE_LOAN = { wow: "Wau", yeah: "Jäh", fan: "Fänn", fans: "Fänns", game: "Gehm", games: "Gehms", hit: "Hitt", hits: "Hitts", fake: "Fehk", fakes: "Fehks", smartphone: "Smartfohn", smartphones: "Smartfohns", pop: "Popp", jazz: "Dschäss", soul: "Sohl", jackpot: "Dschäckpott", hotdog: "Hottdogg", hotdogs: "Hottdoggs", joker: "Dschoker", champion: "Tschämpien", life: "Lajf", jingle: "Dschingel", fun: "Fann", cool: "Kuhl" };
+const DE_LOAN_RE = new RegExp("(^|[^A-Za-zÄÖÜäöüß])(" + Object.keys(DE_LOAN).join("|") + ")(?![A-Za-zÄÖÜäöüß])", "gi");
+function deLoan(t) { return t.replace(DE_LOAN_RE, (m, b, w) => { const r = DE_LOAN[w.toLowerCase()]; LEX.back.set(r, w); return b + (/^[a-zäöü]/.test(w) ? r.toLowerCase() : r); }); }
+// Wörter, bei denen keine Umschreibung hilft (s-t am Wortanfang): Lautschrift direkt tauschen [espeak, richtig].
+const DE_LOAN_PH = { Star: ["ʃtˈɑːɾ", "stˈaːɾ"], Stars: ["ʃtˈɑːɾs", "stˈaːɾs"], Steak: ["ʃtˈeːɑːk", "stˈeːk"], Steaks: ["ʃtˈeːɑːks", "stˈeːks"], Musical: ["mˈuːziːkˌɑːl", "mjˈuːzɪkəl"], Musicals: ["mˈuːziːkˌɑːls", "mjˈuːzɪkəls"], Comedy: ["kˈoːmeːdˌiː", "kˈɔmədi"], Spoiler: ["ʃpoːˈiːlɜ", "spˈɔɪlɜ"], Hollywood: ["hˈɔlyːvˌoːt", "hˈɔlivʊt"], Facebook: ["fˈɑkeːbˌoːk", "fˈeɪsbʊk"] };
+// espeak kennt für „ur“ (Burg, durch, Augsburg) kein Lautzeichen und schreibt „??“ – die Stimme verschluckt das sonst.
+function deUR(ph) {
+  if (!ph || !ph.phs || !ph.phs.length) return ph;
+  const s = ph.phs.join(""); if (s.indexOf("??") < 0) return ph;
+  const o = s.replace(/([^\s.,!?;:"'()])\?\?/g, "$1ʊɾ").replace(/\?\?(?=[^\s.,!?;:"'()])/g, "ʊɾ");
+  return o === s ? ph : { ids: ph.ids, phs: Array.from(o) };
+}
 function lexFix(ph, text, lang) {
-  const L = LEX.de; if (!/^de/.test(lang || "") || !L || !ph || !ph.phs || !ph.phs.length) return ph;
+  if (!/^de/.test(lang || "")) return ph;
+  ph = deUR(ph);
+  const L = LEX.de || {}; if (!ph || !ph.phs || !ph.phs.length) return ph;
   const rep = new Map(), tails = [];
   for (const w of new Set(String(text).match(/[A-Za-zÄÖÜäöüß]+/g) || [])) {
     if (w[0] === "~") continue;
+    const lp = DE_LOAN_PH[w] || DE_LOAN_PH[w[0].toUpperCase() + w.slice(1)];
+    if (lp) { rep.set(lp[0], lp[1]); tails.push([lp[0], lp[1], 1]); continue; }
     const ow = LEX.back.get(w) || w, e = L[ow] || (/^[A-ZÄÖÜ]/.test(ow) ? L[ow.toLowerCase()] : null);
     if (e) { rep.set(e[0], e[1]); continue; }
     if (w.length >= 7 && /^[A-ZÄÖÜ]/.test(w)) for (let i = 3; i <= w.length - 4; i++) {
@@ -2318,12 +2336,12 @@ function lexFix(ph, text, lang) {
   const s = ph.phs.join("");
   const out = s.split(/([\s.,!?;:…"'()«»„“\-–—]+)/).map(tok => {
     if (rep.has(tok)) return rep.get(tok);
-    for (const [a, b] of tails) if (tok.length > a.length && tok.endsWith(a)) return tok.slice(0, -a.length) + b;
+    for (const [a, b, pre] of tails) if (tok.length > a.length && (pre ? tok.startsWith(a) : tok.endsWith(a))) return pre ? b + tok.slice(a.length) : tok.slice(0, -a.length) + b;
     return tok;
   }).join("");
   return out === s ? ph : { ids: ph.ids, phs: Array.from(out) };
 }
-function piperText(t, voice) { t = ttsNorm(t, voice); if (/^de/.test(voice || "")) t = deStRespell(t); return t.replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
+function piperText(t, voice) { t = ttsNorm(t, voice); if (/^de/.test(voice || "")) t = deStRespell(deLoan(t)); return t.replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
 // Piper würfelt sonst die Länge jedes Lauts neu (noise_w) – dann klingt dieselbe Ansage mal schneller, mal langsamer.
 // Mit 0 ist das Tempo immer gleich und folgt nur dem Regler.
 const PIPER_NOISE_W = 0;
@@ -3888,6 +3906,8 @@ function startGame() {
   G.auto = c.difficulty === "auto" && PRO.ok ? { lvl: c.age === "kids" || c.age === "juniors" ? 0 : 1, hist: [] } : null;
   G.hist = {}; H.exp = {};
   G.sm = null; G.smLine = ""; G.smUsed = {};
+  // Klang des Showmaster-Charakters gilt fürs ganze Spiel (auch Fragen und Lösungen) – bei festen Charakteren sofort
+  G.smFx0 = smOn() && c.smChar !== "custom" ? smVoiceFx(c) : null;
   H.smP = smOn() ? smPrep(c, G).catch(e => { console.warn("Showmaster", e); return null; }) : null;
   G.phase = "loading"; G.msg = c.source === "gemini" ? tr("gem.thinking") : tr("game.shuffling");
   if (c.source === "bank") {
@@ -4889,12 +4909,14 @@ const SM_CHARS = {
 };
 function smPersona(c) {
   const k = SM_CHARS[c.smChar] ? c.smChar : "happy", d = SM_CHARS[k];
-  if (k === "custom" && c.smCustom) return `a character the game host described as: "${c.smCustom}". If this names a real, existing person, do not imitate or impersonate them, do not claim to be them and do not use their known catchphrases – play an original fictional character with a similar general vibe instead`;
+  if (k === "custom" && c.smCustom) return `a character the game host described as: "${c.smCustom}". If this names a real, well-known person (a celebrity, actor, TV host, athlete …), host the whole show as an affectionate, clearly playful parody of them: talk the way they typically talk, with their attitude, energy, typical topics and well-known sayings, so everybody recognizes who is meant. It stays an obvious fun impression: never claim they really endorse this game, never invent private details or false facts about them, nothing mocking, rude or hurtful – warm and family-friendly`;
   if (k === "custom") return SM_CHARS.happy.p;
   return c.age === "kids" && d.kids ? d.kids : d.p;
 }
 // Klang für die Sprüche des Showmasters (bei „Eigener“ schlägt die KI ihn vor)
-function smFx() { const G = H.G; return (G && G.sm && G.sm.fx) || null; }
+function smFx() { const G = H.G; return (G && ((G.sm && G.sm.fx) || G.smFx0)) || null; }
+// Alles, was im laufenden Spiel vorgelesen wird, klingt nach dem Showmaster
+function gameFx() { const G = H.G; return G && /^(loading|question|reveal|end)$/.test(G.phase || "") ? smFx() : null; }
 function smVoiceFx(c, v) {
   const k = SM_CHARS[c.smChar] ? c.smChar : "happy";
   if (k !== "custom") return Object.assign({ id: k }, SM_CHARS[k].fx);
@@ -4913,7 +4935,7 @@ async function smPrep(c, G) {
     + `right = 8 different short one-liners (max 12 words) when {name} answered correctly.\nwrong = 8 when {name} answered wrong (kind, never mean).\n`
     + `allRight = 4 when everybody was right.\nnobody = 6 when nobody got it right.\nround = 4 to announce the next round about {cat} (mention {cat}).\n`
     + `Keep the placeholders {name} and {cat} literally. Family-friendly. Lines are read aloud, so no emojis.\n`
-    + (custom ? `Also describe how your voice should sound: voice.pitch in semitones from -4 (deep) to 4 (high), voice.speed from 0.8 (slow) to 1.25 (fast), voice.lively from 0 (flat) to 1 (very lively), voice.wobble true only for a drunk or wobbly voice, voice.robot true only for a robot or machine.\n` : "")
+    + (custom ? `Also describe how your voice should sound (for a real person: roughly like their typical voice – deep or high, fast or slow, calm or lively): voice.pitch in semitones from -4 (deep) to 4 (high), voice.speed from 0.8 (slow) to 1.25 (fast), voice.lively from 0 (flat) to 1 (very lively), voice.wobble true only for a drunk or wobbly voice, voice.robot true only for a robot or machine.\n` : "")
     + `Answer only as JSON: {"intro":"…","right":["…"],"wrong":["…"],"allRight":["…"],"nobody":["…"],"round":["…"]${custom ? ',"voice":{"pitch":0,"speed":1,"lively":0.6,"wobble":false,"robot":false}' : ""}}`,
     "You write short, funny, warm lines for a quiz show host. Answer only with JSON.", 25000, 30000);
   if (!d || typeof d !== "object") return null;
@@ -4956,7 +4978,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-27i";
+const APP_VERSION = "2026-12-27j";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
