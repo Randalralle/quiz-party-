@@ -908,6 +908,13 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <h2 class="ih" style="margin:0"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg></i><span data-i18n="sm.title" style="flex:1 1 auto">KI-Showmaster</span><span class="pbadge" id="smPro">Pro</span></h2>
       <label class="switch"><span data-i18n="sm.on">Showmaster moderiert das Spiel</span><input type="checkbox" id="smOn"></label>
       <div class="hint" id="smHint"></div>
+      <div id="smCharBox" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+        <label class="l" data-i18n="sm.char">Charakter</label>
+        <div class="chips" id="smChars"></div>
+        <input type="text" id="smCustom" class="hidden" maxlength="80" data-i18n-ph="sm.customPh" placeholder="z. B. gelangweilter Hausmeister, aufgeregte Tante">
+        <button type="button" class="linkbtn tutlink" id="bSmTry"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span data-i18n="sm.try">Stimme anhören</span></button>
+        <div class="hint" data-i18n="sm.voiceHint">Die Vorlese-Stimme passt sich dem Charakter an (Tempo, Tonhöhe, Klang).</div>
+      </div>
     </div>
     <div class="card"><h2 data-i18n="more.sound">Musik und Töne</h2>
       <label class="switch"><span data-i18n="ui.t32">Töne bei richtig und falsch</span><input type="checkbox" id="sfx" checked></label>
@@ -1375,6 +1382,9 @@ Object.entries({"de":{"tut.title":"Video-Anleitungen","tut.ki":"KI einrichten","
 // i18n:tut2
 Object.entries({"de":{"home.tabHost":"Quiz starten","home.tabJoin":"Mitspielen","home.j1":"Code eingeben oder QR-Code scannen","home.j2":"Namen eingeben","home.j3":"Alle spielen auf ihrem Handy","tut.watchShort":"Video ansehen","tut.join":"Mitspielen","tut.joinSub":"Code eingeben, Namen wählen, los","tut.rooms":"Offene Räume","tut.roomsSub":"Mit Fremden spielen – oder selbst anbieten","tut.join.1":"Auf der Startseite den Raumcode eintippen – oder den QR-Code scannen","tut.join.2":"Auf „Los“ tippen","tut.join.3":"Namen eingeben und „Beitreten“","tut.join.4":"Warten, bis das Quiz startet …","tut.join.5":"Antwort antippen – jeder auf seinem eigenen Handy","tut.rooms.1":"„Selbst einen öffentlichen Raum anbieten“ antippen","tut.rooms.2":"„Raum öffentlich zeigen“ ist schon an – jetzt „Raum öffnen“","tut.rooms.3":"Andere sehen den Raum unter „Offene Räume“ (↻ aktualisiert)","tut.rooms.4":"„Beitreten“ antippen – und schon ist man dabei","tut.rooms.5":"Mit der Glocke wirst du gemeldet, wenn ein Raum öffnet"},"en":{"home.tabHost":"Start a quiz","home.tabJoin":"Join a game","home.j1":"Enter the code or scan the QR code","home.j2":"Enter your name","home.j3":"Everyone plays on their own phone","tut.watchShort":"Watch video","tut.join":"Join a game","tut.joinSub":"Enter the code, pick a name, go","tut.rooms":"Open rooms","tut.roomsSub":"Play with others – or offer a room","tut.join.1":"On the start page, type in the room code – or scan the QR code","tut.join.2":"Tap “Go”","tut.join.3":"Enter your name and tap “Join”","tut.join.4":"Wait for the quiz to start …","tut.join.5":"Tap an answer – everyone on their own phone","tut.rooms.1":"Tap “Offer a public room yourself”","tut.rooms.2":"“Show room publicly” is already on – now tap “Open room”","tut.rooms.3":"Others see the room under “Open rooms” (↻ refreshes)","tut.rooms.4":"Tap “Join” – and you're in","tut.rooms.5":"With the bell you get notified when a room opens"},"pl":{"home.tabHost":"Rozpocznij quiz","home.tabJoin":"Dołącz","home.j1":"Wpisz kod lub zeskanuj kod QR","home.j2":"Wpisz swoje imię","home.j3":"Każdy gra na swoim telefonie","tut.watchShort":"Obejrzyj wideo","tut.join":"Dołącz do gry","tut.joinSub":"Wpisz kod, imię i graj","tut.rooms":"Otwarte pokoje","tut.roomsSub":"Graj z innymi – albo zaproponuj pokój","tut.join.1":"Na stronie startowej wpisz kod pokoju – albo zeskanuj kod QR","tut.join.2":"Stuknij „Start”","tut.join.3":"Wpisz imię i stuknij „Dołącz”","tut.join.4":"Poczekaj, aż quiz się zacznie …","tut.join.5":"Stuknij odpowiedź – każdy na swoim telefonie","tut.rooms.1":"Stuknij „Udostępnij własny publiczny pokój”","tut.rooms.2":"„Pokaż pokój publicznie” jest już włączone – teraz „Otwórz pokój”","tut.rooms.3":"Inni widzą pokój w „Otwartych pokojach” (↻ odświeża)","tut.rooms.4":"Stuknij „Dołącz” – i już grasz","tut.rooms.5":"Dzwonek powiadomi cię, gdy ktoś otworzy pokój"},"ru":{"home.tabHost":"Начать викторину","home.tabJoin":"Присоединиться","home.j1":"Введи код или отсканируй QR-код","home.j2":"Введи своё имя","home.j3":"Каждый играет на своём телефоне","tut.watchShort":"Смотреть видео","tut.join":"Присоединиться","tut.joinSub":"Введи код, имя – и вперёд","tut.rooms":"Открытые комнаты","tut.roomsSub":"Играй с другими – или предложи комнату","tut.join.1":"На стартовой странице введи код комнаты – или отсканируй QR-код","tut.join.2":"Нажми «Вперёд»","tut.join.3":"Введи имя и нажми «Войти»","tut.join.4":"Подожди, пока начнётся викторина …","tut.join.5":"Нажми на ответ – каждый на своём телефоне","tut.rooms.1":"Нажми «Открыть свою публичную комнату»","tut.rooms.2":"«Показывать комнату публично» уже включено – теперь «Открыть комнату»","tut.rooms.3":"Другие видят комнату в «Открытых комнатах» (↻ обновляет)","tut.rooms.4":"Нажми «Войти» – и ты в игре","tut.rooms.5":"Колокольчик сообщит, когда откроется комната"},"es":{"home.tabHost":"Empezar quiz","home.tabJoin":"Unirse","home.j1":"Escribe el código o escanea el QR","home.j2":"Escribe tu nombre","home.j3":"Cada uno juega en su móvil","tut.watchShort":"Ver vídeo","tut.join":"Unirse a un juego","tut.joinSub":"Código, nombre y a jugar","tut.rooms":"Salas abiertas","tut.roomsSub":"Juega con otros – u ofrece una sala","tut.join.1":"En la página de inicio escribe el código de sala – o escanea el QR","tut.join.2":"Toca «Ir»","tut.join.3":"Escribe tu nombre y toca «Entrar»","tut.join.4":"Espera a que empiece el quiz …","tut.join.5":"Toca una respuesta – cada uno en su móvil","tut.rooms.1":"Toca «Ofrecer tú mismo una sala pública»","tut.rooms.2":"«Mostrar sala públicamente» ya está activado – ahora «Abrir sala»","tut.rooms.3":"Los demás ven la sala en «Salas abiertas» (↻ actualiza)","tut.rooms.4":"Toca «Unirse» – y ya estás dentro","tut.rooms.5":"Con la campana te avisamos cuando se abre una sala"},"fr":{"home.tabHost":"Lancer un quiz","home.tabJoin":"Rejoindre","home.j1":"Saisis le code ou scanne le QR code","home.j2":"Saisis ton prénom","home.j3":"Chacun joue sur son téléphone","tut.watchShort":"Voir la vidéo","tut.join":"Rejoindre une partie","tut.joinSub":"Code, prénom, et c'est parti","tut.rooms":"Salles ouvertes","tut.roomsSub":"Joue avec d'autres – ou propose une salle","tut.join.1":"Sur la page d'accueil, tape le code de la salle – ou scanne le QR code","tut.join.2":"Touche « Go »","tut.join.3":"Saisis ton prénom et touche « Rejoindre »","tut.join.4":"Attends que le quiz commence …","tut.join.5":"Touche une réponse – chacun sur son téléphone","tut.rooms.1":"Touche « Proposer toi-même une salle publique »","tut.rooms.2":"« Afficher la salle publiquement » est déjà activé – touche « Ouvrir la salle »","tut.rooms.3":"Les autres voient la salle dans « Salles ouvertes » (↻ actualise)","tut.rooms.4":"Touche « Rejoindre » – et te voilà dedans","tut.rooms.5":"La cloche te prévient quand une salle s'ouvre"},"it":{"home.tabHost":"Avvia un quiz","home.tabJoin":"Partecipa","home.j1":"Inserisci il codice o scansiona il QR","home.j2":"Inserisci il tuo nome","home.j3":"Ognuno gioca sul suo telefono","tut.watchShort":"Guarda il video","tut.join":"Partecipa a una partita","tut.joinSub":"Codice, nome e via","tut.rooms":"Stanze aperte","tut.roomsSub":"Gioca con altri – o offri una stanza","tut.join.1":"Nella pagina iniziale digita il codice della stanza – o scansiona il QR","tut.join.2":"Tocca «Vai»","tut.join.3":"Inserisci il nome e tocca «Entra»","tut.join.4":"Aspetta che il quiz inizi …","tut.join.5":"Tocca una risposta – ognuno sul suo telefono","tut.rooms.1":"Tocca «Offri tu una stanza pubblica»","tut.rooms.2":"«Mostra la stanza pubblicamente» è già attivo – ora «Apri la stanza»","tut.rooms.3":"Gli altri vedono la stanza in «Stanze aperte» (↻ aggiorna)","tut.rooms.4":"Tocca «Entra» – e sei dentro","tut.rooms.5":"Con la campanella vieni avvisato quando si apre una stanza"},"tr":{"home.tabHost":"Yarışma başlat","home.tabJoin":"Katıl","home.j1":"Kodu gir veya QR kodu tara","home.j2":"Adını gir","home.j3":"Herkes kendi telefonunda oynar","tut.watchShort":"Videoyu izle","tut.join":"Oyuna katıl","tut.joinSub":"Kod, ad ve başla","tut.rooms":"Açık odalar","tut.roomsSub":"Başkalarıyla oyna – ya da oda aç","tut.join.1":"Ana sayfada oda kodunu yaz – ya da QR kodu tara","tut.join.2":"“Git”e dokun","tut.join.3":"Adını gir ve “Katıl”a dokun","tut.join.4":"Yarışmanın başlamasını bekle …","tut.join.5":"Bir cevaba dokun – herkes kendi telefonunda","tut.rooms.1":"“Kendin herkese açık bir oda aç”a dokun","tut.rooms.2":"“Odayı herkese açık göster” zaten açık – şimdi “Odayı aç”","tut.rooms.3":"Diğerleri odayı “Açık odalar”da görür (↻ yeniler)","tut.rooms.4":"“Katıl”a dokun – ve oyundasın","tut.rooms.5":"Zil ile bir oda açılınca haber alırsın"},"ar":{"home.tabHost":"ابدأ مسابقة","home.tabJoin":"انضم للعب","home.j1":"أدخل الرمز أو امسح رمز QR","home.j2":"أدخل اسمك","home.j3":"كل واحد يلعب على هاتفه","tut.watchShort":"شاهد الفيديو","tut.join":"الانضمام للعب","tut.joinSub":"الرمز ثم الاسم وانطلق","tut.rooms":"الغرف المفتوحة","tut.roomsSub":"العب مع الآخرين – أو اعرض غرفة","tut.join.1":"في الصفحة الرئيسية اكتب رمز الغرفة – أو امسح رمز QR","tut.join.2":"اضغط «انطلق»","tut.join.3":"أدخل اسمك واضغط «انضمام»","tut.join.4":"انتظر حتى تبدأ المسابقة …","tut.join.5":"اضغط على إجابة – كل واحد على هاتفه","tut.rooms.1":"اضغط «افتح غرفة عامة بنفسك»","tut.rooms.2":"«إظهار الغرفة للجميع» مفعّل مسبقًا – الآن «فتح الغرفة»","tut.rooms.3":"يرى الآخرون الغرفة في «الغرف المفتوحة» (↻ للتحديث)","tut.rooms.4":"اضغط «انضمام» – وأنت في اللعبة","tut.rooms.5":"بالجرس تصلك رسالة عند فتح غرفة"},"zh":{"home.tabHost":"开始问答","home.tabJoin":"加入游戏","home.j1":"输入房间码或扫描二维码","home.j2":"输入你的名字","home.j3":"每人用自己的手机玩","tut.watchShort":"看视频","tut.join":"加入游戏","tut.joinSub":"输入房间码、名字，开玩","tut.rooms":"公开房间","tut.roomsSub":"和别人一起玩——或者开个房间","tut.join.1":"在首页输入房间码——或扫描二维码","tut.join.2":"点“进入”","tut.join.3":"输入名字，点“加入”","tut.join.4":"等待问答开始……","tut.join.5":"点选答案——每人用自己的手机","tut.rooms.1":"点“自己开一个公开房间”","tut.rooms.2":"“公开显示房间”已打开——现在点“开房间”","tut.rooms.3":"其他人会在“开放房间”里看到（↻ 刷新）","tut.rooms.4":"点“加入”——马上就能玩","tut.rooms.5":"打开铃铛，有房间开放时会通知你"},"ja":{"home.tabHost":"クイズを始める","home.tabJoin":"参加する","home.j1":"コードを入力か QR コードを読み取る","home.j2":"名前を入力","home.j3":"みんな自分のスマホで遊ぶ","tut.watchShort":"動画を見る","tut.join":"ゲームに参加","tut.joinSub":"コードと名前を入れてスタート","tut.rooms":"公開ルーム","tut.roomsSub":"みんなと遊ぶ――または自分でルームを公開","tut.join.1":"スタート画面でルームコードを入力――または QR コードを読み取る","tut.join.2":"「参加」をタップ","tut.join.3":"名前を入力して「参加」をタップ","tut.join.4":"クイズが始まるのを待とう……","tut.join.5":"答えをタップ――みんな自分のスマホで","tut.rooms.1":"「自分で公開ルームを開く」をタップ","tut.rooms.2":"「ルームを公開する」はオン――「ルームを開く」をタップ","tut.rooms.3":"みんなは「公開ルーム」でルームを見つけます（↻ で更新）","tut.rooms.4":"「参加」をタップすればすぐに参加","tut.rooms.5":"ベルをオンにすると、ルームが開いたときに通知"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // /i18n:tut2
+// i18n:smchar
+Object.entries({"de":{"sm.char":"Charakter","sm.customPh":"z. B. gelangweilter Hausmeister, aufgeregte Tante","sm.try":"Stimme anhören","sm.tryCustom":"Den eigenen Charakter erfindet die KI beim Spielstart – dann hörst du ihn.","sm.voiceHint":"Die Vorlese-Stimme passt sich dem Charakter an (Tempo, Tonhöhe, Klang).","sm.c.happy":"Fröhlich","sm.c.action":"Actionheld","sm.c.jury":"Strenge Jurorin","sm.c.tipsy":"Beschwipst","sm.c.sports":"Sportreporter","sm.c.pirate":"Pirat","sm.c.grandpa":"Märchenopa","sm.c.robot":"Roboter","sm.c.sarcastic":"Sarkastisch","sm.c.custom":"Eigener …","sm.sample.happy":"Juhu, herzlich willkommen zur Quiz-Party! Ich freu mich riesig auf euch!","sm.sample.action":"Willkommen. Zehn Fragen. Kein Zurück. Los geht's.","sm.sample.jury":"Darling, das war okay. Aber ich will mehr Ausstrahlung bei der nächsten Antwort!","sm.sample.tipsy":"Willkommen, ihr Lieben … hicks … wo war ich? Ach ja, Quiz!","sm.sample.sports":"Und da ist die Antwort! Unglaublich! Was für ein Spielzug!","sm.sample.pirate":"Ahoi, Mannschaft! Wer die meisten Fragen kapert, bekommt den Schatz!","sm.sample.grandpa":"Es war einmal eine Quiz-Party, und alle Kinder rätselten fröhlich mit.","sm.sample.robot":"Piep. Quiz-Programm gestartet. Berechne Gewinner. Bitte warten.","sm.sample.sarcastic":"Oh, wow. Eine richtige Antwort. Ich bin zutiefst beeindruckt."},"en":{"sm.char":"Character","sm.customPh":"e.g. bored janitor, overexcited aunt","sm.try":"Hear the voice","sm.tryCustom":"The AI invents your own character when the game starts – you'll hear it then.","sm.voiceHint":"The reading voice adapts to the character (speed, pitch, sound).","sm.c.happy":"Cheerful","sm.c.action":"Action hero","sm.c.jury":"Strict judge","sm.c.tipsy":"Tipsy","sm.c.sports":"Sports commentator","sm.c.pirate":"Pirate","sm.c.grandpa":"Storytelling grandpa","sm.c.robot":"Robot","sm.c.sarcastic":"Sarcastic","sm.c.custom":"Your own …","sm.sample.happy":"Yay, welcome to the quiz party! I'm so happy you're here!","sm.sample.action":"Welcome. Ten questions. No way back. Let's go.","sm.sample.jury":"Darling, that was fine. But I want more sparkle in your next answer!","sm.sample.tipsy":"Welcome, my dears … hic … where was I? Oh right, the quiz!","sm.sample.sports":"And there's the answer! Unbelievable! What a move!","sm.sample.pirate":"Ahoy, crew! Whoever captures the most questions gets the treasure!","sm.sample.grandpa":"Once upon a time there was a quiz party, and everyone happily played along.","sm.sample.robot":"Beep. Quiz program started. Calculating winner. Please wait.","sm.sample.sarcastic":"Oh, wow. A correct answer. I am deeply impressed."},"pl":{"sm.char":"Charakter","sm.customPh":"np. znudzony woźny, podekscytowana ciocia","sm.try":"Posłuchaj głosu","sm.tryCustom":"Własną postać AI wymyśli na starcie gry – wtedy ją usłyszysz.","sm.voiceHint":"Głos lektora dopasowuje się do postaci (tempo, wysokość, brzmienie).","sm.c.happy":"Wesoły","sm.c.action":"Bohater akcji","sm.c.jury":"Surowa jurorka","sm.c.tipsy":"Podchmielony","sm.c.sports":"Komentator sportowy","sm.c.pirate":"Pirat","sm.c.grandpa":"Dziadek bajarz","sm.c.robot":"Robot","sm.c.sarcastic":"Sarkastyczny","sm.c.custom":"Własny …","sm.sample.happy":"Hura, witajcie na quizowej imprezie! Bardzo się cieszę, że jesteście!","sm.sample.action":"Witajcie. Dziesięć pytań. Nie ma odwrotu. Zaczynamy.","sm.sample.jury":"Kochanie, to było w porządku. Ale przy następnej odpowiedzi chcę więcej blasku!","sm.sample.tipsy":"Witajcie, kochani … hik … gdzie ja byłem? A tak, quiz!","sm.sample.sports":"I jest odpowiedź! Niesamowite! Co za zagranie!","sm.sample.pirate":"Ahoj, załogo! Kto zdobędzie najwięcej pytań, dostanie skarb!","sm.sample.grandpa":"Dawno, dawno temu była sobie quizowa impreza i wszyscy wesoło zgadywali.","sm.sample.robot":"Pip. Program quizu uruchomiony. Obliczam zwycięzcę. Proszę czekać.","sm.sample.sarcastic":"O, proszę. Poprawna odpowiedź. Jestem głęboko poruszony."},"ru":{"sm.char":"Характер","sm.customPh":"напр. скучающий завхоз, взволнованная тётя","sm.try":"Послушать голос","sm.tryCustom":"Свой персонаж ИИ придумает при старте игры – тогда ты его и услышишь.","sm.voiceHint":"Голос диктора подстраивается под персонажа (темп, высота, звучание).","sm.c.happy":"Весёлый","sm.c.action":"Герой боевика","sm.c.jury":"Строгая судья","sm.c.tipsy":"Навеселе","sm.c.sports":"Спортивный комментатор","sm.c.pirate":"Пират","sm.c.grandpa":"Дедушка-сказочник","sm.c.robot":"Робот","sm.c.sarcastic":"Саркастичный","sm.c.custom":"Свой …","sm.sample.happy":"Ура, добро пожаловать на квиз-вечеринку! Я так рад вас видеть!","sm.sample.action":"Добро пожаловать. Десять вопросов. Пути назад нет. Начинаем.","sm.sample.jury":"Дорогуша, неплохо. Но в следующем ответе я хочу больше блеска!","sm.sample.tipsy":"Добро пожаловать, мои хорошие … ик … о чём это я? Ах да, квиз!","sm.sample.sports":"И вот он, ответ! Невероятно! Какой ход!","sm.sample.pirate":"Эй, команда! Кто захватит больше всего вопросов, получит сокровище!","sm.sample.grandpa":"Жила-была однажды квиз-вечеринка, и все весело отгадывали.","sm.sample.robot":"Пип. Программа квиза запущена. Вычисляю победителя. Пожалуйста, подождите.","sm.sample.sarcastic":"О, надо же. Правильный ответ. Я глубоко впечатлён."},"es":{"sm.char":"Personaje","sm.customPh":"p. ej. conserje aburrido, tía emocionada","sm.try":"Escuchar la voz","sm.tryCustom":"La IA inventa tu personaje al empezar la partida; entonces lo oirás.","sm.voiceHint":"La voz se adapta al personaje (ritmo, tono, sonido).","sm.c.happy":"Alegre","sm.c.action":"Héroe de acción","sm.c.jury":"Jueza estricta","sm.c.tipsy":"Achispado","sm.c.sports":"Comentarista deportivo","sm.c.pirate":"Pirata","sm.c.grandpa":"Abuelo cuentacuentos","sm.c.robot":"Robot","sm.c.sarcastic":"Sarcástico","sm.c.custom":"Propio …","sm.sample.happy":"¡Bienvenidos a la fiesta del quiz! ¡Qué alegría teneros aquí!","sm.sample.action":"Bienvenidos. Diez preguntas. No hay vuelta atrás. Vamos.","sm.sample.jury":"Cariño, no ha estado mal. ¡Pero en la próxima respuesta quiero más brillo!","sm.sample.tipsy":"Bienvenidos, queridos … hip … ¿dónde estaba? ¡Ah sí, el quiz!","sm.sample.sports":"¡Y ahí está la respuesta! ¡Increíble! ¡Qué jugada!","sm.sample.pirate":"¡Ahoy, tripulación! ¡Quien capture más preguntas se lleva el tesoro!","sm.sample.grandpa":"Érase una vez una fiesta del quiz, y todos adivinaban felices.","sm.sample.robot":"Bip. Programa de quiz iniciado. Calculando ganador. Espere, por favor.","sm.sample.sarcastic":"Vaya. Una respuesta correcta. Estoy profundamente impresionado."},"fr":{"sm.char":"Personnage","sm.customPh":"p. ex. concierge blasé, tante surexcitée","sm.try":"Écouter la voix","sm.tryCustom":"L'IA invente ton personnage au début de la partie – tu l'entendras alors.","sm.voiceHint":"La voix s'adapte au personnage (rythme, hauteur, sonorité).","sm.c.happy":"Joyeux","sm.c.action":"Héros d'action","sm.c.jury":"Juge sévère","sm.c.tipsy":"Pompette","sm.c.sports":"Commentateur sportif","sm.c.pirate":"Pirate","sm.c.grandpa":"Papi conteur","sm.c.robot":"Robot","sm.c.sarcastic":"Sarcastique","sm.c.custom":"Personnalisé …","sm.sample.happy":"Youpi, bienvenue à la soirée quiz ! Je suis tellement content de vous voir !","sm.sample.action":"Bienvenue. Dix questions. Pas de retour possible. On y va.","sm.sample.jury":"Chéri, c'était correct. Mais je veux plus d'éclat à la prochaine réponse !","sm.sample.tipsy":"Bienvenue, mes chéris … hic … où en étais-je ? Ah oui, le quiz !","sm.sample.sports":"Et voilà la réponse ! Incroyable ! Quelle action !","sm.sample.pirate":"Ohé, l'équipage ! Celui qui capture le plus de questions aura le trésor !","sm.sample.grandpa":"Il était une fois une soirée quiz, et tout le monde devinait joyeusement.","sm.sample.robot":"Bip. Programme de quiz lancé. Calcul du gagnant. Veuillez patienter.","sm.sample.sarcastic":"Oh, bravo. Une bonne réponse. Je suis profondément impressionné."},"it":{"sm.char":"Personaggio","sm.customPh":"es. bidello annoiato, zia agitata","sm.try":"Ascolta la voce","sm.tryCustom":"L'IA inventa il tuo personaggio all'inizio della partita: lo sentirai allora.","sm.voiceHint":"La voce si adatta al personaggio (ritmo, tono, suono).","sm.c.happy":"Allegro","sm.c.action":"Eroe d'azione","sm.c.jury":"Giudice severa","sm.c.tipsy":"Brillo","sm.c.sports":"Telecronista","sm.c.pirate":"Pirata","sm.c.grandpa":"Nonno cantastorie","sm.c.robot":"Robot","sm.c.sarcastic":"Sarcastico","sm.c.custom":"Personalizzato …","sm.sample.happy":"Evviva, benvenuti alla festa del quiz! Sono felicissimo di vedervi!","sm.sample.action":"Benvenuti. Dieci domande. Nessuna via d'uscita. Si parte.","sm.sample.jury":"Tesoro, non male. Ma alla prossima risposta voglio più carisma!","sm.sample.tipsy":"Benvenuti, cari … hic … dov'ero rimasto? Ah sì, il quiz!","sm.sample.sports":"Ed ecco la risposta! Incredibile! Che giocata!","sm.sample.pirate":"Ohoi, ciurma! Chi conquista più domande si prende il tesoro!","sm.sample.grandpa":"C'era una volta una festa del quiz, e tutti indovinavano allegri.","sm.sample.robot":"Bip. Programma quiz avviato. Calcolo il vincitore. Attendere prego.","sm.sample.sarcastic":"Oh, ma guarda. Una risposta giusta. Sono profondamente colpito."},"tr":{"sm.char":"Karakter","sm.customPh":"ör. canı sıkılmış kapıcı, heyecanlı teyze","sm.try":"Sesi dinle","sm.tryCustom":"Kendi karakterini yapay zekâ oyun başında oluşturur – o zaman duyarsın.","sm.voiceHint":"Okuma sesi karaktere uyum sağlar (hız, ton, tını).","sm.c.happy":"Neşeli","sm.c.action":"Aksiyon kahramanı","sm.c.jury":"Sert jüri","sm.c.tipsy":"Çakırkeyf","sm.c.sports":"Spor spikeri","sm.c.pirate":"Korsan","sm.c.grandpa":"Masalcı dede","sm.c.robot":"Robot","sm.c.sarcastic":"Alaycı","sm.c.custom":"Kendin …","sm.sample.happy":"Yaşasın, quiz partisine hoş geldiniz! Sizi gördüğüme çok sevindim!","sm.sample.action":"Hoş geldiniz. On soru. Geri dönüş yok. Başlıyoruz.","sm.sample.jury":"Canım, fena değildi. Ama bir sonraki cevapta daha çok ışıltı istiyorum!","sm.sample.tipsy":"Hoş geldiniz, canlarım … hık … nerede kalmıştım? Ha evet, quiz!","sm.sample.sports":"Ve işte cevap! İnanılmaz! Ne hamle ama!","sm.sample.pirate":"Ahoy, tayfa! En çok soruyu ele geçiren hazineyi alır!","sm.sample.grandpa":"Bir varmış bir yokmuş, bir quiz partisi varmış ve herkes neşeyle tahmin edermiş.","sm.sample.robot":"Bip. Quiz programı başladı. Kazanan hesaplanıyor. Lütfen bekleyin.","sm.sample.sarcastic":"Vay canına. Doğru bir cevap. Derinden etkilendim."},"ar":{"sm.char":"الشخصية","sm.customPh":"مثلاً: بواب ملول، عمة متحمسة","sm.try":"استمع إلى الصوت","sm.tryCustom":"يبتكر الذكاء الاصطناعي شخصيتك عند بدء اللعبة – وستسمعها حينها.","sm.voiceHint":"يتكيّف صوت القراءة مع الشخصية (السرعة، طبقة الصوت، النبرة).","sm.c.happy":"مرح","sm.c.action":"بطل أكشن","sm.c.jury":"حَكَمة صارمة","sm.c.tipsy":"مترنّح","sm.c.sports":"معلق رياضي","sm.c.pirate":"قرصان","sm.c.grandpa":"جدّ الحكايات","sm.c.robot":"روبوت","sm.c.sarcastic":"ساخر","sm.c.custom":"شخصية خاصة …","sm.sample.happy":"مرحى، أهلاً بكم في حفلة الأسئلة! أنا سعيد جداً بوجودكم!","sm.sample.action":"أهلاً. عشرة أسئلة. لا مجال للتراجع. هيا بنا.","sm.sample.jury":"عزيزي، لم يكن سيئاً. لكني أريد بريقاً أكثر في الإجابة القادمة!","sm.sample.tipsy":"أهلاً يا أحبائي … هِك … أين كنت؟ آه نعم، المسابقة!","sm.sample.sports":"وها هي الإجابة! لا يُصدّق! يا لها من حركة!","sm.sample.pirate":"أهوي يا طاقم! من يستولي على أكثر الأسئلة يفوز بالكنز!","sm.sample.grandpa":"كان يا ما كان، حفلة أسئلة، والجميع يخمّنون بفرح.","sm.sample.robot":"بيب. بدأ برنامج المسابقة. جارٍ حساب الفائز. يرجى الانتظار.","sm.sample.sarcastic":"يا للعجب. إجابة صحيحة. أنا منبهر للغاية."},"zh":{"sm.char":"角色","sm.customPh":"例如：无聊的门卫、激动的阿姨","sm.try":"试听声音","sm.tryCustom":"自定义角色会在游戏开始时由 AI 创作，届时就能听到。","sm.voiceHint":"朗读声音会配合角色（语速、音高、音色）。","sm.c.happy":"开心","sm.c.action":"动作英雄","sm.c.jury":"严厉评委","sm.c.tipsy":"微醺","sm.c.sports":"体育解说","sm.c.pirate":"海盗","sm.c.grandpa":"讲故事的爷爷","sm.c.robot":"机器人","sm.c.sarcastic":"毒舌","sm.c.custom":"自定义 …","sm.sample.happy":"耶，欢迎来到问答派对！见到大家太开心了！","sm.sample.action":"欢迎。十道题。没有退路。开始。","sm.sample.jury":"亲爱的，还行。不过下一个答案我要看到更多光彩！","sm.sample.tipsy":"欢迎，亲爱的们……嗝……我说到哪儿了？对了，问答！","sm.sample.sports":"答案出来了！难以置信！太精彩了！","sm.sample.pirate":"嘿，船员们！谁夺下最多的题目，谁就拿走宝藏！","sm.sample.grandpa":"从前有一场问答派对，大家都开开心心地猜题。","sm.sample.robot":"嘀。问答程序已启动。正在计算获胜者。请稍候。","sm.sample.sarcastic":"哇哦。答对了。我真是深受震撼。"},"ja":{"sm.char":"キャラクター","sm.customPh":"例：退屈そうな管理人、興奮気味のおばさん","sm.try":"声を聞く","sm.tryCustom":"オリジナルのキャラクターはゲーム開始時にAIが作ります。そのときに聞けます。","sm.voiceHint":"読み上げの声がキャラクターに合わせて変わります（速さ・高さ・響き）。","sm.c.happy":"陽気","sm.c.action":"アクションヒーロー","sm.c.jury":"厳しい審査員","sm.c.tipsy":"ほろ酔い","sm.c.sports":"スポーツ実況","sm.c.pirate":"海賊","sm.c.grandpa":"昔話おじいさん","sm.c.robot":"ロボット","sm.c.sarcastic":"皮肉屋","sm.c.custom":"オリジナル …","sm.sample.happy":"やったー、クイズパーティーへようこそ！みんなに会えてうれしい！","sm.sample.action":"ようこそ。問題は十問。後戻りはできない。始めるぞ。","sm.sample.jury":"ダーリン、悪くないわ。でも次の答えはもっと輝いてちょうだい！","sm.sample.tipsy":"ようこそ、みなさん……ひっく……どこまで話したっけ？そうだ、クイズだ！","sm.sample.sports":"さあ答えが出た！信じられない！なんというプレーだ！","sm.sample.pirate":"よう、野郎ども！一番多く問題を奪ったやつが宝をいただくぞ！","sm.sample.grandpa":"むかしむかし、クイズパーティーがあって、みんな楽しく答えを考えたんじゃ。","sm.sample.robot":"ピッ。クイズプログラム起動。勝者を計算中。しばらくお待ちください。","sm.sample.sarcastic":"へえ、すごい。正解だ。心から感動したよ。"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// /i18n:smchar
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1932,11 +1942,11 @@ function speak(text, cb, enabled, lang) {
   const gen = ++speakGen;
   if (!Array.isArray(text)) return speak1(text, cb, enabled, lang);
   const parts = text.filter(x => x && x[0]);
-  const step = (i) => { if (gen !== speakGen) return; if (i >= parts.length) { cb && cb(); return; } speak1(parts[i][0], () => step(i + 1), enabled, parts[i][1]); };
+  const step = (i) => { if (gen !== speakGen) return; if (i >= parts.length) { cb && cb(); return; } speak1(parts[i][0], () => step(i + 1), enabled, parts[i][1], parts[i][2]); };
   if (!parts.length) return speak1("", cb, enabled);
   step(0);
 }
-function speak1(text, cb, enabled, lang) {
+function speak1(text, cb, enabled, lang, fx) {
   const my = ++speakSeq;
   let done = false, fb;
   const fin = () => { if (done) return; done = true; clearTimeout(fb); cb && cb(); };
@@ -1953,17 +1963,26 @@ function speak1(text, cb, enabled, lang) {
   let settled = false;
   const fallback = (why) => { if (settled || my !== speakSeq) return; settled = true; if (why && Date.now() - PIPER.warned > 60000) { PIPER.warned = Date.now(); toast(tr("voice.failed", { why: String(why).slice(0, 80) })); } fb = setTimeout(fin, readMs(text)); };
   const wait = setTimeout(() => fallback(tr("voice.slow")), 20000);
-  piperFetch(text, pv, voicePrefs(lang).speed).then(buf => { clearTimeout(wait); if (settled || my !== speakSeq) return; settled = true; stopSpeak(true); fb = playTts(buf, fin); })
+  piperFetch(text, pv, voicePrefs(lang).speed, fx).then(buf => { clearTimeout(wait); if (settled || my !== speakSeq) return; settled = true; stopSpeak(true); fb = playTts(buf, fin, fx); })
     .catch(e => { clearTimeout(wait); PIPER.lastErr = e.message; fallback(e.message); });
 }
-function ttsPrefetch(text, lang) { if (Array.isArray(text)) return text.forEach(x => x && ttsPrefetch(x[0], x[1])); if (!text) return; lang = lang || gameLang(); const v = voicePrefs(lang), pv = piperVoice(v.piper, lang); if (pv && PIPER.have[pv.id]) piperFetch(text, pv, v.speed).catch(() => {}); }
+function ttsPrefetch(text, lang, fx) { if (Array.isArray(text)) return text.forEach(x => x && ttsPrefetch(x[0], x[1], x[2])); if (!text) return; lang = lang || gameLang(); const v = voicePrefs(lang), pv = piperVoice(v.piper, lang); if (pv && PIPER.have[pv.id]) piperFetch(text, pv, v.speed, fx).catch(() => {}); }
 // Fertige Ansage abspielen; gibt den Sicherheits-Timer zurück
-function playTts(buf, fin) {
+// fx (Showmaster-Charakter): Tonhöhe über die Abspielgeschwindigkeit (das Tempo wurde beim Rechnen schon ausgeglichen),
+// Schwanken (beschwipst) und Roboterklang (Ringmodulation)
+function playTts(buf, fin, fx) {
   const c = actx(); const src = c.createBufferSource(); src.buffer = buf;
-  const g = c.createGain(); src.connect(g); g.connect(SND.master || c.destination); src.gainNode = g;
-  src.onended = () => { if (TTS.src === src) TTS.src = null; try { g.disconnect(); } catch (e) {} fin(); };
+  const g = c.createGain(); g.connect(SND.master || c.destination); src.gainNode = g;
+  const rate = fx && fx.pitch ? Math.pow(2, fx.pitch / 12) : 1, extra = [];
+  src.playbackRate.value = rate;
+  if (fx && fx.wobble) { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = 0.9; og.gain.value = rate * 0.045; o.connect(og); og.connect(src.playbackRate); o.start(); extra.push(o, og); }
+  if (fx && fx.robot) {
+    const o = c.createOscillator(), rm = c.createGain(), dry = c.createGain(); o.frequency.value = 48; rm.gain.value = 0; o.connect(rm.gain); dry.gain.value = 0.35;
+    src.connect(rm); rm.connect(g); src.connect(dry); dry.connect(g); o.start(); extra.push(o, rm, dry);
+  } else src.connect(g);
+  src.onended = () => { if (TTS.src === src) TTS.src = null; extra.forEach(n => { try { n.stop && n.stop(); n.disconnect(); } catch (e) {} }); try { g.disconnect(); } catch (e) {} fin(); };
   TTS.src = src; src.start(c.currentTime + 0.03);
-  return setTimeout(fin, buf.duration * 1000 + 3000);
+  return setTimeout(fin, buf.duration / rate * 1000 + 3000);
 }
 // Ton weich (in 40 ms) ausblenden statt hart abschneiden – hartes Stoppen knackt
 function softStop(src, g) {
@@ -2373,7 +2392,7 @@ function pwInit() {
   })();
   return PW.init;
 }
-async function piperSynth(text, v, speed, nw) {
+async function piperSynth(text, v, speed, nw, ns) {
   await piperEnsure(v); await piperLibs();
   if (await pwInit()) {
     if (PW.sessId !== v.id) {
@@ -2393,12 +2412,12 @@ async function piperSynth(text, v, speed, nw) {
     const ids = piperIds(ph, cfg);
     let sid = null;
     if ((cfg.num_speakers || 1) > 1) { const map = cfg.speaker_id_map || {}, key = Object.keys(map).find(x => x.toLowerCase() === String(v.spk || "").toLowerCase()); sid = key != null ? map[key] : 0; }
-    const r = await pwCall({ t: "run", ids, sid, scales: [inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, speed || 1)), nw != null ? nw : PIPER_NOISE_W] });
+    const r = await pwCall({ t: "run", ids, sid, scales: [ns != null ? ns : inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, speed || 1)), nw != null ? nw : PIPER_NOISE_W] });
     return { data: r.data, rate: (cfg.audio || {}).sample_rate || 22050 };
   }
-  return piperSynthMain(text, v, speed, nw);
+  return piperSynthMain(text, v, speed, nw, ns);
 }
-async function piperSynthMain(text, v, speed, nw) {
+async function piperSynthMain(text, v, speed, nw, ns) {
   await piperEnsure(v); await piperLibs(); await piperSession(v);
   const cfg = PIPER.cfg, inf = cfg.inference || {};
   const ev = (cfg.espeak || {}).voice || "de";
@@ -2409,7 +2428,7 @@ async function piperSynthMain(text, v, speed, nw) {
   const feeds = {
     input: new ort.Tensor("int64", big(ids), [1, ids.length]),
     input_lengths: new ort.Tensor("int64", big([ids.length]), [1]),
-    scales: new ort.Tensor("float32", Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, speed || 1)), nw != null ? nw : PIPER_NOISE_W]), [3])
+    scales: new ort.Tensor("float32", Float32Array.from([ns != null ? ns : inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, speed || 1)), nw != null ? nw : PIPER_NOISE_W]), [3])
   };
   if ((cfg.num_speakers || 1) > 1) { const map = cfg.speaker_id_map || {}, key = Object.keys(map).find(x => x.toLowerCase() === String(v.spk || "").toLowerCase()); feeds.sid = new ort.Tensor("int64", big([key != null ? map[key] : 0]), [1]); }
   const out = await PIPER.sess.run(feeds);
@@ -2425,11 +2444,13 @@ function pcmBuffer(d, rate) {
   for (let i = 0; i < fo; i++) o[n - 1 - i] *= (i / fo) * (i / fo);
   return buf;
 }
-function piperFetch(text, v, speed) {
-  const k = "piper|" + v.k + "|" + (speed || 1) + "|" + text;
+function piperFetch(text, v, speed, fx) {
+  const k = "piper|" + v.k + "|" + (speed || 1) + "|" + (fx ? fx.id || JSON.stringify(fx) : "") + "|" + text;
+  // Charakter: Tempo so rechnen, dass es nach dem Höher-/Tieferstellen beim Abspielen wieder stimmt
+  const rate = fx && fx.pitch ? Math.pow(2, fx.pitch / 12) : 1, sp = (speed || 1) * (fx && fx.speed || 1) / rate, ns = fx && fx.noise != null ? fx.noise : null;
   if (TTS.cache.has(k)) return TTS.cache.get(k);
   // nacheinander rechnen (das Modell kann nur eine Ansage gleichzeitig)
-  const p = PIPER.q = PIPER.q.catch(() => {}).then(async () => { const r = await piperSynth(text, v, speed); return pcmBuffer(r.data, r.rate); });
+  const p = PIPER.q = PIPER.q.catch(() => {}).then(async () => { const r = await piperSynth(text, v, sp, null, ns); return pcmBuffer(r.data, r.rate); });
   p.catch(() => TTS.cache.delete(k));
   TTS.cache.set(k, p);
   if (TTS.cache.size > 30) TTS.cache.delete(TTS.cache.keys().next().value);
@@ -3125,7 +3146,7 @@ function readCfg() {
     mode: S.mode, type: S.type, answerSeconds: Number($("time").value),
     pub: $("pubRoom").checked, hostPlays: $("hostPlays").checked, hostName: String($("hostName").value || "").replace(/[<>"']/g, "").trim().slice(0, 20),
     tts: $("tts").checked, track: $("track").value, music: $("track").value !== "aus", sfx: $("sfx").checked, source: S.src, age: S.age, ownId: S.ownId || "",
-    sm: !!(S.sm && PRO.ok), evening: !!(S.ev && PRO.ok), evCats: (S.evCats || []).map(x => String(x || "").replace(/[<>]/g, "").trim().slice(0, 60)).filter(Boolean).slice(0, 6),
+    sm: !!(S.sm && PRO.ok), smChar: SM_CHARS[S.smChar] ? S.smChar : "happy", smCustom: String($("smCustom").value || "").replace(/[<>"]/g, "").trim().slice(0, 80), evening: !!(S.ev && PRO.ok), evCats: (S.evCats || []).map(x => String(x || "").replace(/[<>]/g, "").trim().slice(0, 60)).filter(Boolean).slice(0, 6),
     voicePiper: $("voicePiper").value, piperSpeed: Number($("piperSpeed").value) || 1
   };
   if (c.source === "own") { const q = ownGet(c.ownId); if (q) c.category = q.name; }
@@ -3156,6 +3177,7 @@ function renderSetup() {
   $("cat").classList.toggle("hidden", S.ev); $("catChips").classList.toggle("hidden", S.ev);
   if (S.ev && !$("evList").contains(document.activeElement)) evRender();
   $("smHint").textContent = tr(!PRO.ok ? "sm.pro" : hasGemKey() ? "sm.hint" : "sm.needKey");
+  smCharRender();
   modeRender();
   $("typeSeg").innerHTML = [["mc", "list", "setup.typeMc"], ["frei", "keys", "setup.typeFree"]].map(([k, ic, t]) => `<button type="button" data-k="${k}" class="${S.type === k ? "on" : ""}">${SICO[ic]}<span>${esc(tr(t))}</span></button>`).join("");
   $("typeSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.type = b.dataset.k; renderSetup(); } };
@@ -3278,6 +3300,20 @@ function evRender() {
   $("bEvAdd").classList.toggle("hidden", S.evCats.length >= 6);
 }
 $("evOn").onchange = () => { if (!PRO.ok) { $("evOn").checked = false; return proNudge(); } S.ev = $("evOn").checked; if (S.ev && S.src === "own") S.src = hasGemKey() ? "gemini" : "bank"; renderSetup(); evRender(); };
+function smCharRender() {
+  const k = SM_CHARS[S.smChar] ? S.smChar : "happy";
+  $("smCharBox").classList.toggle("hidden", !S.sm);
+  $("smChars").innerHTML = Object.keys(SM_CHARS).map(c => `<button type="button" class="chip ${c === k ? "on" : ""}" data-sc="${c}">${SM_CHARS[c].e} ${esc(tr("sm.c." + c))}</button>`).join("");
+  $("smCustom").classList.toggle("hidden", k !== "custom");
+  if (!$("smCustom").value && S.smCustom) $("smCustom").value = S.smCustom;
+}
+$("smChars").onclick = (e) => { const b = e.target.closest("[data-sc]"); if (!b) return; S.smChar = b.dataset.sc; smCharRender(); if (S.smChar === "custom") $("smCustom").focus(); };
+$("bSmTry").onclick = () => {
+  actx(); stopSpeak();
+  const k = SM_CHARS[S.smChar] ? S.smChar : "happy";
+  if (k === "custom") { toast(tr("sm.tryCustom")); return; }
+  speak([[tr("sm.sample." + k), LANG, Object.assign({ id: k }, SM_CHARS[k].fx)]], null, true);
+};
 $("smOn").onchange = () => { if (!PRO.ok) { $("smOn").checked = false; return proNudge(); } S.sm = $("smOn").checked; renderSetup(); };
 $("evList").oninput = (e) => { const i = e.target.dataset.ev; if (i != null) S.evCats[Number(i)] = e.target.value; };
 $("evList").onclick = (e) => { const b = e.target.closest("[data-evdel]"); if (!b || S.evCats.length <= 2) return; S.evCats.splice(Number(b.dataset.evdel), 1); evRender(); };
@@ -3871,7 +3907,7 @@ function startGame() {
   if (H.smP) {
     // Showmaster: eigene Begrüßung, wenn sie rechtzeitig fertig ist (sonst die normale)
     let fired = false;
-    const fire = (t) => { if (fired) return; fired = true; if (t) { G.smLine = t; broadcast(); } doIntro(t ? (G.ev ? intro + " " + t : t) : intro); };
+    const fire = (t) => { if (fired) return; fired = true; if (t) { G.smLine = t; broadcast(); } doIntro(t ? (G.ev ? [[intro, LANG], [t, LANG, smFx()]] : [[t, LANG, smFx()]]) : intro); };
     H.smP.then(sm => { G.sm = sm; fire(sm && sm.intro); });
     setTimeout(() => fire(), 9000);
   } else doIntro(intro);
@@ -4224,7 +4260,7 @@ function resolve(reason, pid) {
   const seq = G.seq;
   // KI-Stimme: die Lösung wurde schon beim Fragen erzeugt – sofort abspielbar (wer richtig lag, zeigen Bildschirm und Ton)
   let say = revealSpeech(cur);   // wurde schon beim Fragen vorberechnet – sofort abspielbar
-  if (G.smLine) say = Array.isArray(say) ? say.concat([[G.smLine, LANG]]) : say + " " + G.smLine;
+  if (G.smLine) say = (Array.isArray(say) ? say : [[say, LANG]]).concat([[G.smLine, LANG, smFx()]]);
   G.revealWait = true;
   const next = () => { if (H.G.seq !== seq || H.G.cur !== cur || !G.revealWait) return; G.revealWait = false; afterQuestion(); };
   setTimeout(() => { if (H.G.seq === seq && H.G.cur === cur) speak(say, () => { G.revealT = setTimeout(next, H.voice ? 1800 : 5500 + smReadMs()); }, H.voice); }, c.sfx && sound ? 1100 : 0);
@@ -4275,7 +4311,7 @@ function roundBreak() {
   G.msg = tr("ev.break", { n: done, lead, m: nx.n, cat: nx.cat });
   G.smLine = G.sm ? smPick("round", { cat: nx.cat, name: top.name }) : "";
   broadcast();
-  speak(G.smLine ? G.msg + " " + G.smLine : G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 1500 : 6000 + smReadMs()), H.voice);
+  speak(G.smLine ? [[G.msg, LANG], [G.smLine, LANG, smFx()]] : G.msg, () => setTimeout(() => { if (H.G.seq === seq) nextQuestion(); }, H.voice ? 1500 : 6000 + smReadMs()), H.voice);
 }
 function finish() {
   const G = H.G, c = H.cfg;
@@ -4306,7 +4342,7 @@ function finish() {
   speak(text, () => {
     if (!speech) return;
     let used = false;
-    const go = (t) => { if (used || H.G.seq !== seq || H.G.phase !== "end") return; used = true; if (!t) return; G.smLine = t; broadcast(); speak(t, null, H.voice); };
+    const go = (t) => { if (used || H.G.seq !== seq || H.G.phase !== "end") return; used = true; if (!t) return; G.smLine = t; broadcast(); speak([[t, LANG, smFx()]], null, H.voice); };
     speech.then(go); setTimeout(() => go(""), 15000);
   }, H.voice);
 }
@@ -4836,17 +4872,48 @@ function hostExplain(qid) {
   }
   return H.exp[qid];
 }
+// ---------- Showmaster-Charaktere: Beschreibung für die KI und Klang der Stimme
+// fx: pitch = Halbtöne, speed = Tempo, noise = Lebendigkeit (Piper noise_scale), wobble = Schwanken, robot = Roboterklang
+const SM_CHARS = {
+  happy: { e: "😄", p: "cheerful, bubbly and enthusiastic, full of energy and warmth", fx: { pitch: 1.5, speed: 1.08, noise: 0.8 } },
+  action: { e: "💥", p: "a tough, cool action-movie hero (an original character): dry one-liners, very short sentences, calm and unimpressed, talks about the quiz like a dangerous mission", fx: { pitch: -3, speed: 0.92, noise: 0.5 } },
+  jury: { e: "💃", p: "a glamorous, strict model-show judge (an original character): runway and fashion metaphors, demanding but encouraging, a little bit of a diva", fx: { pitch: 2, speed: 1, noise: 0.75 } },
+  tipsy: { e: "🥴", p: "a slightly tipsy party host: rambles, loses the thread, writes 'hicks' now and then, gets overly sentimental, always cheerful", kids: "a very sleepy host who keeps yawning (write 'uaaah'), loses the thread and almost falls asleep", fx: { pitch: -1, speed: 0.84, noise: 1, wobble: 1 } },
+  sports: { e: "🎙️", p: "a breathless live sports commentator: every answer is a sensational match moment, dramatic build-ups and exclamations", fx: { pitch: 1, speed: 1.2, noise: 0.85 } },
+  pirate: { e: "🏴‍☠️", p: "a pirate captain: seafaring words, 'Ahoi', treasure, crew and ship metaphors", fx: { pitch: -2, speed: 0.95, noise: 0.8 } },
+  grandpa: { e: "📖", p: "a cosy grandpa telling fairy tales: slow, warm, 'once upon a time' style with tiny anecdotes", fx: { pitch: -2.5, speed: 0.84, noise: 0.6 } },
+  robot: { e: "🤖", p: "a friendly quiz robot: technical vocabulary, 'calculating...', writes beeps as 'piep'", fx: { pitch: 0, speed: 0.95, noise: 0.15, robot: 1 } },
+  sarcastic: { e: "😏", p: "a dry, sarcastic host: ironic understatement and deadpan humour, but never mean or hurtful", fx: { pitch: -1, speed: 0.95, noise: 0.5 } },
+  custom: { e: "✏️", fx: {} }
+};
+function smPersona(c) {
+  const k = SM_CHARS[c.smChar] ? c.smChar : "happy", d = SM_CHARS[k];
+  if (k === "custom" && c.smCustom) return `a character the game host described as: "${c.smCustom}". If this names a real, existing person, do not imitate or impersonate them, do not claim to be them and do not use their known catchphrases – play an original fictional character with a similar general vibe instead`;
+  if (k === "custom") return SM_CHARS.happy.p;
+  return c.age === "kids" && d.kids ? d.kids : d.p;
+}
+// Klang für die Sprüche des Showmasters (bei „Eigener“ schlägt die KI ihn vor)
+function smFx() { const G = H.G; return (G && G.sm && G.sm.fx) || null; }
+function smVoiceFx(c, v) {
+  const k = SM_CHARS[c.smChar] ? c.smChar : "happy";
+  if (k !== "custom") return Object.assign({ id: k }, SM_CHARS[k].fx);
+  const n = (x, lo, hi, d) => { x = Number(x); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
+  v = v || {};
+  return { id: "c" + [n(v.pitch, -4, 4, 0), n(v.speed, 0.8, 1.25, 1), n(v.lively, 0, 1, 0.6)].join("_"), pitch: n(v.pitch, -4, 4, 0), speed: n(v.speed, 0.8, 1.25, 1), noise: 0.2 + n(v.lively, 0, 1, 0.6) * 0.8, wobble: v.wobble ? 1 : 0, robot: v.robot ? 1 : 0 };
+}
 // ---------- KI-Showmaster: Sprüche einmal pro Spiel holen (spart Anfragen), Siegerrede am Ende
 async function smPrep(c, G) {
   const langEn = LANGS[LANG] ? LANGS[LANG].en : "English", age = AGE_EN[c.age] || AGE_EN.adults;
   const names = G.players.map(p => p.name);
-  const d = await gemini(`You are the charming, witty host of a live party quiz show. Speak ${langEn}. Audience: ${age}.\n`
+  const custom = c.smChar === "custom" && c.smCustom;
+  const d = await gemini(`You are the host of a live party quiz show. Your character: ${smPersona(c)}. Stay fully in character in every single line. Speak ${langEn}. Audience: ${age}.\n`
     + `Topic: ${G.ev ? G.ev.cats.join(", ") + " (one round per topic)" : c.category}. Players: ${names.join(", ")}.\n`
     + `Write: intro = an energetic welcome in 2 short sentences that greets the players with their real names (${names.join(", ")}) and names the real topic – no placeholders in the intro.\n`
     + `right = 8 different short one-liners (max 12 words) when {name} answered correctly.\nwrong = 8 when {name} answered wrong (kind, never mean).\n`
     + `allRight = 4 when everybody was right.\nnobody = 6 when nobody got it right.\nround = 4 to announce the next round about {cat} (mention {cat}).\n`
     + `Keep the placeholders {name} and {cat} literally. Family-friendly. Lines are read aloud, so no emojis.\n`
-    + `Answer only as JSON: {"intro":"…","right":["…"],"wrong":["…"],"allRight":["…"],"nobody":["…"],"round":["…"]}`,
+    + (custom ? `Also describe how your voice should sound: voice.pitch in semitones from -4 (deep) to 4 (high), voice.speed from 0.8 (slow) to 1.25 (fast), voice.lively from 0 (flat) to 1 (very lively), voice.wobble true only for a drunk or wobbly voice, voice.robot true only for a robot or machine.\n` : "")
+    + `Answer only as JSON: {"intro":"…","right":["…"],"wrong":["…"],"allRight":["…"],"nobody":["…"],"round":["…"]${custom ? ',"voice":{"pitch":0,"speed":1,"lively":0.6,"wobble":false,"robot":false}' : ""}}`,
     "You write short, funny, warm lines for a quiz show host. Answer only with JSON.", 25000, 30000);
   if (!d || typeof d !== "object") return null;
   const clean = (a) => (Array.isArray(a) ? a : []).map(x => String(x || "").replace(/[<>*_#]/g, "").trim()).filter(x => x && x.length < 160);
@@ -4854,6 +4921,7 @@ async function smPrep(c, G) {
   const topic = G.ev ? G.ev.cats[0] : c.category;
   const sm = { intro: smFill(String(d.intro || "").replace(/[<>*_#]/g, "").trim().slice(0, 300), { name: joinNames(names), cat: topic }) };
   ["right", "wrong", "allRight", "nobody", "round"].forEach(k => sm[k] = clean(d[k]));
+  sm.fx = smVoiceFx(c, d.voice);
   return sm;
 }
 function smPick(kind, v) {
@@ -4871,7 +4939,7 @@ function smFill(t, v) {
 }
 async function smSpeech(list) {
   const c = H.cfg, langEn = LANGS[LANG] ? LANGS[LANG].en : "English", age = AGE_EN[c.age] || AGE_EN.adults;
-  const d = await gemini(`You are the host of a party quiz show, speaking ${langEn} to ${age}. The game is over. Final scores: ${list.map(p => p.name + " " + p.score).join(", ")} (of ${H.G.qNo} questions).\n`
+  const d = await gemini(`You are the host of a party quiz show. Your character: ${smPersona(c)}. Stay in character. You speak ${langEn} to ${age}. The game is over. Final scores: ${list.map(p => p.name + " " + p.score).join(", ")} (of ${H.G.qNo} questions).\n`
     + `Write a short, warm and funny closing speech (3 to 4 sentences, max 70 words): crown the winner, give the others a friendly shout-out, thank everyone. Read aloud, so no emojis or markdown.\nAnswer only as JSON: {"speech":"…"}`,
     "You write warm, funny lines for a quiz show host. Answer only with JSON.", 20000, 25000);
   return String((d && d.speech) || "").replace(/[<>*_#]/g, "").trim().slice(0, 600);
@@ -4887,7 +4955,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-27g";
+const APP_VERSION = "2026-12-27h";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
