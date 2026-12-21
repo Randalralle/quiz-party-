@@ -425,7 +425,8 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .joinhero button.hico{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:#0e1433;color:var(--acc);display:grid;place-items:center;-webkit-tap-highlight-color:transparent}.joinhero button.hico:active{transform:scale(.94)}
 .joinhero .jrow{display:flex;gap:8px;align-items:stretch}
 .joinhero input{all:unset;box-sizing:border-box;flex:1 1 auto;min-width:0;height:50px;padding:0 14px;border-radius:14px;background:#fff;color:#0e1433;font:700 18px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:inset 0 0 0 2px rgba(14,20,51,.18)}
-.joinhero input::placeholder{color:#0e1433;opacity:.45;letter-spacing:0;font-weight:600;font-size:15px}.joinhero input:focus{box-shadow:inset 0 0 0 2.5px #0e1433}
+#joinCard input#homeCode,:root[data-mode=dark] #joinCard input#homeCode{background:#fff;color:#0e1433;-webkit-text-fill-color:#0e1433;caret-color:#0e1433;border:0;outline:none;width:auto;padding:0 14px;-webkit-appearance:none;appearance:none}
+.joinhero input::placeholder{color:#0e1433;-webkit-text-fill-color:rgba(14,20,51,.45);opacity:.45;letter-spacing:0;font-weight:600;font-size:15px}.joinhero input:focus{box-shadow:inset 0 0 0 2.5px #0e1433}
 .joinhero .jbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;height:50px;min-width:50px;padding:0 14px;border-radius:14px;background:#0e1433;color:var(--acc);display:grid;place-items:center;font-family:"Archivo Black",Archivo,sans-serif;font-size:17px;-webkit-tap-highlight-color:transparent}.joinhero .jbtn:active{transform:translateY(2px)}
 .joinhero .jbtn:focus-visible,.joinhero button.hico:focus-visible{outline:3px solid #0e1433;outline-offset:2px}
 .desk .joinhero:hover{transform:none;filter:none}
@@ -4672,7 +4673,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26y";
+const APP_VERSION = "2026-12-26z";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
