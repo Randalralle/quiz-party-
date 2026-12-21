@@ -433,7 +433,7 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .qk>button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;border-radius:18px;background:var(--card);color:var(--cink);font-weight:700;font-size:14px;text-align:center;box-shadow:0 10px 30px var(--shadow);-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .qk>button:active{transform:scale(.97)}
-.qk>button.on{box-shadow:inset 0 0 0 2px var(--selink),0 10px 30px var(--shadow)}
+
 .qk>button.hidden{display:none}
 .qk>button>i{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-style:normal}
 .qbadge{position:absolute;top:8px;right:10px;background:var(--ok);color:#fff;font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 7px;line-height:1.5}
@@ -4673,7 +4673,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26z";
+const APP_VERSION = "2026-12-27a";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
