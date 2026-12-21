@@ -2095,7 +2095,172 @@ function piperIds(ph, cfg) {
   if (open) out.push(EOS);
   return out;
 }
-function piperText(t) { return String(t).replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
+// ===== Vorlese-Text natürlicher machen (vor espeak) =====
+const ROM = { I: 1, V: 5, X: 10, L: 50 };
+function romVal(r) { let v = 0; for (let i = 0; i < r.length; i++) { const a = ROM[r[i]], b = ROM[r[i + 1]] || 0; v += a < b ? -a : a; } return v; }
+function romOk(r) { const v = romVal(r); if (v < 1 || v > 40) return 0; const t = [[40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]; let n = v, s = ""; for (const [k, x] of t) while (n >= k) { s += x; n -= k; } return s === r ? v : 0; }
+const ROM_RE = "(XL|X{0,3}(?:IX|IV|V?I{0,3}))";
+// Wörter, nach denen eine römische Zahl als Grundzahl gelesen wird (Teil II → Teil zwei)
+const ROM_CARD = /^(Teil|Band|Kapitel|Akt|Typ|Klasse|Phase|Stufe|Apollo|Saturn|Gemini|Vatikanum|Vaticanum|War|Part|Chapter|Act|Volume|Vol|Type|Class|Phase|Bowl|Rocky|Star|Wars|Episode|Rambo|Final|Fantasy|Super|Mark|Mk|Generation|Liga|League|Formel|Formula)$/;
+const FEM = /^(Elisabeth|Elizabeth|Katharina|Catherine|Maria|Mary|Victoria|Viktoria|Isabella|Isabel|Margarethe|Margaret|Margrethe|Johanna|Joanna|Anna|Anne|Christina|Kristina|Juliana|Wilhelmina|Beatrix|Elżbieta|Jadwiga)$/;
+// ---------- Deutsch ----------
+const DE_ONE = ["", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"];
+const DE_TEEN = ["zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"];
+const DE_TEN = ["", "", "zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"];
+const DE_MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+function deNum99(n) { if (n === 1) return "eins"; if (n < 10) return DE_ONE[n]; if (n < 20) return DE_TEEN[n - 10]; const o = n % 10; return (o ? DE_ONE[o] + "und" : "") + DE_TEN[Math.floor(n / 10)]; }
+function deYear(y) { const r = y % 100; return deNum99(Math.floor(y / 100)) + "hundert" + (r ? deNum99(r) : ""); }
+function deOrd(n) { const sp = { 1: "ers", 3: "drit", 7: "sieb", 8: "ach" }; return n < 20 ? (sp[n] || deNum99(n)) + "te" : deNum99(n) + "ste"; }
+const DE_PREP = /^(in|im|an|am|auf|aus|bei|beim|mit|nach|seit|von|vom|zu|zum|zur|vor|während|wegen|unter|über|hinter|neben|zwischen|ende|anfang|mitte|beginn|innerhalb|außerhalb|bis|gegen|um|für|durch|ab)$/i;
+const DE_DAT = /^(im|am|vom|zum|zur|beim|dem|den|des|einem|einen|eines|seinem|seinen|seines|ihrem|ihren|ihres)$/i;
+const DE_NOM = /^(der|die|das|eine|seine|ihre|meine|deine|unsere|eure|keine|jede|diese|ist|war|wird|wurde|sind|waren|gilt|heißt)$/i;
+const DE_ARTP = /^(der|die|das|eine|ein|einer)$/i;
+// Endung der Ordnungszahl aus den Wörtern davor raten: „der 1. Weltkrieg“ → erste, „im 1. Weltkrieg“ → ersten
+function deOrdEnd(before) {
+  if (!before.trim() || /[.!?:;"„“]\s*$/.test(before)) return "r";   // allein (z. B. als Antwort): „Dritter Oktober“
+  const w = before.trim().split(/\s+/).slice(-2), last = (w[1] ?? w[0] ?? "").replace(/[^\wäöüß]/gi, ""), prev = (w.length > 1 ? w[0] : "").replace(/[^\wäöüß]/gi, "");
+  if (DE_DAT.test(last)) return "n";
+  if (DE_NOM.test(last) && !DE_PREP.test(prev)) return "";
+  return "n";
+}
+const DE_ABBR = [
+  [/\bz\.\s?B\./g, "zum Beispiel"], [/\bd\.\s?h\./g, "das heißt"], [/\bu\.\s?a\./g, "unter anderem"], [/\bv\.\s?Chr\./g, "vor Christus"], [/\bn\.\s?Chr\./g, "nach Christus"],
+  [/\bv\.\s?u\.\s?Z\./g, "vor unserer Zeitrechnung"], [/\bca\./g, "circa"], [/\bNr\./g, "Nummer"], [/\bbzw\./g, "beziehungsweise"], [/\busw\./g, "und so weiter"], [/\betc\./g, "et cetera"],
+  [/\bJh(?:d|dt)?\.(?=\s|$|[,;:!?)])/g, "Jahrhundert"], [/\bJh(?:d|dt)?s\./g, "Jahrhunderts"], [/\bDr\./g, "Doktor"], [/\bProf\./g, "Professor"], [/\bSt\.(?=\s?[A-ZÄÖÜ])/g, "Sankt"],
+  [/\bevtl\./g, "eventuell"], [/\bggf\./g, "gegebenenfalls"], [/\binkl\./g, "inklusive"], [/\bmind\./g, "mindestens"], [/\bmax\./g, "maximal"], [/\bvgl\./g, "vergleiche"], [/\bsog\./g, "sogenannte"],
+  [/\b1\s?Mio\.?(?![\wäöü])/g, "eine Million"], [/\b1\s?Mrd\.?(?![\wäöü])/g, "eine Milliarde"], [/\bMio\.?(?![\wäöü])/g, "Millionen"], [/\bMrd\.?(?![\wäöü])/g, "Milliarden"], [/\bTsd\.?(?![\wäöü])/g, "Tausend"],
+  [/\bStd\.(?=\s|$)/g, "Stunden"], [/\bMin\.(?=\s|$)/g, "Minuten"], [/\bSek\.(?=\s|$)/g, "Sekunden"], [/\bgest\./g, "gestorben"], [/\bgeb\./g, "geboren"], [/\bjährl\./g, "jährlich"]
+];
+const DE_UNITS = [["km/h", "Kilometer pro Stunde"], ["km/s", "Kilometer pro Sekunde"], ["m/s", "Meter pro Sekunde"], ["km²", "Quadratkilometer"], ["m²", "Quadratmeter"], ["cm²", "Quadratzentimeter"], ["m³", "Kubikmeter"], ["cm³", "Kubikzentimeter"], ["km", "Kilometer"], ["cm", "Zentimeter"], ["mm", "Millimeter"], ["kg", "Kilogramm"], ["mg", "Milligramm"], ["ml", "Milliliter"], ["kWh", "Kilowattstunden"], ["kW", "Kilowatt"], ["MW", "Megawatt"], ["GHz", "Gigahertz"], ["MHz", "Megahertz"], ["kHz", "Kilohertz"], ["Hz", "Hertz"], ["GB", "Gigabyte"], ["MB", "Megabyte"], ["TB", "Terabyte"], ["°C", "Grad Celsius"], ["°F", "Grad Fahrenheit"], ["° C", "Grad Celsius"], ["°", "Grad"], ["ha", "Hektar"], ["m", "Meter"], ["g", "Gramm"], ["t", "Tonnen"], ["l", "Liter"], ["V", "Volt"], ["W", "Watt"]];
+function unitRe(list) { return new RegExp("(\\d)\\s?(" + list.map(u => u[0].replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("|") + ")(?![\\wäöüÄÖÜß²³])", "g"); }
+const DE_UNIT_RE = unitRe(DE_UNITS), DE_UNIT_MAP = Object.fromEntries(DE_UNITS);
+const DE_NOUNIT = /^\s*(?:Meter|Kilometer|Zentimeter|Millimeter|Kilogramm|Gramm|Tonnen|Liter|Euro|Dollar|€|\$|%|Prozent|Einwohner|Menschen|Stück|Grad|Seiten|Punkte|Kalorien|PS|Kilo|Uhr|Quadrat\w*|Kubik\w*|Hektar|Stunden|Sekunden|Minuten|Volt|Watt|Mal)\b/;
+const DE_STARTW = /^(Der|Die|Das|Den|Dem|Des|Es|Er|Sie|Wir|Ich|Du|Ihr|Wer|Was|Wie|Wo|Wann|Warum|Welche[rsnm]?|In|Im|Am|An|Und|Aber|Dann|Auch|Doch|Also|Dies\w*|Ein\w*|Man)$/;
+function deNorm(t) {
+  for (const [r, w] of DE_ABBR) t = t.replace(r, w);
+  // Uhrzeit 14:30 Uhr → 14 Uhr 30
+  t = t.replace(/\b(\d{1,2}):(\d\d)\s?Uhr\b/g, (m, h, mi) => h + " Uhr" + (+mi ? " " + (+mi) : ""));
+  // Minuszeichen vor Zahlen
+  t = t.replace(/(^|[\s(])[-−–](?=\d)/g, "$1minus ");
+  t = t.replace(DE_UNIT_RE, (m, d, u) => d + " " + DE_UNIT_MAP[u]);
+  // Datum 17.03.1987 → 17. März 1987
+  t = t.replace(/\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\b/g, (m, d, mo, y) => +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? `${+d}. ${DE_MON[+mo - 1]} ${y}` : m);
+  // Jahreszahlen 1100–1999 → neunzehnhundert…
+  t = t.replace(/(^|[^\d.,])(1[1-9]\d\d)(?!\d|[.,]\d)(er\b)?/g, (m, pre, y, er, off, all) => {
+    if (!er && DE_NOUNIT.test(all.slice(off + m.length))) return m;
+    return pre + deYear(+y) + (er ? "er" : "");
+  });
+  // Herrscher: Ludwig XIV. → Ludwig der Vierzehnte; Teil II → Teil zwei
+  t = t.replace(new RegExp("(^|[^\\wäöüß])([A-ZÄÖÜ][\\wäöüß]+) " + ROM_RE + "(\\.?)(?![\\wäöüß])", "g"), (m, pre, name, r, dot, off, all) => {
+    const v = r && romOk(r); if (!v) return m;
+    if (ROM_CARD.test(name)) return pre + name + " " + (v === 1 ? "eins" : deNum99(v)) + dot;
+    if (/^[IVX]$/.test(r) && !dot) return m;   // Malcolm X, Tag X
+    const before = all.slice(0, off + pre.length).trim().split(/\s+/).pop() || "";
+    const dat = /^(unter|von|mit|bei|nach|zu|seit|aus|vor)$/i.test(before);
+    const o = deOrd(v), O = o[0].toUpperCase() + o.slice(1);
+    const art = FEM.test(name) ? (dat ? "der" : "die") : (dat ? "dem" : "der");
+    return pre + name + " " + art + " " + O + (dat ? "n" : "");
+  });
+  // Tag + Monat: 17. März → siebzehnten März
+  t = t.replace(/(^|[^\d.,])(\d{1,2})\.\s?(Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b/g, (m, pre, d, mo, off, all) => {
+    d = +d; if (d < 1 || d > 31) return m;
+    return pre + deOrd(d) + deOrdEnd(all.slice(0, off + pre.length)) + " " + mo;
+  });
+  t = t.replace(/(^|[^\d.,])(\d)\.\s?(FC|FSV|SC|SV|VfB|VfL|TSV|FFC|BC|SSV|CfR)\b/g, (m, pre, d, c) => { const o = deOrd(+d); return pre + o[0].toUpperCase() + o.slice(1) + "r " + c; });
+  // Ordnungszahl vor Nomen: im 17. Jahrhundert → im siebzehnten Jahrhundert
+  t = t.replace(/(^|[^\d.,])(\d{1,2})\.\s([A-Za-zÄÖÜäöüß]+)/g, (m, pre, d, w, off, all) => {
+    d = +d; if (!d) return m;
+    const before = all.slice(0, off + pre.length), lastW = (before.trim().split(/\s+/).pop() || "").replace(/[^\wäöüß]/gi, "");
+    if (DE_STARTW.test(w)) return m;
+    const art = DE_DAT.test(lastW) || DE_ARTP.test(lastW) || DE_PREP.test(lastW);
+    if (!art && !/^[A-ZÄÖÜ]/.test(w)) return m;
+    return pre + deOrd(d) + deOrdEnd(before) + " " + w;
+  });
+  return t;
+}
+// ---------- Englisch ----------
+const EN_ABBR = [[/\bca\./g, "circa"], [/\bapprox\./g, "approximately"], [/\bvs\./g, "versus"], [/\betc\./g, "et cetera"], [/\bmln\b|\bmil\.(?=\s)/g, "million"], [/\bbn\b/g, "billion"]];
+const EN_UNITS = [["km/h", "kilometers per hour"], ["km/s", "kilometers per second"], ["m/s", "meters per second"], ["mph", "miles per hour"], ["km²", "square kilometers"], ["m²", "square meters"], ["m³", "cubic meters"], ["km", "kilometers"], ["cm", "centimeters"], ["mm", "millimeters"], ["kg", "kilograms"], ["mg", "milligrams"], ["ml", "milliliters"], ["kWh", "kilowatt hours"], ["kW", "kilowatts"], ["GHz", "gigahertz"], ["MHz", "megahertz"], ["GB", "gigabytes"], ["MB", "megabytes"], ["°C", "degrees Celsius"], ["°F", "degrees Fahrenheit"], ["°", "degrees"], ["ft", "feet"], ["lbs", "pounds"], ["lb", "pounds"], ["oz", "ounces"], ["ha", "hectares"], ["m", "meters"], ["g", "grams"], ["l", "liters"], ["L", "liters"]];
+const EN_UNIT_RE = unitRe(EN_UNITS), EN_UNIT_MAP = Object.fromEntries(EN_UNITS);
+const EN_NOUNIT = /^\s*(?:meters?|metres?|kilometers?|kilometres?|miles?|feet|kilograms?|grams?|tons?|tonnes?|liters?|litres?|people|inhabitants|pages|points|calories|horsepower|hp|degrees|square|cubic|hectares|pounds|ounces|dollars|euros|times|%)\b/i;
+function enNorm(t) {
+  for (const [r, w] of EN_ABBR) t = t.replace(r, w);
+  t = t.replace(EN_UNIT_RE, (m, d, u) => d + " " + EN_UNIT_MAP[u]);
+  t = t.replace(/(^|[\s(])[-−–](?=\d)/g, "$1minus ");
+  t = t.replace(/(^|[^\d.,$£€])(1[1-9])(\d\d)(?!\d|[.,]\d)(s\b)?/g, (m, pre, a, b, s, off, all) => {
+    if (!s && EN_NOUNIT.test(all.slice(off + m.length))) return m;
+    if (s && b[1] === "0") return pre + a + " " + ({ 0: "hundreds", 1: "tens", 2: "twenties", 3: "thirties", 4: "forties", 5: "fifties", 6: "sixties", 7: "seventies", 8: "eighties", 9: "nineties" })[b[0]];
+    return pre + a + " " + (b === "00" ? "hundred" : b[0] === "0" ? "oh " + b[1] : b) + (s || "");
+  });
+  // Louis XIV → Louis the 14th; World War II → World War 2
+  t = t.replace(new RegExp("(^|[^\\w])([A-Z][\\w]+) " + ROM_RE + "(?![\\w])", "g"), (m, pre, name, r) => {
+    const v = r && romOk(r); if (!v || /^[IVX]$/.test(r) && !/^(Pius|Leo|Gregory|Henry|Charles|Louis|Edward|George|William|Elizabeth|Richard|Philip|Frederick|Alfonso|Christian|Gustav|Pope|Paul|John|Benedict|Clement|Innocent|Urban|Boniface|Ramses|Amenhotep|Thutmose)$/.test(name)) return m;
+    if (ROM_CARD.test(name)) return pre + name + " " + v;
+    const sfx = v % 100 >= 11 && v % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[v % 10] || "th";
+    return pre + name + " the " + v + sfx;
+  });
+  return t;
+}
+// ---------- weitere Sprachen: Einheiten und Herrscher-Nummern ----------
+function plForm(n, frac) { if (frac) return 3; if (n === 1) return 0; const a = n % 10, b = n % 100; return a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2; }
+function ruForm(n, frac) { if (frac) return 3; const a = n % 10, b = n % 100; if (b >= 11 && b <= 14) return 2; if (a === 1) return 0; if (a >= 2 && a <= 4) return 1; return 2; }
+const XU = {
+  fr: { f: null, u: [["km/h", "kilomètres heure"], ["km²", "kilomètres carrés"], ["m²", "mètres carrés"], ["°C", "degrés Celsius"], ["°", "degrés"], ["km", "kilomètres"], ["cm", "centimètres"], ["mm", "millimètres"], ["kg", "kilos"], ["m", "mètres"]] },
+  es: { f: null, u: [["km/h", "kilómetros por hora"], ["km²", "kilómetros cuadrados"], ["m²", "metros cuadrados"], ["°C", "grados Celsius"], ["°", "grados"], ["km", "kilómetros"], ["cm", "centímetros"], ["mm", "milímetros"], ["kg", "kilos"], ["m", "metros"]] },
+  it: { f: null, u: [["km/h", "chilometri orari"], ["km²", "chilometri quadrati"], ["m²", "metri quadrati"], ["°C", "gradi Celsius"], ["°", "gradi"], ["km", "chilometri"], ["cm", "centimetri"], ["mm", "millimetri"], ["kg", "chili"], ["m", "metri"]] },
+  tr: { f: null, u: [["km/sa", "kilometre hızla"], ["km/h", "kilometre hızla"], ["km²", "kilometrekare"], ["m²", "metrekare"], ["°C", "derece"], ["°", "derece"], ["km", "kilometre"], ["cm", "santimetre"], ["mm", "milimetre"], ["kg", "kilogram"], ["m", "metre"]] },
+  pl: { f: plForm, u: [["km/h", ["kilometr na godzinę", "kilometry na godzinę", "kilometrów na godzinę", "kilometra na godzinę"]], ["km²", ["kilometr kwadratowy", "kilometry kwadratowe", "kilometrów kwadratowych", "kilometra kwadratowego"]], ["m²", ["metr kwadratowy", "metry kwadratowe", "metrów kwadratowych", "metra kwadratowego"]], ["°C", ["stopień Celsjusza", "stopnie Celsjusza", "stopni Celsjusza", "stopnia Celsjusza"]], ["°", ["stopień", "stopnie", "stopni", "stopnia"]], ["km", ["kilometr", "kilometry", "kilometrów", "kilometra"]], ["cm", ["centymetr", "centymetry", "centymetrów", "centymetra"]], ["mm", ["milimetr", "milimetry", "milimetrów", "milimetra"]], ["kg", ["kilogram", "kilogramy", "kilogramów", "kilograma"]], ["m", ["metr", "metry", "metrów", "metra"]]] },
+  ru: { f: ruForm, u: [["км/ч", ["километр в час", "километра в час", "километров в час", "километра в час"]], ["км/час", ["километр в час", "километра в час", "километров в час", "километра в час"]], ["км²", ["квадратный километр", "квадратных километра", "квадратных километров", "квадратного километра"]], ["м²", ["квадратный метр", "квадратных метра", "квадратных метров", "квадратного метра"]], ["°C", ["градус Цельсия", "градуса Цельсия", "градусов Цельсия", "градуса Цельсия"]], ["°С", ["градус Цельсия", "градуса Цельсия", "градусов Цельсия", "градуса Цельсия"]], ["°", ["градус", "градуса", "градусов", "градуса"]], ["км", ["километр", "километра", "километров", "километра"]], ["см", ["сантиметр", "сантиметра", "сантиметров", "сантиметра"]], ["мм", ["миллиметр", "миллиметра", "миллиметров", "миллиметра"]], ["кг", ["килограмм", "килограмма", "килограммов", "килограмма"]], ["м", ["метр", "метра", "метров", "метра"]]] }
+};
+for (const k in XU) { const x = XU[k]; x.map = Object.fromEntries(x.u); x.re = new RegExp("(\\d+)([.,]\\d+)?\\s?(" + x.u.map(u => u[0].replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("|") + ")(?![\\wäöüÄÖÜß²³\\u0400-\\u04FF])", "g"); }
+function xUnits(t, L) {
+  const x = XU[L]; if (!x) return t;
+  return t.replace(x.re, (m, n, fr, u, off, all) => {
+    const w = x.map[u], num = n + (fr || "");
+    if (L === "tr" && /hızla$/.test(w)) return (/saatte\s*$/i.test(all.slice(0, off)) ? "" : "saatte ") + num + " kilometre";
+    return num + " " + (Array.isArray(w) ? w[x.f(+n, !!fr)] : w);
+  });
+}
+const ES_ORD = ["", "primero", "segundo", "tercero", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo"];
+const PL_ORD = ["", "Pierwszy", "Drugi", "Trzeci", "Czwarty", "Piąty", "Szósty", "Siódmy", "Ósmy", "Dziewiąty", "Dziesiąty", "Jedenasty", "Dwunasty", "Trzynasty", "Czternasty", "Piętnasty", "Szesnasty", "Siedemnasty", "Osiemnasty", "Dziewiętnasty", "Dwudziesty"];
+const RU_ORD = ["", "Первый", "Второй", "Третий", "Четвёртый", "Пятый", "Шестой", "Седьмой", "Восьмой", "Девятый", "Десятый", "Одиннадцатый", "Двенадцатый", "Тринадцатый", "Четырнадцатый", "Пятнадцатый", "Шестнадцатый", "Семнадцатый", "Восемнадцатый", "Девятнадцатый", "Двадцатый"];
+const X_FEM = /^(Elżbieta|Katarzyna|Anna|Maria|Wiktoria|Jadwiga|Krystyna|Izabela|Małgorzata|Isabel|Isabelle|Élisabeth|Elisabeth|Catherine|Catalina|Juana|Jeanne|Marie|María|Victoria|Christine|Cristina|Екатерина|Елизавета|Анна|Мария|Виктория|Кристина)$/;
+function xRoman(t, L) {
+  if (!/^(fr|es|pl|ru)$/.test(L)) return t;
+  return t.replace(new RegExp("(^|[^\\wА-Яа-яЁё])([A-ZÀ-ÝŁŚŻŹĆŃÓА-ЯЁ][\\wà-ÿąćęłńóśźżА-Яа-яЁё]+) " + ROM_RE + "(?![\\wА-Яа-яЁё])", "g"), (m, pre, name, r) => {
+    const v = r && romOk(r); if (!v || r === "X" || r === "V") return m;   // Malcolm X
+    if (ROM_CARD.test(name)) return pre + name + " " + v;
+    const fem = X_FEM.test(name);
+    if (L === "fr") return pre + name + " " + (v === 1 ? (fem ? "première" : "premier") : v);
+    if (L === "es") return pre + name + " " + (v <= 10 ? (fem ? ES_ORD[v].replace(/o$/, "a").replace("primera", "primera") : ES_ORD[v]) : v);
+    if (L === "pl" && v <= 20) { let o = PL_ORD[v]; if (fem) o = v === 3 ? "Trzecia" : o.replace(/[yi]$/, "a"); else if (/a$/.test(name)) o = o.replace(/i$/, "iego").replace(/y$/, "ego"); return pre + name + " " + o; }
+    if (L === "ru" && v <= 20) { let o = RU_ORD[v]; if (fem) o = v === 3 ? "Третья" : o.replace(/(ый|ой)$/, "ая"); return pre + name + " " + o; }
+    return m;
+  });
+}
+// Jahrhunderte mit römischen Zahlen: XVIII век → восемнадцатый век, w XIX wieku → w dziewiętnastym wieku, XVIIIe siècle → dix-huitième siècle
+const FR_ORD = ["", "premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième", "onzième", "douzième", "treizième", "quatorzième", "quinzième", "seizième", "dix-septième", "dix-huitième", "dix-neuvième", "vingtième", "vingt et unième"];
+const PL_ORD2 = ["", "pierwszy", "drugi", "trzeci", "czwarty", "piąty", "szósty", "siódmy", "ósmy", "dziewiąty", "dziesiąty", "jedenasty", "dwunasty", "trzynasty", "czternasty", "piętnasty", "szesnasty", "siedemnasty", "osiemnasty", "dziewiętnasty", "dwudziesty", "dwudziesty pierwszy"];
+const RU_ORD2 = ["", "первый", "второй", "третий", "четвёртый", "пятый", "шестой", "седьмой", "восьмой", "девятый", "десятый", "одиннадцатый", "двенадцатый", "тринадцатый", "четырнадцатый", "пятнадцатый", "шестнадцатый", "семнадцатый", "восемнадцатый", "девятнадцатый", "двадцатый", "двадцать первый"];
+function ruCase(o, c) { // c: "nom" | "gen" | "prep" | "dat"
+  if (c === "nom") return o;
+  const parts = o.split(" "), last = parts.pop();
+  const stem = /третий$/.test(last) ? last.replace(/ий$/, "ь") : last.replace(/(ый|ой|ий)$/, "");
+  const soft = /третий$/.test(last);
+  const end = { gen: soft ? "его" : "ого", prep: soft ? "ем" : "ом", dat: soft ? "ему" : "ому" }[c];
+  return [...parts, stem + end].join(" ");
+}
+function plCase(o, c) { if (c === "nom") return o; const p = o.split(" "); return p.map(w => w.replace(/([yi])$/, c === "loc" ? (w.endsWith("i") ? "im" : "ym") : (w.endsWith("i") ? "iego" : "ego"))).join(" "); }
+function xCentury(t, L) {
+  const R = "(^|[^\\wА-Яа-яЁё])" + ROM_RE + "(?![\\wА-Яа-яЁё])";
+  if (L === "ru") t = t.replace(new RegExp(R + "(\\s+)(века|веке|веку|веков|век|столетие|столетия)(?![А-Яа-яЁё])", "g"), (m, b0, r, sp, w) => { const v = r && romOk(r); if (!v || v > 21) return m; const c = { "век": "nom", "века": "gen", "веке": "prep", "веку": "dat", "веков": "gen", "столетие": "nom", "столетия": "gen" }[w]; return b0 + ruCase(RU_ORD2[v], c) + sp + w; });
+  if (L === "pl") t = t.replace(new RegExp("(\\b(?:w|we)(?=\\s))?" + R + "(\\s+)(wieku|wieki|wiek|stulecie|stulecia)(?![\\wąćęłńóśźż])", "g"), (m, pre, b0, r, sp, w) => { const v = r && romOk(r); if (!v || v > 21) return m; const c = pre && w === "wieku" ? "loc" : (w === "wiek" || w === "stulecie" ? "nom" : "gen"); return (pre || "") + b0 + plCase(PL_ORD2[v], c) + sp + w; });
+  if (L === "fr") t = t.replace(/(^|[^\w])([IVXL]+|\d{1,2})(?:e|ème|è|er)(\s+)(siècle|siècles|millénaire)/g, (m, b0, r, sp, w) => { const v = /\d/.test(r) ? +r : romOk(r); if (!v || v > 21) return m; return b0 + FR_ORD[v] + sp + w; });
+  if (L === "de") t = t.replace(new RegExp(R + "\\.(\\s+)(Jahrhundert|Jahrhunderts|Jahrtausend|Jahrtausends)", "g"), (m, b0, r, sp, w) => { const v = r && romOk(r); return v ? b0 + v + "." + sp + w : m; });
+  return t;
+}
+function ttsNorm(t, voice) { t = String(t); voice = voice || ""; try { t = xCentury(t, voice.slice(0, 2)); if (/^de/.test(voice)) t = deNorm(t); else if (/^en/.test(voice)) t = enNorm(t); else { const L = voice.slice(0, 2); t = xRoman(xUnits(t, L), L); } } catch (e) {} return t; }
+function piperText(t, voice) { t = ttsNorm(t, voice); return t.replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
 // Piper würfelt sonst die Länge jedes Lauts neu (noise_w) – dann klingt dieselbe Ansage mal schneller, mal langsamer.
 // Mit 0 ist das Tempo immer gleich und folgt nur dem Regler.
 const PIPER_NOISE_W = 0;
@@ -2177,7 +2342,7 @@ async function piperSynth(text, v, speed, nw) {
       PW.sessId = v.id; PW.cfg = cfg;
     }
     const cfg = PW.cfg, inf = cfg.inference || {};
-    const ph = await pwCall({ t: "phon", text: piperText(text), lang: (cfg.espeak || {}).voice || "de" });
+    const ph = await pwCall({ t: "phon", text: piperText(text, (cfg.espeak || {}).voice || "de"), lang: (cfg.espeak || {}).voice || "de" });
     if (!ph.ids.length && !ph.phs.length) throw new Error(tr("voice.phonFail"));
     const ids = piperIds(ph, cfg);
     let sid = null;
@@ -2190,7 +2355,7 @@ async function piperSynth(text, v, speed, nw) {
 async function piperSynthMain(text, v, speed, nw) {
   await piperEnsure(v); await piperLibs(); await piperSession(v);
   const cfg = PIPER.cfg, inf = cfg.inference || {};
-  const ids = piperIds(await piperPhonemes(piperText(text), (cfg.espeak || {}).voice || "de"), cfg);
+  const ids = piperIds(await piperPhonemes(piperText(text, (cfg.espeak || {}).voice || "de"), (cfg.espeak || {}).voice || "de"), cfg);
   const big = (a) => BigInt64Array.from(a.map(x => BigInt(x)));
   const feeds = {
     input: new ort.Tensor("int64", big(ids), [1, ids.length]),
@@ -4673,7 +4838,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-27c";
+const APP_VERSION = "2026-12-27e";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
