@@ -420,8 +420,15 @@ input[type=range]{width:100%;accent-color:var(--hue);height:30px}
 .hero2 .htx{flex:1 1 auto;min-width:0}.hero2 .htx b{font-family:"Archivo Black",Archivo,sans-serif;font-size:22px;display:block;line-height:1.1}.hero2 .htx span{font-size:14px;line-height:1.35;display:block;opacity:.8;margin-top:3px}
 .hero2 .hchev{flex:0 0 auto;display:grid}
 [dir=rtl] .hero2 .hchev,[dir=rtl] .pick .chev{transform:scaleX(-1)}
-#joinCard .jhead{display:flex;gap:12px;align-items:center}#joinCard .jhead .hint{margin:2px 0 0}
-#joinCard .jhead .icbtn{flex:0 0 auto}
+.joinhero{cursor:auto;flex-direction:column;align-items:stretch}.joinhero:active{transform:none;box-shadow:0 6px 0 #c99a00,0 14px 30px rgba(0,0,0,.25)}
+.joinhero .jtop{display:flex;gap:14px;align-items:center}
+.joinhero button.hico{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:#0e1433;color:var(--acc);display:grid;place-items:center;-webkit-tap-highlight-color:transparent}.joinhero button.hico:active{transform:scale(.94)}
+.joinhero .jrow{display:flex;gap:8px;align-items:stretch}
+.joinhero input{all:unset;box-sizing:border-box;flex:1 1 auto;min-width:0;height:50px;padding:0 14px;border-radius:14px;background:#fff;color:#0e1433;font:700 18px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:inset 0 0 0 2px rgba(14,20,51,.18)}
+.joinhero input::placeholder{color:#0e1433;opacity:.45;letter-spacing:0;font-weight:600;font-size:15px}.joinhero input:focus{box-shadow:inset 0 0 0 2.5px #0e1433}
+.joinhero .jbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;height:50px;min-width:50px;padding:0 14px;border-radius:14px;background:#0e1433;color:var(--acc);display:grid;place-items:center;font-family:"Archivo Black",Archivo,sans-serif;font-size:17px;-webkit-tap-highlight-color:transparent}.joinhero .jbtn:active{transform:translateY(2px)}
+.joinhero .jbtn:focus-visible,.joinhero button.hico:focus-visible{outline:3px solid #0e1433;outline-offset:2px}
+.desk .joinhero:hover{transform:none;filter:none}
 .qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .qk>button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;border-radius:18px;background:var(--card);color:var(--cink);font-weight:700;font-size:14px;text-align:center;box-shadow:0 10px 30px var(--shadow);-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .qk>button:active{transform:scale(.97)}
@@ -733,6 +740,10 @@ html:not(.desk) #bStop{grid-column:1/-1}
     </div>
     
     <button class="hero2" id="bHost" type="button"><span class="hico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></span><span class="htx"><b data-i18n="ui.bHost">Quiz starten</b><span data-i18n="home.hostSub">Dein Handy stellt die Fragen</span></span><span class="hchev"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+    <div class="hero2 joinhero hidden" id="joinCard">
+      <div class="jtop"><button type="button" class="hico" id="bScanGo" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button><span class="htx"><b data-i18n="ui.t11">Mitspielen</b><span data-i18n="home.joinSub">Code vom anderen Handy eingeben oder QR-Code scannen</span></span></div>
+      <div class="jrow"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off"><button type="button" class="jbtn camb" id="bScan" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M13 13h1.5v1.5H13zM16 16h1v1h-1z"/></svg></button><button type="button" data-i18n="ui.bHomeJoin" class="jbtn go" id="bHomeJoin">Los</button></div>
+    </div>
     <div class="stage" aria-hidden="true">
       <div class="b" style="left:2%;top:30px;width:30%;height:120px;background:var(--a);transform:rotate(-7deg)">A</div>
       <div class="b" style="left:24%;top:4px;width:30%;height:120px;background:var(--b);transform:rotate(4deg)">B</div>
@@ -740,10 +751,6 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <div class="b" style="left:67%;top:10px;width:30%;height:120px;background:var(--d);transform:rotate(8deg)">D</div>
     </div>
     </div><div class="homeR">
-    <div class="card" id="joinCard">
-      <div class="jhead"><button type="button" class="icbtn" id="bScanGo" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button><div><h2 data-i18n="ui.t11">Mitspielen</h2><div class="hint" data-i18n="home.joinSub">Code vom anderen Handy eingeben oder QR-Code scannen</div></div></div>
-      <div class="row"><input data-i18n-ph="ui.homeCode.ph" type="text" id="homeCode" placeholder="Code, z. B. K7M2Q" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:2 1 0;min-width:0"><button type="button" class="btn small blue camb" id="bScan" data-i18n-aria="scan.btn" aria-label="QR-Code scannen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M13 13h1.5v1.5H13zM16 16h1v1h-1z"/></svg></button><button data-i18n="ui.bHomeJoin" class="btn blue small" id="bHomeJoin">Los</button></div>
-    </div>
     <div class="card hidden" id="lobbyCard" style="gap:8px">
       <div class="row" style="align-items:center;justify-content:space-between"><h2 class="ih" style="margin:0"><button type="button" class="icbtn" id="bPubGo" data-i18n-aria="rooms.own" aria-label="Selbst einen öffentlichen Raum anbieten"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button><span data-i18n="lobby.title">Offene Räume</span></h2><button class="btn small" id="bLobbyRefresh" type="button" style="flex:0 0 auto;width:auto;padding:6px 12px" aria-label="↻"><span class="rf">↻</span></button></div>
       <div id="lobbyList" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -4665,7 +4672,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26x";
+const APP_VERSION = "2026-12-26y";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
@@ -5362,6 +5369,7 @@ const HOW = { m: "host" };
 function howRender() {
   const ks = HOW.m === "join" ? ["home.j1", "home.j2", "home.j3"] : ["home.s1", "home.s2", "home.s3"];
   $("howSteps").innerHTML = ks.map((k, i) => `<div><span class="n">${i + 1}</span><span>${esc(tr(k))}</span></div>`).join("");
+  $("bHost").classList.toggle("hidden", HOW.m === "join"); $("joinCard").classList.toggle("hidden", HOW.m !== "join");
   document.querySelectorAll(".howtabs [data-how]").forEach(b => { const on = b.dataset.how === HOW.m; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
 }
 document.querySelectorAll(".howtabs [data-how]").forEach(b => b.onclick = () => { HOW.m = b.dataset.how; howRender(); });
