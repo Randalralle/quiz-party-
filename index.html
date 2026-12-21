@@ -436,6 +436,38 @@ details.card.fold{display:none}
 .desk .hero2 .htx b{font-size:26px}
 .desk .qk>button:hover{transform:translateY(-2px)}
 
+/* ===== Video-Anleitungen ===== */
+.tutsec{display:flex;flex-direction:column;gap:10px}
+.tuth{margin:0;font-size:1rem}
+.tutgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tutgrid button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--soft);color:var(--cink);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.tutgrid button:active{transform:scale(.97)}
+.tutgrid button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tutgrid .tth{position:relative;aspect-ratio:16/11;background:#0b0d14 center top/cover no-repeat}
+.tutgrid .tth i{position:absolute;left:8px;bottom:8px;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#0e1433;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.tutgrid .tth i svg{margin-left:2px}
+.tutgrid .tth em{position:absolute;right:8px;bottom:10px;font-style:normal;font-size:.72em;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:2px 7px;border-radius:8px}
+.tutgrid .ttx{display:flex;flex-direction:column;gap:2px;padding:9px 11px 11px}
+.tutgrid .ttx b{font-size:.92em;line-height:1.25}
+.tutgrid .ttx span{font-size:.76em;color:var(--mut);line-height:1.3}
+.tutlink{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
+.tutbox{position:fixed;inset:0;z-index:400;background:rgba(5,6,10,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.tutcard{background:var(--card);color:var(--cink);border-radius:22px;padding:14px;width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.tutcard.wide{width:min(560px,100%)}
+.tuthead{display:flex;align-items:center;gap:10px}.tuthead b{flex:1 1 auto;font-size:1.05em}
+.tutx{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--cink)}
+.tutvid{position:relative;border-radius:14px;overflow:hidden;background:#0b0d14;display:flex;justify-content:center;flex:0 1 auto;min-height:0}
+.tutvid video{display:block;width:100%;height:auto;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);object-fit:contain;cursor:pointer}
+.tutplay{all:unset;cursor:pointer;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#0e1433}
+.tutplay svg{background:var(--acc);border-radius:50%;padding:16px;box-sizing:content-box}
+.tutplay.hidden{display:none}
+.tutlbl{display:flex;justify-content:space-around;font-size:.8em;color:var(--mut);font-weight:700;margin-bottom:-4px}
+.tutcap{min-height:3.7em;display:flex;flex-direction:column;gap:8px}
+#tutCap{font-weight:700;font-size:1.02em;line-height:1.35}
+#tutCap.err{color:var(--bad)}
+.tutdots{display:flex;gap:5px}.tutdots i{height:4px;flex:1 1 0;border-radius:3px;background:var(--line);transition:background .3s}.tutdots i.on{background:var(--acc)}
+.desk .tutgrid{grid-template-columns:repeat(4,1fr)}
+
 /* ===== Quiz-Einrichtung (neu) ===== */
 .setview{display:flex;flex-direction:column;gap:14px}.setview.hidden{display:none}
 #sSetup .sq{font-size:30px;line-height:1.1;margin:4px 2px 0}
@@ -620,6 +652,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
   <!-- Alle Funktionen -->
   <section id="sInfo" class="card hidden">
     <h2 data-i18n="info.title">Das kann Quiz-Party</h2>
+    <div class="tutsec"><h3 class="tuth" data-i18n="tut.title">Video-Anleitungen</h3><div class="tutgrid" id="tutGrid"></div></div>
     <div id="infoList" class="infolist"></div>
     <div class="hint" data-i18n="info.foot">Einige Funktionen gehören zu Quiz-Party Pro.</div>
     <button class="btn go" id="bInfoDone" type="button" data-i18n="info.done">Fertig</button>
@@ -765,6 +798,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
               <h2 class="kwh2" data-i18n="kw.title">KI einrichten – einmalig, ca. 2 Minuten</h2>
               <div class="hint" data-i18n="kw2.intro">Damit die KI Fragen zu jedem Thema erfinden kann, brauchst du einen kostenlosen Zugangscode von Google. Dafür reicht ein Google-Konto.</div>
               <button type="button" class="btn go" id="bKwStart" data-i18n="kw2.start">Los geht's</button>
+              <button type="button" class="linkbtn tutlink" data-tut="ki"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span data-i18n="tut.watch">Video-Anleitung ansehen</span></button>
             </div>
             <div class="kwp" data-kws="2">
               <h2 class="kwh2" data-i18n="kw2.s2">Code bei Google kopieren</h2>
@@ -801,6 +835,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <div id="bankBox" class="hint"></div>
       <div id="ownBox" style="display:none;flex-direction:column;gap:10px">
         <div class="hint" data-i18n="own.hint">Dein eigenes Quiz, z. B. für einen Geburtstag: Schreib die Fragen selbst oder lass die KI sie erstellen.</div>
+        <button type="button" class="linkbtn tutlink" data-tut="own"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span data-i18n="tut.watch">Video-Anleitung ansehen</span></button>
         <div id="ownList" style="display:flex;flex-direction:column;gap:8px"></div>
         <button type="button" class="btn small blue" id="bOwnNew" data-i18n="own.new">+ Neues Quiz erstellen</button>
       </div>
@@ -884,6 +919,7 @@ html:not(.desk) #bStop{grid-column:1/-1}
       <h2 data-i18n="lan.title">Wie verbinden sich die Mitspieler?</h2>
       <div class="seg" id="lanSeg"></div>
       <div class="hint" id="lanHint"></div>
+      <button type="button" class="linkbtn tutlink" data-tut="android"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span data-i18n="tut.watch">Video-Anleitung ansehen</span></button>
       <details class="lanhelp hidden" id="lanHelpSetup"><summary data-i18n="lan.helpTitle">Anleitung: Spielen ohne Internet</summary><div class="lanhelpBody"></div></details>
     </div>
     <details class="card hidden" style="gap:8px" id="netBox">
@@ -1066,6 +1102,15 @@ html:not(.desk) #bStop{grid-column:1/-1}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="tutBox" class="tutbox hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+  <div class="tutcard">
+    <div class="tuthead"><b id="tutTitle"></b><button type="button" class="tutx" id="bTutClose" data-i18n-aria="tut.close" aria-label="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="tutlbl hidden" id="tutLbl"><span data-i18n="tut.left">Dein Handy</span><span data-i18n="tut.right">Mitspieler</span></div>
+    <div class="tutvid"><video id="tutVid" playsinline muted preload="auto"></video><button type="button" class="tutplay hidden" id="tutPlay" aria-label="Play"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>
+    <div class="tutcap"><div class="tutdots" id="tutDots"></div><div id="tutCap" aria-live="polite"></div></div>
+    <div class="row"><button type="button" class="btn small" id="bTutReplay" data-i18n="tut.replay" style="flex:0 0 auto;width:auto;padding:8px 18px">Nochmal</button><button type="button" class="btn go small" id="bTutDone" data-i18n="tut.close" style="flex:1 1 auto">Schließen</button></div>
+  </div>
+</div>
 <button data-i18n="ui.audioBanner" id="audioBanner" class="btn go hidden" style="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10">Ton ist pausiert – hier tippen</button>
 
 <script>
@@ -1303,6 +1348,9 @@ Object.entries({"de":{"pick.title":"Was möchtest du spielen?","pick.sub":"Du ka
 // i18n:banktag
 Object.entries({"de": {"pick.bankTag2": "Ohne Einrichtung"}, "en": {"pick.bankTag2": "No setup needed"}, "pl": {"pick.bankTag2": "Bez konfiguracji"}, "ru": {"pick.bankTag2": "Без настройки"}, "es": {"pick.bankTag2": "Sin configurar"}, "fr": {"pick.bankTag2": "Sans réglage"}, "it": {"pick.bankTag2": "Senza configurazione"}, "tr": {"pick.bankTag2": "Kurulum gerekmez"}, "ar": {"pick.bankTag2": "بلا إعداد"}, "zh": {"pick.bankTag2": "无需设置"}, "ja": {"pick.bankTag2": "設定不要"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // /i18n:banktag
+// i18n:tut
+Object.entries({"de":{"tut.title":"Video-Anleitungen","tut.ki":"KI einrichten","tut.kiSub":"Code von Google holen – einmalig","tut.inv":"Spiel starten & einladen","tut.invSub":"Raum öffnen, die anderen scannen den QR-Code","tut.own":"Eigenes Quiz erstellen","tut.ownSub":"Für Geburtstag, Feier oder Verein","tut.and":"Ohne Internet spielen","tut.andSub":"Mit Hotspot – nur in der Android-App","tut.ki.1":"Tippe auf „Quiz starten“ und dann auf „Eigenes Thema“","tut.ki.2":"Der Assistent erklärt dir alles – tippe auf „Los geht's“","tut.ki.3":"Bei Google den Code erstellen und auf das Kopier-Symbol tippen","tut.ki.4":"Zurück in der App wird der kopierte Code automatisch erkannt","tut.ki.5":"„Übernehmen“ – der Code wird geprüft und gespeichert","tut.ki.6":"Fertig! Jetzt ein beliebiges Thema eingeben","tut.inv.1":"Tippe auf „Quiz starten“","tut.inv.2":"„Sofort loslegen“: Anlass wählen und „Raum öffnen“","tut.inv.3":"Dein Handy zeigt einen QR-Code und den Raumcode","tut.inv.4":"Die anderen scannen den QR-Code – oder tippen den Code ein","tut.inv.5":"Alle da? Dann auf „Quiz starten“ tippen","tut.inv.6":"Jeder antwortet auf seinem eigenen Handy","tut.own.1":"„Quiz starten“ → „Mein eigenes Quiz“ → „Neues Quiz erstellen“","tut.own.2":"Gib deinem Quiz einen Namen","tut.own.3":"Stichpunkte schreiben – die KI macht Fragen daraus (Pro)","tut.own.4":"Fragen prüfen, ändern oder selbst welche schreiben","tut.own.5":"Speichern – dein Quiz ist bereit","tut.and.1":"Nur in der Android-App: Schalte zuerst den mobilen Hotspot ein","tut.and.2":"Unter „Weitere Einstellungen“ → „Ohne Internet“ wählen","tut.and.3":"Hotspot-Name und Passwort eintragen (freiwillig)","tut.and.4":"Die anderen scannen zuerst den WLAN-Code, dann den Spiel-Code","tut.and.5":"Gespielt wird ganz ohne Internet","tut.close":"Schließen","tut.replay":"Nochmal","tut.fail":"Das Video konnte nicht geladen werden. Bitte mit dem Internet verbinden.","tut.left":"Dein Handy","tut.right":"Mitspieler","tut.sec":"{n} Sek.","tut.watch":"Video-Anleitung ansehen"},"en":{"tut.title":"Video guides","tut.ki":"Set up the AI","tut.kiSub":"Get a code from Google – once","tut.inv":"Start a game & invite","tut.invSub":"Open a room, the others scan the QR code","tut.own":"Create your own quiz","tut.ownSub":"For a birthday, party or club","tut.and":"Play without internet","tut.andSub":"With a hotspot – Android app only","tut.ki.1":"Tap “Start a quiz” and then “Your own topic”","tut.ki.2":"The assistant explains everything – tap “Let's go”","tut.ki.3":"Create the code at Google and tap the copy icon","tut.ki.4":"Back in the app, the copied code is detected automatically","tut.ki.5":"“Use it” – the code is checked and saved","tut.ki.6":"Done! Now type in any topic","tut.inv.1":"Tap “Start a quiz”","tut.inv.2":"“Start right away”: pick an occasion and “Open room”","tut.inv.3":"Your phone shows a QR code and the room code","tut.inv.4":"The others scan the QR code – or type in the code","tut.inv.5":"Everyone here? Then tap “Start quiz”","tut.inv.6":"Everyone answers on their own phone","tut.own.1":"“Start a quiz” → “My own quiz” → “Create new quiz”","tut.own.2":"Give your quiz a name","tut.own.3":"Write a few notes – the AI turns them into questions (Pro)","tut.own.4":"Check or change the questions, or write your own","tut.own.5":"Save – your quiz is ready","tut.and.1":"Android app only: first turn on the mobile hotspot","tut.and.2":"Under “More settings” choose “Without internet”","tut.and.3":"Enter the hotspot name and password (optional)","tut.and.4":"The others first scan the Wi-Fi code, then the game code","tut.and.5":"The game runs entirely without internet","tut.close":"Close","tut.replay":"Replay","tut.fail":"The video could not be loaded. Please connect to the internet.","tut.left":"Your phone","tut.right":"Player","tut.sec":"{n} sec","tut.watch":"Watch the video guide"},"pl":{"tut.title":"Poradniki wideo","tut.ki":"Konfiguracja AI","tut.kiSub":"Kod z Google – jednorazowo","tut.inv":"Rozpocznij grę i zaproś","tut.invSub":"Otwórz pokój, inni skanują kod QR","tut.own":"Własny quiz","tut.ownSub":"Na urodziny, imprezę lub do klubu","tut.and":"Gra bez internetu","tut.andSub":"Przez hotspot – tylko w aplikacji na Androida","tut.ki.1":"Stuknij „Rozpocznij quiz”, a potem „Własny temat”","tut.ki.2":"Asystent wszystko wyjaśni – stuknij „Zaczynamy”","tut.ki.3":"W Google utwórz kod i stuknij ikonę kopiowania","tut.ki.4":"Po powrocie do aplikacji skopiowany kod zostanie rozpoznany","tut.ki.5":"„Użyj” – kod zostanie sprawdzony i zapisany","tut.ki.6":"Gotowe! Teraz wpisz dowolny temat","tut.inv.1":"Stuknij „Rozpocznij quiz”","tut.inv.2":"„Graj od razu”: wybierz okazję i „Otwórz pokój”","tut.inv.3":"Twój telefon pokazuje kod QR i kod pokoju","tut.inv.4":"Inni skanują kod QR – albo wpisują kod","tut.inv.5":"Wszyscy są? Stuknij „Rozpocznij quiz”","tut.inv.6":"Każdy odpowiada na swoim telefonie","tut.own.1":"„Rozpocznij quiz” → „Mój własny quiz” → „Utwórz nowy quiz”","tut.own.2":"Nadaj quizowi nazwę","tut.own.3":"Wpisz kilka haseł – AI zrobi z nich pytania (Pro)","tut.own.4":"Sprawdź lub zmień pytania albo napisz własne","tut.own.5":"Zapisz – quiz jest gotowy","tut.and.1":"Tylko w aplikacji na Androida: najpierw włącz hotspot","tut.and.2":"W „Więcej ustawień” wybierz „Bez internetu”","tut.and.3":"Wpisz nazwę i hasło hotspotu (opcjonalnie)","tut.and.4":"Inni najpierw skanują kod Wi-Fi, potem kod gry","tut.and.5":"Gra działa całkowicie bez internetu","tut.close":"Zamknij","tut.replay":"Jeszcze raz","tut.fail":"Nie udało się wczytać wideo. Połącz się z internetem.","tut.left":"Twój telefon","tut.right":"Gracz","tut.sec":"{n} s","tut.watch":"Obejrzyj poradnik wideo"},"ru":{"tut.title":"Видеоинструкции","tut.ki":"Настроить ИИ","tut.kiSub":"Получить код Google – один раз","tut.inv":"Начать игру и пригласить","tut.invSub":"Открой комнату, другие сканируют QR-код","tut.own":"Своя викторина","tut.ownSub":"Для дня рождения, праздника или клуба","tut.and":"Играть без интернета","tut.andSub":"Через точку доступа – только в приложении для Android","tut.ki.1":"Нажми «Начать викторину», затем «Своя тема»","tut.ki.2":"Помощник всё объяснит – нажми «Поехали»","tut.ki.3":"В Google создай код и нажми на значок копирования","tut.ki.4":"В приложении скопированный код распознаётся автоматически","tut.ki.5":"«Использовать» – код проверяется и сохраняется","tut.ki.6":"Готово! Теперь введи любую тему","tut.inv.1":"Нажми «Начать викторину»","tut.inv.2":"«Начать сразу»: выбери повод и «Открыть комнату»","tut.inv.3":"Твой телефон показывает QR-код и код комнаты","tut.inv.4":"Другие сканируют QR-код – или вводят код","tut.inv.5":"Все на месте? Нажми «Начать викторину»","tut.inv.6":"Каждый отвечает на своём телефоне","tut.own.1":"«Начать викторину» → «Моя викторина» → «Создать новый квиз»","tut.own.2":"Дай викторине название","tut.own.3":"Напиши пару фактов – ИИ сделает из них вопросы (Pro)","tut.own.4":"Проверь, измени вопросы или напиши свои","tut.own.5":"Сохрани – викторина готова","tut.and.1":"Только в приложении для Android: сначала включи точку доступа","tut.and.2":"В «Других настройках» выбери «Без интернета»","tut.and.3":"Введи имя и пароль точки доступа (по желанию)","tut.and.4":"Другие сначала сканируют код Wi-Fi, затем код игры","tut.and.5":"Игра идёт совсем без интернета","tut.close":"Закрыть","tut.replay":"Ещё раз","tut.fail":"Не удалось загрузить видео. Подключись к интернету.","tut.left":"Твой телефон","tut.right":"Игрок","tut.sec":"{n} с","tut.watch":"Смотреть видеоинструкцию"},"es":{"tut.title":"Videotutoriales","tut.ki":"Configurar la IA","tut.kiSub":"Obtener un código de Google – una vez","tut.inv":"Empezar y invitar","tut.invSub":"Abre una sala, los demás escanean el QR","tut.own":"Crear tu propio quiz","tut.ownSub":"Para un cumpleaños, fiesta o club","tut.and":"Jugar sin internet","tut.andSub":"Con punto de acceso – solo en la app de Android","tut.ki.1":"Toca «Empezar quiz» y luego «Tema propio»","tut.ki.2":"El asistente te lo explica todo – toca «Vamos»","tut.ki.3":"En Google crea el código y toca el icono de copiar","tut.ki.4":"De vuelta en la app, el código copiado se detecta solo","tut.ki.5":"«Usar» – el código se comprueba y se guarda","tut.ki.6":"¡Listo! Escribe cualquier tema","tut.inv.1":"Toca «Empezar quiz»","tut.inv.2":"«Empezar ya»: elige la ocasión y «Abrir sala»","tut.inv.3":"Tu móvil muestra un código QR y el código de sala","tut.inv.4":"Los demás escanean el QR – o escriben el código","tut.inv.5":"¿Están todos? Toca «Empezar quiz»","tut.inv.6":"Cada uno responde en su propio móvil","tut.own.1":"«Empezar quiz» → «Mi propio quiz» → «Crear quiz nuevo»","tut.own.2":"Ponle nombre a tu quiz","tut.own.3":"Escribe unas notas – la IA crea las preguntas (Pro)","tut.own.4":"Revisa o cambia las preguntas, o escribe las tuyas","tut.own.5":"Guarda – tu quiz está listo","tut.and.1":"Solo en la app de Android: primero activa el punto de acceso","tut.and.2":"En «Más ajustes» elige «Sin internet»","tut.and.3":"Escribe nombre y contraseña del punto de acceso (opcional)","tut.and.4":"Los demás escanean primero el código wifi y luego el del juego","tut.and.5":"Se juega totalmente sin internet","tut.close":"Cerrar","tut.replay":"Repetir","tut.fail":"No se pudo cargar el vídeo. Conéctate a internet.","tut.left":"Tu móvil","tut.right":"Jugador","tut.sec":"{n} s","tut.watch":"Ver el videotutorial"},"fr":{"tut.title":"Tutoriels vidéo","tut.ki":"Configurer l'IA","tut.kiSub":"Obtenir un code Google – une seule fois","tut.inv":"Lancer une partie et inviter","tut.invSub":"Ouvre une salle, les autres scannent le QR code","tut.own":"Créer ton propre quiz","tut.ownSub":"Pour un anniversaire, une fête ou un club","tut.and":"Jouer sans internet","tut.andSub":"Avec un point d'accès – appli Android uniquement","tut.ki.1":"Touche « Lancer un quiz » puis « Thème au choix »","tut.ki.2":"L'assistant t'explique tout – touche « C'est parti »","tut.ki.3":"Chez Google, crée le code et touche l'icône de copie","tut.ki.4":"De retour dans l'appli, le code copié est détecté tout seul","tut.ki.5":"« Utiliser » – le code est vérifié et enregistré","tut.ki.6":"C'est fait ! Saisis maintenant n'importe quel thème","tut.inv.1":"Touche « Lancer un quiz »","tut.inv.2":"« Jouer tout de suite » : choisis l'occasion et « Ouvrir la salle »","tut.inv.3":"Ton téléphone affiche un QR code et le code de la salle","tut.inv.4":"Les autres scannent le QR code – ou tapent le code","tut.inv.5":"Tout le monde est là ? Touche « Lancer le quiz »","tut.inv.6":"Chacun répond sur son propre téléphone","tut.own.1":"« Lancer un quiz » → « Mon propre quiz » → « Créer un nouveau quiz »","tut.own.2":"Donne un nom à ton quiz","tut.own.3":"Écris quelques notes – l'IA en fait des questions (Pro)","tut.own.4":"Vérifie ou modifie les questions, ou écris les tiennes","tut.own.5":"Enregistre – ton quiz est prêt","tut.and.1":"Appli Android uniquement : active d'abord le point d'accès","tut.and.2":"Dans « Plus de réglages », choisis « Sans internet »","tut.and.3":"Saisis le nom et le mot de passe du point d'accès (facultatif)","tut.and.4":"Les autres scannent d'abord le code Wi-Fi, puis le code du jeu","tut.and.5":"La partie se joue entièrement sans internet","tut.close":"Fermer","tut.replay":"Revoir","tut.fail":"Impossible de charger la vidéo. Connecte-toi à internet.","tut.left":"Ton téléphone","tut.right":"Joueur","tut.sec":"{n} s","tut.watch":"Voir le tutoriel vidéo"},"it":{"tut.title":"Video guide","tut.ki":"Configurare l'IA","tut.kiSub":"Ottieni un codice da Google – una volta","tut.inv":"Avvia e invita","tut.invSub":"Apri una stanza, gli altri scansionano il QR","tut.own":"Crea il tuo quiz","tut.ownSub":"Per compleanni, feste o club","tut.and":"Giocare senza internet","tut.andSub":"Con hotspot – solo nell'app Android","tut.ki.1":"Tocca «Avvia un quiz» e poi «Tema a scelta»","tut.ki.2":"L'assistente ti spiega tutto – tocca «Iniziamo»","tut.ki.3":"Su Google crea il codice e tocca l'icona di copia","tut.ki.4":"Tornando nell'app, il codice copiato viene riconosciuto","tut.ki.5":"«Usa» – il codice viene verificato e salvato","tut.ki.6":"Fatto! Ora scrivi un tema qualsiasi","tut.inv.1":"Tocca «Avvia un quiz»","tut.inv.2":"«Inizia subito»: scegli l'occasione e «Apri la stanza»","tut.inv.3":"Il tuo telefono mostra un QR e il codice della stanza","tut.inv.4":"Gli altri scansionano il QR – o digitano il codice","tut.inv.5":"Ci sono tutti? Tocca «Avvia quiz»","tut.inv.6":"Ognuno risponde sul proprio telefono","tut.own.1":"«Avvia un quiz» → «Il mio quiz» → «Crea nuovo quiz»","tut.own.2":"Dai un nome al tuo quiz","tut.own.3":"Scrivi qualche appunto – l'IA crea le domande (Pro)","tut.own.4":"Controlla o modifica le domande, o scrivine di tue","tut.own.5":"Salva – il tuo quiz è pronto","tut.and.1":"Solo nell'app Android: prima attiva l'hotspot","tut.and.2":"In «Altre impostazioni» scegli «Senza internet»","tut.and.3":"Inserisci nome e password dell'hotspot (facoltativo)","tut.and.4":"Gli altri scansionano prima il codice Wi-Fi, poi quello del gioco","tut.and.5":"Si gioca completamente senza internet","tut.close":"Chiudi","tut.replay":"Rivedi","tut.fail":"Impossibile caricare il video. Connettiti a internet.","tut.left":"Il tuo telefono","tut.right":"Giocatore","tut.sec":"{n} s","tut.watch":"Guarda la video guida"},"tr":{"tut.title":"Video anlatımlar","tut.ki":"Yapay zekâyı kur","tut.kiSub":"Google'dan kod al – bir kez","tut.inv":"Oyunu başlat ve davet et","tut.invSub":"Oda aç, diğerleri QR kodu tarasın","tut.own":"Kendi bilgi yarışmanı oluştur","tut.ownSub":"Doğum günü, parti veya kulüp için","tut.and":"İnternetsiz oyna","tut.andSub":"Hotspot ile – yalnızca Android uygulamasında","tut.ki.1":"“Yarışma başlat”a, sonra “Kendi konun”a dokun","tut.ki.2":"Asistan her şeyi anlatır – “Başlayalım”a dokun","tut.ki.3":"Google'da kodu oluştur ve kopyala simgesine dokun","tut.ki.4":"Uygulamaya dönünce kopyalanan kod otomatik tanınır","tut.ki.5":"“Kullan” – kod kontrol edilip kaydedilir","tut.ki.6":"Tamam! Şimdi istediğin konuyu yaz","tut.inv.1":"“Yarışma başlat”a dokun","tut.inv.2":"“Hemen başla”: durumu seç ve “Odayı aç”","tut.inv.3":"Telefonun bir QR kod ve oda kodu gösterir","tut.inv.4":"Diğerleri QR kodu tarar – ya da kodu yazar","tut.inv.5":"Herkes geldi mi? “Yarışmayı başlat”a dokun","tut.inv.6":"Herkes kendi telefonunda cevaplar","tut.own.1":"“Yarışma başlat” → “Kendi yarışmam” → “Yeni quiz oluştur”","tut.own.2":"Yarışmana bir ad ver","tut.own.3":"Birkaç not yaz – yapay zekâ sorulara dönüştürür (Pro)","tut.own.4":"Soruları kontrol et, değiştir ya da kendin yaz","tut.own.5":"Kaydet – yarışman hazır","tut.and.1":"Yalnızca Android uygulamasında: önce mobil hotspot'u aç","tut.and.2":"“Diğer ayarlar”da “İnternetsiz”i seç","tut.and.3":"Hotspot adı ve şifresini gir (isteğe bağlı)","tut.and.4":"Diğerleri önce Wi-Fi kodunu, sonra oyun kodunu tarar","tut.and.5":"Oyun tamamen internetsiz oynanır","tut.close":"Kapat","tut.replay":"Tekrar","tut.fail":"Video yüklenemedi. Lütfen internete bağlan.","tut.left":"Senin telefonun","tut.right":"Oyuncu","tut.sec":"{n} sn","tut.watch":"Video anlatımı izle"},"ar":{"tut.title":"شروحات بالفيديو","tut.ki":"إعداد الذكاء الاصطناعي","tut.kiSub":"احصل على رمز من Google – مرة واحدة","tut.inv":"ابدأ اللعب وادعُ الآخرين","tut.invSub":"افتح غرفة، والآخرون يمسحون رمز QR","tut.own":"أنشئ مسابقتك الخاصة","tut.ownSub":"لعيد ميلاد أو حفلة أو نادٍ","tut.and":"العب دون إنترنت","tut.andSub":"عبر نقطة اتصال – في تطبيق أندرويد فقط","tut.ki.1":"اضغط «ابدأ مسابقة» ثم «موضوعك الخاص»","tut.ki.2":"المساعد يشرح لك كل شيء – اضغط «هيا بنا»","tut.ki.3":"أنشئ الرمز في Google واضغط على أيقونة النسخ","tut.ki.4":"عند العودة إلى التطبيق يُكتشف الرمز المنسوخ تلقائيًا","tut.ki.5":"«استخدام» – يُفحص الرمز ويُحفظ","tut.ki.6":"تم! اكتب الآن أي موضوع","tut.inv.1":"اضغط «ابدأ مسابقة»","tut.inv.2":"«ابدأ فورًا»: اختر المناسبة ثم «فتح الغرفة»","tut.inv.3":"يعرض هاتفك رمز QR ورمز الغرفة","tut.inv.4":"يمسح الآخرون رمز QR – أو يكتبون الرمز","tut.inv.5":"الجميع هنا؟ اضغط «بدء المسابقة»","tut.inv.6":"كل واحد يجيب على هاتفه","tut.own.1":"«ابدأ مسابقة» ← «مسابقتي الخاصة» ← «إنشاء اختبار جديد»","tut.own.2":"أعطِ مسابقتك اسمًا","tut.own.3":"اكتب بعض الملاحظات – يحوّلها الذكاء الاصطناعي إلى أسئلة (Pro)","tut.own.4":"راجع الأسئلة أو عدّلها أو اكتب أسئلتك","tut.own.5":"احفظ – مسابقتك جاهزة","tut.and.1":"في تطبيق أندرويد فقط: شغّل نقطة الاتصال أولًا","tut.and.2":"من «إعدادات أخرى» اختر «بدون إنترنت»","tut.and.3":"أدخل اسم نقطة الاتصال وكلمة المرور (اختياري)","tut.and.4":"يمسح الآخرون رمز الواي فاي أولًا ثم رمز اللعبة","tut.and.5":"اللعب يتم بالكامل دون إنترنت","tut.close":"إغلاق","tut.replay":"إعادة","tut.fail":"تعذّر تحميل الفيديو. يُرجى الاتصال بالإنترنت.","tut.left":"هاتفك","tut.right":"لاعب","tut.sec":"{n} ث","tut.watch":"شاهد الشرح بالفيديو"},"zh":{"tut.title":"视频教程","tut.ki":"设置 AI","tut.kiSub":"从 Google 获取代码——只需一次","tut.inv":"开始游戏并邀请","tut.invSub":"开房间，其他人扫描二维码","tut.own":"创建自己的问答","tut.ownSub":"生日、聚会或俱乐部都适用","tut.and":"无网络游戏","tut.andSub":"通过热点——仅限安卓应用","tut.ki.1":"点“开始问答”，再点“自定主题”","tut.ki.2":"助手会讲清一切——点“开始”","tut.ki.3":"在 Google 创建代码并点复制图标","tut.ki.4":"回到应用后，复制的代码会自动识别","tut.ki.5":"点“使用”——代码会被检查并保存","tut.ki.6":"完成！现在输入任意主题","tut.inv.1":"点“开始问答”","tut.inv.2":"“马上开始”：选场合，再点“开房间”","tut.inv.3":"你的手机显示二维码和房间码","tut.inv.4":"其他人扫描二维码——或输入房间码","tut.inv.5":"人都到了？点“开始问答”","tut.inv.6":"每个人在自己的手机上作答","tut.own.1":"“开始问答”→“我自己的问答”→“创建新测验”","tut.own.2":"给你的问答起个名字","tut.own.3":"写几条要点——AI 会变成题目（Pro）","tut.own.4":"检查或修改题目，也可以自己写","tut.own.5":"保存——问答准备好了","tut.and.1":"仅限安卓应用：先打开手机热点","tut.and.2":"在“更多设置”中选择“无需互联网”","tut.and.3":"填写热点名称和密码（可选）","tut.and.4":"其他人先扫 Wi-Fi 码，再扫游戏码","tut.and.5":"全程无需网络","tut.close":"关闭","tut.replay":"重播","tut.fail":"视频无法加载。请连接网络。","tut.left":"你的手机","tut.right":"玩家","tut.sec":"{n} 秒","tut.watch":"观看视频教程"},"ja":{"tut.title":"動画ガイド","tut.ki":"AI を設定","tut.kiSub":"Google でコードを取得（1回だけ）","tut.inv":"ゲームを始めて招待","tut.invSub":"ルームを開き、みんなが QR コードを読み取る","tut.own":"自分のクイズを作る","tut.ownSub":"誕生日・パーティー・サークルに","tut.and":"インターネットなしで遊ぶ","tut.andSub":"テザリングで――Android アプリのみ","tut.ki.1":"「クイズを始める」→「好きなテーマ」をタップ","tut.ki.2":"アシスタントが案内します――「はじめる」をタップ","tut.ki.3":"Google でコードを作り、コピーアイコンをタップ","tut.ki.4":"アプリに戻るとコピーしたコードを自動で認識","tut.ki.5":"「使う」――コードを確認して保存","tut.ki.6":"完了！好きなテーマを入力しよう","tut.inv.1":"「クイズを始める」をタップ","tut.inv.2":"「すぐに始める」：場面を選んで「ルームを開く」","tut.inv.3":"あなたのスマホに QR コードとルームコードが表示されます","tut.inv.4":"みんなは QR コードを読み取るか、コードを入力","tut.inv.5":"全員そろった？「クイズ開始」をタップ","tut.inv.6":"みんな自分のスマホで回答","tut.own.1":"「クイズを始める」→「自分のクイズ」→「新しいクイズを作成」","tut.own.2":"クイズに名前をつけよう","tut.own.3":"メモを書くと AI が問題にします（Pro）","tut.own.4":"問題を確認・修正、または自分で作成","tut.own.5":"保存すれば準備完了","tut.and.1":"Android アプリのみ：まずテザリングをオン","tut.and.2":"「その他の設定」で「インターネットなし」を選択","tut.and.3":"テザリング名とパスワードを入力（任意）","tut.and.4":"みんなは Wi-Fi コード、次にゲームコードを読み取る","tut.and.5":"インターネットなしで遊べます","tut.close":"閉じる","tut.replay":"もう一度","tut.fail":"動画を読み込めませんでした。インターネットに接続してください。","tut.left":"あなたのスマホ","tut.right":"プレイヤー","tut.sec":"{n} 秒","tut.watch":"動画ガイドを見る"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// /i18n:tut
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -1695,10 +1743,62 @@ const INFO_IC = [
   '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>'
 ];
 function renderInfo() {
+  tutRender();
   $("infoList").innerHTML = INFO_IC.map((ic, i) => { const [t, d] = String(tr("info.f" + (i + 1))).split("|");
     return `<div class="fi"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><div><b>${esc(t)}</b><span>${esc(d || "")}</span></div></div>`; }).join("");
 }
 let infoBack = null;
+/* ---------- Video-Anleitungen (kurze stumme Clips, Untertitel in der App-Sprache) */
+const TUT = {"ki":{"de":{"d":21.17,"c":[[0,"tut.ki.1"],[3.77,"tut.ki.2"],[7.47,"tut.ki.3"],[12.37,"tut.ki.4"],[15.58,"tut.ki.5"],[18.38,"tut.ki.6"]]},"en":{"d":21.14,"c":[[0,"tut.ki.1"],[3.77,"tut.ki.2"],[7.47,"tut.ki.3"],[12.37,"tut.ki.4"],[15.57,"tut.ki.5"],[18.37,"tut.ki.6"]]}},"invite":{"de":{"d":23.28,"c":[[0,"tut.inv.1"],[3.39,"tut.inv.2"],[7.3,"tut.inv.3"],[8.51,"tut.inv.4"],[12.98,"tut.inv.5"],[18.56,"tut.inv.6"]]},"en":{"d":22.81,"c":[[0,"tut.inv.1"],[3.37,"tut.inv.2"],[7.26,"tut.inv.3"],[8.46,"tut.inv.4"],[12.91,"tut.inv.5"],[18.48,"tut.inv.6"]]}},"own":{"de":{"d":25.3,"c":[[0,"tut.own.1"],[4.88,"tut.own.2"],[7.11,"tut.own.3"],[15.58,"tut.own.4"],[22.6,"tut.own.5"]]},"en":{"d":24.67,"c":[[0,"tut.own.1"],[4.89,"tut.own.2"],[7.4,"tut.own.3"],[15.75,"tut.own.4"],[21.98,"tut.own.5"]]}},"android":{"de":{"d":28.2,"c":[[0,"tut.and.1"],[5.06,"tut.and.2"],[7.75,"tut.and.3"],[13.82,"tut.and.4"],[19.98,"tut.and.5"]]},"en":{"d":28.37,"c":[[0,"tut.and.1"],[5.06,"tut.and.2"],[7.76,"tut.and.3"],[13.97,"tut.and.4"],[20.13,"tut.and.5"]]}}};
+const TUT_ORDER = ["ki", "invite", "own", "android"], TUT_KEY = { ki: "tut.ki", invite: "tut.inv", own: "tut.own", android: "tut.and" };
+const TUTV = { id: "", cue: -1, t: 0 };
+function tutLang() { return LANG === "de" ? "de" : "en"; }   // Bild auf Deutsch oder Englisch, Untertitel in jeder Sprache
+function tutSrc(id, ext) { return (NATIVE ? WEB_URL : "") + "tut/" + id + "-" + tutLang() + ext; }   // die App lädt die Videos aus dem Netz
+function tutRender() {
+  $("tutGrid").innerHTML = TUT_ORDER.map(id => { const k = TUT_KEY[id];
+    return `<button type="button" data-tut="${id}"><span class="tth" style="background-image:url('${tutSrc(id, "-t.jpg")}')"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><em>${esc(tr("tut.sec", { n: Math.round(TUT[id][tutLang()].d) }))}</em></span><span class="ttx"><b>${esc(tr(k))}</b><span>${esc(tr(k + "Sub"))}</span></span></button>`; }).join("");
+}
+function tutOpen(id) {
+  if (!TUT[id]) return;
+  const v = $("tutVid"), L = TUT[id][tutLang()], two = id === "invite" || id === "android";
+  TUTV.id = id; TUTV.cue = -1;
+  $("tutTitle").textContent = tr(TUT_KEY[id]);
+  $("tutLbl").classList.toggle("hidden", !two); $("tutBox").querySelector(".tutcard").classList.toggle("wide", two);
+  $("tutDots").innerHTML = L.c.map(() => "<i></i>").join("");
+  $("tutCap").classList.remove("err");
+  v.poster = tutSrc(id, ".jpg"); v.src = tutSrc(id, ".mp4");
+  $("tutBox").classList.remove("hidden"); $("tutPlay").classList.add("hidden");
+  tutCue();
+  const pr = v.play(); if (pr && pr.catch) pr.catch(() => $("tutPlay").classList.remove("hidden"));
+  setTimeout(() => $("bTutDone").focus({ preventScroll: true }), 50);
+}
+function tutCue() {
+  const L = TUT[TUTV.id] && TUT[TUTV.id][tutLang()]; if (!L) return;
+  const t = $("tutVid").currentTime + 0.3; let i = 0;   // Text kommt einen Hauch vor der Bewegung
+  L.c.forEach((c, j) => { if (c[0] <= t) i = j; });
+  if (i === TUTV.cue) return; TUTV.cue = i;
+  $("tutCap").textContent = tr(L.c[i][1]); $("tutCap").classList.remove("err");
+  [...$("tutDots").children].forEach((d, j) => d.classList.toggle("on", j <= i));
+}
+function tutClose() {
+  const v = $("tutVid"); clearTimeout(TUTV.t); v.pause(); v.removeAttribute("src"); v.removeAttribute("poster"); try { v.load(); } catch (e) {}
+  $("tutBox").classList.add("hidden"); TUTV.id = "";
+}
+(function () {
+  const v = $("tutVid");
+  v.ontimeupdate = tutCue; v.onseeked = tutCue;
+  v.onended = () => { clearTimeout(TUTV.t); TUTV.t = setTimeout(() => { if (TUTV.id) { v.currentTime = 0; v.play().catch(() => {}); } }, 2200); };   // kurz stehen lassen, dann von vorn
+  v.onerror = () => { if (!TUTV.id) return; $("tutCap").textContent = tr("tut.fail"); $("tutCap").classList.add("err"); };
+  v.onplay = () => $("tutPlay").classList.add("hidden");
+  v.onpause = () => { if (TUTV.id && !v.ended) $("tutPlay").classList.remove("hidden"); };
+  v.onclick = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
+  $("tutPlay").onclick = () => v.play().catch(() => {});
+  $("bTutClose").onclick = $("bTutDone").onclick = tutClose;
+  $("bTutReplay").onclick = () => { clearTimeout(TUTV.t); v.currentTime = 0; v.play().catch(() => {}); };
+  $("tutBox").onclick = (e) => { if (e.target === $("tutBox")) tutClose(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && TUTV.id) tutClose(); });
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-tut]"); if (b) { e.preventDefault(); tutOpen(b.dataset.tut); } });
+})();
 $("bInfo").onclick = () => {
   if (!$("sInfo").classList.contains("hidden")) return $("bInfoDone").click();
   renderInfo(); $("sDesign").classList.add("hidden");
@@ -2988,7 +3088,7 @@ async function runDiagnose(key) {
     try {
       await gemini('Answer only as JSON: {"ok":true}', "Answer only with JSON.", 25000, 150000);
       report("text"); put(tr("diag.answers", { m: load("zq_autoModel", "") })); kwStatus("ok", tr("kw2.ok")); KW.edit = false;
-      if (SET.view === "wiz") { setTimeout(() => { if (SET.view === "wiz") setView("form"); toast(tr("kw2.ok")); }, 900); } fillLangSel(); keyWizRender($("keyWiz").parentNode === $("ownKeyBox") ? "own" : "");
+      if (SET.view === "wiz") { setTimeout(() => { if (SET.view === "wiz") setView("form"); toast(tr("kw2.ok")); }, 900); } fillLangSel(); keyWizRender($("keyWiz").parentNode === $("ownKeyBox") ? "own" : SET.view === "wiz" ? "setup" : "");
       S.src = "gemini";
       // Echter Probelauf wie im Spiel: 3 Quizfragen zur eingestellten Kategorie
       put(tr("diag.probe", { cat: String($("cat").value || "").trim() || tr("cat.general") }));
@@ -4549,7 +4649,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-26v";
+const APP_VERSION = "2026-12-26w";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
