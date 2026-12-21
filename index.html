@@ -2263,13 +2263,31 @@ function ttsNorm(t, voice) { t = String(t); voice = voice || ""; try { t = xCent
 // Aussprache-Korrekturen (Deutsch): espeak spricht manche Wörter falsch – „Mond“ mit kurzem o, „Paris“ auf der ersten Silbe.
 // aussprache-de.json: Wort → [Lautschrift von espeak, richtige Lautschrift] (abgeglichen mit einem freien Aussprache-Wörterbuch).
 // Wird erst beim ersten deutschen Vorlesen geladen. Zusammengesetzte Wörter übernehmen die Korrektur ihres letzten Teils (Vollmond → Mond).
-const LEX = { de: null, p: null };
+const LEX = { de: null, p: null, st: null, back: new Map() };
+// „st“/„sp“ in Zusammensetzungen: espeak sagt „Haupt-s-tadt“ statt „Haupt-schtadt“. Die Liste geprüfter Wort-Enden (stadt, straße, spiel …)
+// steht in aussprache-de.json unter „~st“ (mit Ausnahmen wie Dienst-rang). Für die Stimme wird dann „Hauptschtadt“ geschrieben.
+const ST_NEG = /transport|meister|fenster|workstation|festation|gustation/i;
+function deStRespell(t) {
+  const S = LEX.de && LEX.de["~st"]; if (!S) return t;
+  if (!LEX.st) LEX.st = { t: new Set(S.t), x: new Set(S.x) };
+  return t.replace(/[A-ZÄÖÜ][a-zäöüß]{6,}/g, w => {
+    if (LEX.st.x.has(w) || ST_NEG.test(w)) return w;
+    const lw = w.toLowerCase();
+    for (let i = 3; i <= w.length - 4; i++) if (LEX.st.t.has(lw.slice(i))) {
+      let pre = w.slice(0, i);
+      if (/s$/.test(pre) && !/es$/.test(pre)) pre = pre.slice(0, -1) + "ß";   // Amtssprache → Amtßschprache (sonst liest espeak „s-ch“)
+      const r = pre + "sch" + w.slice(i + 1); LEX.back.set(r, w); return r;
+    }
+    return w;
+  });
+}
 function lexLoad() { if (LEX.p) return LEX.p; LEX.p = fetch("aussprache-de.json").then(r => r.ok ? r.json() : {}).then(j => { LEX.de = j || {}; }).catch(() => { LEX.de = {}; }); return LEX.p; }
 function lexFix(ph, text, lang) {
   const L = LEX.de; if (!/^de/.test(lang || "") || !L || !ph || !ph.phs || !ph.phs.length) return ph;
   const rep = new Map(), tails = [];
   for (const w of new Set(String(text).match(/[A-Za-zÄÖÜäöüß]+/g) || [])) {
-    const e = L[w] || (/^[A-ZÄÖÜ]/.test(w) ? L[w.toLowerCase()] : null);
+    if (w[0] === "~") continue;
+    const ow = LEX.back.get(w) || w, e = L[ow] || (/^[A-ZÄÖÜ]/.test(ow) ? L[ow.toLowerCase()] : null);
     if (e) { rep.set(e[0], e[1]); continue; }
     if (w.length >= 7 && /^[A-ZÄÖÜ]/.test(w)) for (let i = 3; i <= w.length - 4; i++) {
       const k = w[i].toUpperCase() + w.slice(i + 1), e2 = L[k];
@@ -2285,7 +2303,7 @@ function lexFix(ph, text, lang) {
   }).join("");
   return out === s ? ph : { ids: ph.ids, phs: Array.from(out) };
 }
-function piperText(t, voice) { t = ttsNorm(t, voice); return t.replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
+function piperText(t, voice) { t = ttsNorm(t, voice); if (/^de/.test(voice || "")) t = deStRespell(t); return t.replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
 // Piper würfelt sonst die Länge jedes Lauts neu (noise_w) – dann klingt dieselbe Ansage mal schneller, mal langsamer.
 // Mit 0 ist das Tempo immer gleich und folgt nur dem Regler.
 const PIPER_NOISE_W = 0;
@@ -2367,8 +2385,9 @@ async function piperSynth(text, v, speed, nw) {
       PW.sessId = v.id; PW.cfg = cfg;
     }
     const cfg = PW.cfg, inf = cfg.inference || {};
-    const ev = (cfg.espeak || {}).voice || "de", pt = piperText(text, ev);
+    const ev = (cfg.espeak || {}).voice || "de";
     if (/^de/.test(ev)) await lexLoad();
+    const pt = piperText(text, ev);
     const ph = lexFix(await pwCall({ t: "phon", text: pt, lang: ev }), pt, ev);
     if (!ph.ids.length && !ph.phs.length) throw new Error(tr("voice.phonFail"));
     const ids = piperIds(ph, cfg);
@@ -2382,8 +2401,9 @@ async function piperSynth(text, v, speed, nw) {
 async function piperSynthMain(text, v, speed, nw) {
   await piperEnsure(v); await piperLibs(); await piperSession(v);
   const cfg = PIPER.cfg, inf = cfg.inference || {};
-  const ev = (cfg.espeak || {}).voice || "de", pt = piperText(text, ev);
+  const ev = (cfg.espeak || {}).voice || "de";
   if (/^de/.test(ev)) await lexLoad();
+  const pt = piperText(text, ev);
   const ids = piperIds(lexFix(await piperPhonemes(pt, ev), pt, ev), cfg);
   const big = (a) => BigInt64Array.from(a.map(x => BigInt(x)));
   const feeds = {
@@ -4867,7 +4887,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-27f";
+const APP_VERSION = "2026-12-27g";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
