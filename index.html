@@ -1389,6 +1389,9 @@ Object.entries({"de":{"sm.char":"Charakter","sm.customPh":"z. B. gelangweilter H
 // i18n:smfail
 Object.entries({"de":{"sm.failed":"Der Showmaster konnte nicht starten ({why}) – das Spiel läuft ohne ihn weiter.","sm.noAnswer":"keine brauchbare Antwort der KI"},"en":{"sm.failed":"The showmaster couldn't start ({why}) – the game continues without them.","sm.noAnswer":"no usable answer from the AI"},"pl":{"sm.failed":"Showmaster nie mógł wystartować ({why}) – gra toczy się dalej bez niego.","sm.noAnswer":"brak użytecznej odpowiedzi AI"},"ru":{"sm.failed":"Ведущий не смог запуститься ({why}) – игра продолжается без него.","sm.noAnswer":"ИИ не дал подходящего ответа"},"es":{"sm.failed":"El presentador no pudo arrancar ({why}); el juego sigue sin él.","sm.noAnswer":"la IA no dio una respuesta útil"},"fr":{"sm.failed":"L'animateur n'a pas pu démarrer ({why}) – la partie continue sans lui.","sm.noAnswer":"pas de réponse utilisable de l'IA"},"it":{"sm.failed":"Il presentatore non è riuscito a partire ({why}): il gioco continua senza.","sm.noAnswer":"nessuna risposta utile dall'IA"},"tr":{"sm.failed":"Sunucu başlatılamadı ({why}) – oyun onsuz devam ediyor.","sm.noAnswer":"yapay zekâdan kullanılabilir yanıt yok"},"ar":{"sm.failed":"تعذّر تشغيل مقدّم العرض ({why}) – تستمر اللعبة بدونه.","sm.noAnswer":"لا توجد إجابة صالحة من الذكاء الاصطناعي"},"zh":{"sm.failed":"主持人未能启动（{why}）——游戏将在没有主持人的情况下继续。","sm.noAnswer":"AI 没有给出可用的回答"},"ja":{"sm.failed":"司会者を開始できませんでした（{why}）。司会者なしでゲームを続けます。","sm.noAnswer":"AIから使える回答がありませんでした"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
 // /i18n:smfail
+// i18n:smready
+Object.entries({"de":{"sm.getsReady":"Der Showmaster macht sich bereit …"},"en":{"sm.getsReady":"The showmaster is getting ready …"},"pl":{"sm.getsReady":"Showmaster się przygotowuje …"},"ru":{"sm.getsReady":"Ведущий готовится …"},"es":{"sm.getsReady":"El presentador se está preparando …"},"fr":{"sm.getsReady":"L'animateur se prépare …"},"it":{"sm.getsReady":"Il presentatore si sta preparando …"},"tr":{"sm.getsReady":"Sunucu hazırlanıyor …"},"ar":{"sm.getsReady":"مقدّم العرض يستعد …"},"zh":{"sm.getsReady":"主持人正在准备……"},"ja":{"sm.getsReady":"司会者が準備中…"}}).forEach(([l, o]) => { I18N[l] = Object.assign(I18N[l] || {}, o); });
+// /i18n:smready
 const CORE_LANGS = ["de", "en", "ru", "pl"];   // Sprachen mit eingebauten Fragen – auch ohne Gemini-Schlüssel wählbar
 function hasGemKey() { try { return !!String(localStorage.getItem("zq_key") || "").replace(/"/g, "").trim(); } catch (e) { return false; } }
 function langOk(l) { return !!LANGS[l] && (CORE_LANGS.includes(l) || hasGemKey()); }
@@ -3931,9 +3934,11 @@ function startGame() {
   if (H.smP) {
     // Showmaster: eigene Begrüßung, wenn sie rechtzeitig fertig ist (sonst die normale)
     let fired = false;
-    const fire = (t) => { if (fired) return; fired = true; if (t) { G.smLine = t; broadcast(); } doIntro(t ? (G.ev ? [[intro, LANG], [t, LANG, smFx()]] : [[t, LANG, smFx()]]) : intro); };
+    const fire = (t) => { if (fired) return; fired = true; G.smLine = t || ""; broadcast(); doIntro(t ? (G.ev ? [[intro, LANG], [t, LANG, smFx()]] : [[t, LANG, smFx()]]) : intro); };
     H.smP.then(sm => { G.sm = sm; fire(sm && sm.intro); });
-    setTimeout(() => fire(), 9000);
+    // Die Sprüche brauchen etwas (die KI schreibt sie alle auf einmal) – lieber kurz warten als ohne Anmoderation starten
+    setTimeout(() => { if (!fired && H.G.seq === seq) { G.smLine = tr("sm.getsReady"); broadcast(); } }, 1500);
+    setTimeout(() => fire(), 40000);
   } else doIntro(intro);
   // Sobald die erste Frage fertig geschrieben ist, geht es los – der Rest kommt währenddessen
   let started = false;
@@ -5006,7 +5011,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-27k";
+const APP_VERSION = "2026-12-27l";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
