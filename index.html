@@ -2260,6 +2260,31 @@ function xCentury(t, L) {
   return t;
 }
 function ttsNorm(t, voice) { t = String(t); voice = voice || ""; try { t = xCentury(t, voice.slice(0, 2)); if (/^de/.test(voice)) t = deNorm(t); else if (/^en/.test(voice)) t = enNorm(t); else { const L = voice.slice(0, 2); t = xRoman(xUnits(t, L), L); } } catch (e) {} return t; }
+// Aussprache-Korrekturen (Deutsch): espeak spricht manche Wörter falsch – „Mond“ mit kurzem o, „Paris“ auf der ersten Silbe.
+// aussprache-de.json: Wort → [Lautschrift von espeak, richtige Lautschrift] (abgeglichen mit einem freien Aussprache-Wörterbuch).
+// Wird erst beim ersten deutschen Vorlesen geladen. Zusammengesetzte Wörter übernehmen die Korrektur ihres letzten Teils (Vollmond → Mond).
+const LEX = { de: null, p: null };
+function lexLoad() { if (LEX.p) return LEX.p; LEX.p = fetch("aussprache-de.json").then(r => r.ok ? r.json() : {}).then(j => { LEX.de = j || {}; }).catch(() => { LEX.de = {}; }); return LEX.p; }
+function lexFix(ph, text, lang) {
+  const L = LEX.de; if (!/^de/.test(lang || "") || !L || !ph || !ph.phs || !ph.phs.length) return ph;
+  const rep = new Map(), tails = [];
+  for (const w of new Set(String(text).match(/[A-Za-zÄÖÜäöüß]+/g) || [])) {
+    const e = L[w] || (/^[A-ZÄÖÜ]/.test(w) ? L[w.toLowerCase()] : null);
+    if (e) { rep.set(e[0], e[1]); continue; }
+    if (w.length >= 7 && /^[A-ZÄÖÜ]/.test(w)) for (let i = 3; i <= w.length - 4; i++) {
+      const k = w[i].toUpperCase() + w.slice(i + 1), e2 = L[k];
+      if (e2) { tails.push([e2[0].replace("ˈ", "ˌ"), e2[1].replace("ˈ", "ˌ")]); break; }
+    }
+  }
+  if (!rep.size && !tails.length) return ph;
+  const s = ph.phs.join("");
+  const out = s.split(/([\s.,!?;:…"'()«»„“\-–—]+)/).map(tok => {
+    if (rep.has(tok)) return rep.get(tok);
+    for (const [a, b] of tails) if (tok.length > a.length && tok.endsWith(a)) return tok.slice(0, -a.length) + b;
+    return tok;
+  }).join("");
+  return out === s ? ph : { ids: ph.ids, phs: Array.from(out) };
+}
 function piperText(t, voice) { t = ttsNorm(t, voice); return t.replace(/[„“”«»]/g, '"').replace(/[–—]/g, ", ").replace(/…/g, "...").replace(/\s+/g, " ").trim(); }
 // Piper würfelt sonst die Länge jedes Lauts neu (noise_w) – dann klingt dieselbe Ansage mal schneller, mal langsamer.
 // Mit 0 ist das Tempo immer gleich und folgt nur dem Regler.
@@ -2342,7 +2367,9 @@ async function piperSynth(text, v, speed, nw) {
       PW.sessId = v.id; PW.cfg = cfg;
     }
     const cfg = PW.cfg, inf = cfg.inference || {};
-    const ph = await pwCall({ t: "phon", text: piperText(text, (cfg.espeak || {}).voice || "de"), lang: (cfg.espeak || {}).voice || "de" });
+    const ev = (cfg.espeak || {}).voice || "de", pt = piperText(text, ev);
+    if (/^de/.test(ev)) await lexLoad();
+    const ph = lexFix(await pwCall({ t: "phon", text: pt, lang: ev }), pt, ev);
     if (!ph.ids.length && !ph.phs.length) throw new Error(tr("voice.phonFail"));
     const ids = piperIds(ph, cfg);
     let sid = null;
@@ -2355,7 +2382,9 @@ async function piperSynth(text, v, speed, nw) {
 async function piperSynthMain(text, v, speed, nw) {
   await piperEnsure(v); await piperLibs(); await piperSession(v);
   const cfg = PIPER.cfg, inf = cfg.inference || {};
-  const ids = piperIds(await piperPhonemes(piperText(text, (cfg.espeak || {}).voice || "de"), (cfg.espeak || {}).voice || "de"), cfg);
+  const ev = (cfg.espeak || {}).voice || "de", pt = piperText(text, ev);
+  if (/^de/.test(ev)) await lexLoad();
+  const ids = piperIds(lexFix(await piperPhonemes(pt, ev), pt, ev), cfg);
   const big = (a) => BigInt64Array.from(a.map(x => BigInt(x)));
   const feeds = {
     input: new ort.Tensor("int64", big(ids), [1, ids.length]),
@@ -4838,7 +4867,7 @@ function sendAnswer(v) {
 }
 
 /* ============================================================ Start */
-const APP_VERSION = "2026-12-27e";
+const APP_VERSION = "2026-12-27f";
 $("appVer").textContent = tr("app.version", { v: APP_VERSION });
 // Neue Version auf dem Server? Dann einmal frisch laden (das Handy hält sonst die alte Seite im Speicher).
 // Geprüft wird beim Start, beim Zurückholen der App in den Vordergrund und alle 10 Minuten (nie mitten im Spiel).
